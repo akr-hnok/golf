@@ -1,31 +1,82 @@
 # Blekinge Golf
 
-A 3D golf game for the browser, inspired by Leader Board on the Commodore 64. Play it at https://osbe.duckdns.org/golf/.
+A 3D golf game for the browser, on models of real courses in the south of Sweden. It is inspired by Leader Board on the Commodore 64.
+
+**[Play it now](https://osbe.github.io/golf/)**, on a computer or a phone. There is nothing to install and no account to make.
 
 ![The tee of the 16th at Carlskrona, with the sea along the right side](docs/carlskrona-16.jpg)
 
-- **Nine real courses**, built from open map data: Nicklastorp, Trummenäs, Carlskrona, Sölvesborg, Ronneby, both courses at Karlshamn, and Olofström in Blekinge, with Möre as a neighbour in Småland.
-- **A swing** made of backswing, power and snap.
-- **Alone or together**: against six computer players, on one screen, or online with friends.
-- **Tournaments**, a tour over all the courses, and a new tour with friends every month.
-- **Works anywhere**: on a computer or a phone, installed as an app, and without a connection.
+## What is in it
 
-## Run it yourself
+- **Nine courses** built from open map data. Eight are in Blekinge: Nicklastorp, Trummenäs, Carlskrona, Sölvesborg, Ronneby, both courses at Karlshamn, and Olofström. Möre is a neighbour in Småland.
+- **A swing in one or two presses.** Hold for power and let go. On Amateur and Professional, press again to hit the ball straight. You can also draw, fade, and hit it high or low.
+- **Three levels**, with short lessons for each. They show what is new on the level, and tell you what went wrong and by how many metres.
+- **Six computer players**, each with their own strengths and their own swing.
+- **Many ways to play**: stroke play, match play, skins, tournaments with a gallery, a tour over all eight Blekinge courses, and an away match against Småland.
+- **Online with friends**, up to 30 in a game. Everyone plays when it suits them, and you see how the others did on a hole when you have finished it yourself. Then you can watch their shots. There is also a new tour every month.
+- **Your rounds**, with scorecards, statistics and replays. Begin a round on the computer and finish it on the phone.
+- **Works without a connection** after the first start, and can be installed as an app. In English and Swedish.
 
-There is no build step. Serve the folder, and open http://localhost:8000:
+<p>
+  <img src="docs/phone-menu.jpg" width="32%" alt="The first page on a phone: single player, multiplayer and Learn to play">
+  <img src="docs/phone-courses.jpg" width="32%" alt="The list of courses">
+  <img src="docs/phone-lesson.jpg" width="32%" alt="A lesson about wind from the side">
+</p>
+
+[How to play](docs/playing.md) has the controls and all the rules.
+
+## Playing online
+
+Playing alone, against the computer or on one device needs no server. Online games, friends, monthly tours and linked devices do, and anyone can run one. The game has no server of its own: open an invitation from a friend, or add the address of a server under Multiplayer.
+
+Each browser works out its own shots and tells its own scores, so play with people you trust. Whoever runs a server can see your name and your IP address.
+
+## Run the game yourself
+
+There is no build step. Serve the folder, and open http://localhost:8000 in a browser with WebGL:
 
 ```bash
 python3 -m http.server 8000
 ```
 
-The game is at https://osbe.github.io/golf/. Online play needs a server, which anyone can run, see [How it is built](docs/developing.md#run-it).
+To try online play as well, start the game together with a server. This needs Node 22 or newer:
 
-## Read more
+```bash
+npm install --prefix server && node tools/play.js
+```
+
+## Run a server for your friends
+
+The server is small, and runs on a Raspberry Pi. It keeps the games and passes on the shots, while the game itself still comes from GitHub Pages. `DATA` is the folder where everything is saved:
+
+```bash
+npm ci --omit=dev --prefix server
+NAME="Our server" PASSWORD="a long password" DATA="$HOME/golf-data" node server/server.js
+```
+
+It listens on port 8000. Put it behind a web server with https and set `PROXY=1`, as the game can't reach a server without https. Then give your friends the address and the password. The address opens the game, which offers to connect.
+
+There is also an image, `ghcr.io/osbe/golf`, and a Helm chart, `oci://ghcr.io/osbe/charts/golf`. [Hosting](docs/developing.md#hosting) tells more, and all the settings are at the top of `server/server.js`.
+
+## How it is built
+
+Plain JavaScript and [three.js](https://threejs.org), without a framework. The server is Node with one package, `ws`.
+
+| Folder | What is in it |
+| --- | --- |
+| `js`, `css`, `index.html` | The game |
+| `server` | The server for online play |
+| `test` | The tests, also in a real browser. GitHub runs them on every push |
+| `tools` | Building courses from map data, and making a release |
+| `helm` | The chart for running the server in Kubernetes |
+| `docs` | The guides below |
 
 - [How to play](docs/playing.md): controls, levels, games and tours
 - [The courses](docs/courses.md): what they are built from, and how real they are
 - [How it is built](docs/developing.md): how the code fits together, tests, releases, hosting and backup
 - [Building a course](tools/README.md) from open data
+
+The courses are unofficial models, not made by or with the clubs.
 
 ## Licence
 
