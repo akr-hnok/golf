@@ -25,7 +25,8 @@ const onward = async () => {         // to the next hole, by way of the new vers
 };
 for (const n of ['pointerdown', 'pointermove', 'keydown']) addEventListener(n, () => touched = performance.now(), { passive:true, capture:true });
 setInterval(() => { if (play.R && play.phase !== 'menu' && document.visibilityState === 'visible') N.playing(play.R); }, 60000);
-document.addEventListener('visibilitychange', () => ask(true)); addEventListener('online', () => { looked = -1e4; ask(true); }); setInterval(() => { ask(N.off && play.phase === 'menu' && play.page === 'multi'); if (newer && resting()) { newer = 0; reload(resting); } }, 2000);
+document.addEventListener('visibilitychange', () => ask(true)); addEventListener('online', () => { looked = -1e4; ask(true); }); setInterval(() => { ask(N.off && play.phase === 'menu' && (play.page === 'multi' || !!link && !linked && !play.R));   // someone is waiting for the server: ask again every five seconds
+   if (newer && resting()) { newer = 0; reload(resting); } }, 2000);
 
 // ---- Without a connection ---- sw.js saves the game on the device once it has started, so that it does not slow the start down
 const keepFiles = async () => {

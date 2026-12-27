@@ -145,9 +145,9 @@ const locked = async browser => {            // the page's own server has a pass
   try {
     const g = await (await fetch(`http://localhost:${port}/api/games`, { method:'POST', headers:{ 'content-type':'application/json', 'x-golf-key':'mulligan' }, body:JSON.stringify({ name:'Anna', cfg:{ course:2, level:1, tee:1, holes:[0], fill:false } }) })).json();
     const { c, p, pic } = await visit(browser, port, 'locked', { viewport:{ width:390, height:560 } }); await p.click('#bMulti'); await p.waitForFunction(() => /has a password/.test(document.getElementById('netOff').textContent)); must(!await p.isVisible('#gNet') && await p.isVisible('#bHere'), 'without the password there is still a game to play'); await pic('multi');
-    const link = `http://localhost:${port}/#${g.code}`, q = await c.newPage(); q.setDefaultTimeout(80000); await q.goto(link); await q.waitForSelector('#srvP', { visible:true }); await q.close(); must(true, 'a link asks for the password');
+    const link = `http://localhost:${port}/#${g.code}`, q = await c.newPage(); let lost = 0; q.setDefaultTimeout(80000); await q.route('**/api/hello', r => lost++ ? r.continue() : r.abort('connectionreset')); await q.goto(link); await q.waitForSelector('#srvP', { visible:true }); await q.close(); must(lost > 1, 'a link asks for the password, also when the first question to the server is lost');
     await p.goto(link); await p.waitForSelector('#srvP', { visible:true }); await p.waitForTimeout(400); await pic('asks'); await p.fill('#srvP', 'mulligan'); await p.keyboard.press('Enter'); await p.waitForFunction(() => document.querySelector('[data-page=join]')?.offsetParent && document.getElementById('netCode').value); await ready(p); await p.fill('#meN', 'Bo'); await p.click('#start'); await p.waitForSelector('#roomCode', { visible:true }); must(/Anna.*Bo/.test(await p.textContent('#roomWho')), 'with it the link leads into the game');
-    await c.close(); errors.splice(had, errors.length, ...errors.slice(had).filter(e => !/40[13]/.test(e)));
+    await c.close(); errors.splice(had, errors.length, ...errors.slice(had).filter(e => !/40[13]|CONNECTION_RESET/.test(e)));
   } finally { await own.stop(); fs.rmSync(dir, { recursive:true, force:true }); }
 };
 
