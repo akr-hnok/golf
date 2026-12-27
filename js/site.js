@@ -4,7 +4,7 @@
 const { clamp, lerp, smooth, noise } = G, i16 = s => new Int16Array(Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer);
 G.TEES = [['white', 'White', '#f4f4ee'], ['yellow', 'Yellow', '#f0c419'], ['blue', 'Blue', '#2b62c9'], ['red', 'Red', '#d3122e'], ['orange', 'Orange', '#ee7a1b']];
 // Unpacked the first time a course is played: ground heights in cm, trees as x, y, height.
-const open = D => { if (D.trees_) return; D.dm = i16(D.ground.dm); const t = new Uint16Array(i16(D.trees).buffer), [a, b] = D.from || [-800, -700]; D.trees_ = []; for (let i = 0; i < t.length; i += 3) D.trees_.push([t[i] / 10 + a, t[i + 1] / 10 + b, t[i + 2] / 100]); };
+const open = D => { if (D.trees_) return; D.dm = i16(D.ground.dm); const t = new Uint16Array(i16(D.trees).buffer), [a, b] = D.from || [-800, -700]; D.trees_ = []; for (let i = 0; i < t.length; i += 3) D.trees_.push([t[i] / 10 + a, t[i + 1] / 10 + b, t[i + 2] / 100]); D.trees_.push(...D.big || []); };   // big: single trees with a width of their own
 const bs = t => [(1 - t) ** 3 / 6, (3 * t ** 3 - 6 * t * t + 4) / 6, (-3 * t ** 3 + 3 * t * t + 3 * t + 1) / 6, t ** 3 / 6];
 const elev = (D, x, y) => {            // smooth surface through the elevation grid
   const g = D.ground, ground = D.dm, u = clamp((x - g.x) / g.step, 0, g.nx - 1.001), v = clamp((g.y - y) / g.step, 0, g.ny - 1.001), i = u | 0, j = v | 0, a = bs(u - i), b = bs(v - j); let s = 0;
@@ -49,10 +49,10 @@ G.SiteHole = class extends G.Hole {
     this.teeH = Math.max(this.land0(0, 0) + .3, this.sea == null ? -1e9 : this.sea + .7);   // a tee by the shore stands clear of the water
     // Trees: those in the drawn area can be hit; the rest are scenery.
     this.trees = []; this.far = []; this.cells = new Map(); this.seen = new Map(); this.wet = new Map();
-    D.trees_.forEach(([X, Y, H], i) => {
+    D.trees_.forEach(([X, Y, H, W], i) => {
       const [x, z] = loc(X, Y), dx = Math.max(R.x0 + 15 - x, x - R.x1 + 15, 0), dz = Math.max(R.z0 + 15 - z, z - R.z1 + 15, 0), out = Math.hypot(dx, dz); if (out > 240) return;
       if (Math.hypot(x, z) < 7 || (z > 0 && z < 11 && Math.abs(x) < 4.5) || (z < 0 && z > -70 && segD(x, z, ...this.way[0], ...this.way[1]) < 4.5)) return;
-      const pine = noise(X * .021 + 7, Y * .021) + ((i * 7919) % 100) / 160 > .62, t = { x, z, h:H, pine, r:pine ? H * .19 : Math.min(H * .29, 5), w:pine ? .82 : Math.min(.74, 13 / H), turn:i * 2.4 % 6.28, tint:(i * 37 % 100) / 100 };
+      const pine = !W && noise(X * .021 + 7, Y * .021) + ((i * 7919) % 100) / 160 > .62, t = { x, z, h:H, pine, r:W || (pine ? H * .19 : Math.min(H * .29, 5)), broad:!!W, w:W ? W / H / .53 : pine ? .82 : Math.min(.74, 13 / H), turn:i * 2.4 % 6.28, tint:(i * 37 % 100) / 100 };
       if (out > 0) { if (out < 90 || i % 2) this.far.push(t); return; }
       t.play = this.way.reduce((d, q, k) => k ? Math.min(d, segD(x, z, ...this.way[k - 1], ...q)) : d, 1e9); this.trees.push(t);
       for (let a = Math.floor((x - t.r) / 10); a <= Math.floor((x + t.r) / 10); a++) for (let b = Math.floor((z - t.r) / 10); b <= Math.floor((z + t.r) / 10); b++) { const k = a * 4096 + b; this.cells.has(k) ? this.cells.get(k).push(t) : this.cells.set(k, [t]); }

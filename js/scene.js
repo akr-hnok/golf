@@ -319,7 +319,8 @@ function makeTrees() {
     })); t.encoding = T.sRGBEncoding; t.anisotropy = 4; return t;
   };
   const up = V(0, 1, 0);
-  const build = (pine, seed, lite) => {   // a tree 10 m tall
+  const build = (kind, seed, lite) => {   // a tree 10 m tall. kind: 0 leaves, 1 pine, 2 a big old one that stands by itself, 10.6 m wide
+    const pine = kind === 1;
     const r = G.rng(seed), cards = [], wood = [];
     const limb = (a, b, r0, r1) => {
       const g = new T.CylinderGeometry(r1, r0, a.distanceTo(b), lite ? [7, 5, 3][lite] : 7, 1, true); g.applyQuaternion(new T.Quaternion().setFromUnitVectors(up, b.clone().sub(a).normalize())); const m = a.clone().add(b).multiplyScalar(.5); g.translate(m.x, m.y, m.z);
@@ -334,6 +335,14 @@ function makeTrees() {
     if (pine) {
       limb(V(0, 0, 0), V(.1, 9.4, 0), .26, .05);
       const N = lite ? [230, 40, 13][lite] : 230, big = lite ? [1, 1.9, 2.9][lite] : 1; for (let i = 0; i < N; i++) { const u = .16 + .83 * (i / N), tier = .72 + .28 * Math.sin(u * 46), R = (1.06 - u) * 2.75 * tier, a = i * 2.4 + r(), q = R * Math.sqrt(.18 + .82 * r()); card(V(Math.cos(a) * q, u * 10 - q * .3, Math.sin(a) * q), (1.05 + (1 - u) * .9) * big, V(0, u * 10 - 1.2, 0), .36 + .64 * (q / R) * (.75 + .25 * u)); }
+    } else if (kind === 2) {
+      limb(V(0, 0, 0), V(.1, 2.7, 0), .42, .32); limb(V(.1, 2.6, 0), V(0, 7.4, 0), .28, .08); const lobes = [[0, 6.3, 0, 2.9], [0, 8.3, 0, 1.9]];
+      for (let i = 0; i < 9; i++) { const a = i * .698 + r() * .3, q = 3.1 + r() * .5, y = 4.5 + r() * 1.1; if (lite !== 2) limb(V(.1, 2.3 + r() * .5, 0), V(Math.cos(a) * q * .85, y, Math.sin(a) * q * .85), .17, .05); lobes.push([Math.cos(a) * q, y + .2, Math.sin(a) * q, 1.6 + r() * .4]); }
+      for (let i = 0; i < 6; i++) { const a = i * 1.047 + .4 + r() * .3, q = 2 + r() * .4; lobes.push([Math.cos(a) * q, 7 + r() * .7, Math.sin(a) * q, 1.7 + r() * .3]); }
+      for (const [x, y, z, R] of lobes) for (let i = 0; i < [70, 16, 5][lite]; i++) {
+        const v = V(r() - .5, r() - .42, r() - .5).normalize(), q = R * (.6 + .42 * r()), p = V(x + v.x * q, y + v.y * q * .82, z + v.z * q);
+        card(p, (.85 + r() * .5) * [1, 1.8, 2.8][lite], V(x * .5, y * .5 + 2.8, z * .5), G.clamp(.3 + (p.y - 3) * .075 + Math.hypot(p.x, p.z) * .06, .3, 1));
+      }
     } else {
       limb(V(0, 0, 0), V(.15, 3.6, 0), .34, .24); const lobes = [[0, 7, 0, 2.6]];
       for (let i = 0; i < 6; i++) { const a = i * 1.047 + r() * .7, p = V(Math.cos(a) * 2.2, 5 + r() * 1.9, Math.sin(a) * 2.2); if (lite !== 2) limb(V(.15, 3.3, 0), p, .15, .05); lobes.push([p.x, p.y + .3, p.z, 1.5 + r() * .5]); }
@@ -345,7 +354,7 @@ function makeTrees() {
     return { leaf:merge(cards), wood:merge(wood) };
   };
   const lm = [0, 1].map(p => sway(new T.MeshLambertMaterial({ map:leafTex(p), alphaTest:.38, side:T.DoubleSide, vertexColors:true }), '.012*position.y')), wm = new T.MeshLambertMaterial({ vertexColors:true });
-  S.treeSets = [[0, 11, 0, 900], [0, 12, 0, 900], [1, 13, 0, 900], [1, 14, 0, 900], [0, 15, 1, 4000], [1, 16, 1, 4000], [0, 17, 2, 9000], [1, 18, 2, 9000]].map(([p, s, lod, max]) => { const g = build(p, s, lod), a = new T.InstancedMesh(g.leaf, lm[p], max), b = new T.InstancedMesh(g.wood, wm, max); a.frustumCulled = b.frustumCulled = false; a.count = b.count = 0; a.setColorAt(0, new T.Color(1, 1, 1)); (lod === 2 ? S.wild : S.sc).add(a, b); a.instanceMatrix.usage = b.instanceMatrix.usage = T.DynamicDrawUsage; return { p, a, b, lod, max }; });
+  S.treeSets = [[0, 11, 0, 900], [0, 12, 0, 900], [1, 13, 0, 900], [1, 14, 0, 900], [0, 15, 1, 4000], [1, 16, 1, 4000], [0, 17, 2, 9000], [1, 18, 2, 9000], [2, 19, 0, 40], [2, 19, 1, 40], [2, 19, 2, 40]].map(([p, s, lod, max]) => { const g = build(p, s, lod), a = new T.InstancedMesh(g.leaf, lm[p % 2], max), b = new T.InstancedMesh(g.wood, wm, max); a.frustumCulled = b.frustumCulled = false; a.count = b.count = 0; a.setColorAt(0, new T.Color(1, 1, 1)); (lod === 2 ? S.wild : S.sc).add(a, b); a.instanceMatrix.usage = b.instanceMatrix.usage = T.DynamicDrawUsage; return { p, a, b, lod, max }; });
 }
 function placeTrees(h) {
   const m = new T.Matrix4(), q = new T.Quaternion(), c = new T.Color(), all = [...h.trees, ...h.far || []], up = V(0, 1, 0);
@@ -359,10 +368,10 @@ function cullTrees() {
   if (k0 && k0.f === c.fov + c.aspect * 1000 && (k0.x - eye.x) ** 2 + (k0.y - eye.y) ** 2 + (k0.z - eye.z) ** 2 < 16 && k0.d.dot(fwd) > .9976) return;   // 4 m or 4 degrees
   W.key = { x:eye.x, y:eye.y, z:eye.z, d:fwd.clone(), f:c.fov + c.aspect * 1000 };
   const tv = Math.tan(c.fov * Math.PI / 360), l = Math.hypot(fwd.x, fwd.z), low = l - Math.abs(fwd.y) * tv, wide = low > .25 ? Math.tan(Math.min(1.5, Math.atan(tv * c.aspect / low) + .1)) : 1e9, X = fwd.x / (l || 1), Z = fwd.z / (l || 1);
-  const near = 80, mid = 190, n = [0, 0, 0, 0, 0, 0, 0, 0];
+  const near = 80, mid = 190, n = S.treeSets.map(() => 0);
   W.all.forEach((t, k) => {
     const dx = t.x - eye.x, dz = t.z - eye.z, f = dx * X + dz * Z, s = Math.abs(dx * Z - dz * X), r = t.r + 8; if (wide < 1e8 && (f < -r || s - r > Math.max(f, 0) * wide)) return;
-    const d = Math.hypot(dx, dz); let i = d < near ? (t.pine ? 2 : 0) + k % 2 : d < mid ? 4 + +t.pine : 6 + +t.pine; if (n[i] >= S.treeSets[i].max) i = 6 + +t.pine; if (n[i] >= S.treeSets[i].max) return;
+    const d = Math.hypot(dx, dz); let i = t.broad ? d < near ? 8 : d < mid ? 9 : 10 : d < near ? (t.pine ? 2 : 0) + k % 2 : d < mid ? 4 + +t.pine : 6 + +t.pine; if (n[i] >= S.treeSets[i].max) i = 6 + +t.pine; if (n[i] >= S.treeSets[i].max) return;
     const o = S.treeSets[i], a = o.a.instanceMatrix.array, b = o.b.instanceMatrix.array, e = o.a.instanceColor.array, j = n[i]++; for (let u = 0; u < 16; u++) a[j * 16 + u] = b[j * 16 + u] = W.m[k * 16 + u]; for (let u = 0; u < 3; u++) e[j * 3 + u] = W.c[k * 3 + u];
   });
   S.treeSets.forEach((o, i) => { o.a.count = o.b.count = n[i]; o.a.visible = o.b.visible = n[i] > 0; upload(o.a.instanceMatrix, n[i]); upload(o.b.instanceMatrix, n[i]); upload(o.a.instanceColor, n[i]); });
