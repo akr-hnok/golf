@@ -49,5 +49,5 @@ T.tick = () => {
   show(title(), p === 'aim' ? now().aim() : p === 'back' || p === 'ready' ? tr('Let go at the blue mark!') : p === 'down' ? now().down() : p === 'rest' ? l.text : '');
 };
 $('teachGo').onclick = () => { $('teachGo').hidden = true; menu(); };
-$('bTeach').onclick = $('bTeach2').onclick = () => { if ($('help').open) $('help').close(); T.start(); };
+$('bTeach').onclick = $('bTeach2').onclick = () => { if ($('how').open) $('how').close(); T.start(); };
 }

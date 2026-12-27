@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="version" content="120">
+<meta name="version" content="121">
 <meta name="theme-color" content="#0d3a29">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -15,7 +15,7 @@
 <title>Blekinge Golf</title>
 <meta name="claude:search" content="A 3D golf game for one to four players on nine 18-hole courses: detailed models of real courses in Blekinge, Sweden, from Sölvesborg to Karlskrona, and Möre in Småland. Hold to swing, release for power and tap for snap, then watch the ball fly with real spin, wind and roll. Leaderboard-green panels over a realistic landscape. A golf simulator in the spirit of Leader Board on the Commodore 64.">
 <link rel="stylesheet" href="css/fonts.css?v=d295868a">
-<link rel="stylesheet" href="css/style.css?v=89bef21b">
+<link rel="stylesheet" href="css/style.css?v=5bb9dd12">
 <!-- Fetched when they are needed, see G.file in js/util.js. The marks after v= come from tools/version.js -->
 <link rel="later" href="js/clips.js?v=03bf1a49">
 <link rel="later" href="js/nicklastorp.js?v=7dc6aa3f">
@@ -109,7 +109,7 @@
     <section data-page="home">
       <div class="picks big"><button type="button" id="bSolo"><strong>Single player</strong><span>On your own or against the computer</span></button><button type="button" id="bMulti"><strong>Multiplayer</strong><span>With friends, here or online</span></button></div>
       <div id="goOn" hidden><h3 id="goOnT">Continue</h3><ul><li id="rowN" hidden><div><strong>New here?</strong><span>Three short lessons: the swing, the chip and the putt</span></div><button type="button" id="bTeach" class="main">Learn to play</button></li><li id="rowR" hidden><div><strong id="resumeT"></strong><span id="resumeN"></span></div><button type="button" id="resume" class="main">Resume</button></li><li id="rowO" hidden><div><strong id="onT"></strong><span id="onN"></span></div><button type="button" id="bOn"></button></li><li id="rowT" hidden><div><strong id="tourT"></strong><span id="tourN"></span></div><button type="button" id="bTour">Open</button></li><li id="rowA" hidden><div><strong id="awayT"></strong><span id="awayN"></span></div><button type="button" id="bAway">Play</button></li><li id="rowM" hidden><div><strong id="monthT0"></strong><span id="monthN"></span></div><button type="button" id="bMonth">Open</button></li><li id="rowL" hidden><div><strong id="lastT"></strong><span id="lastN"></span></div><button type="button" id="bLast">Play again</button></li></ul></div>
-      <nav class="more" aria-label="More"><button type="button" id="bBook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V4M19 20v-11"/></svg><span>Rounds and statistics</span></button><button type="button" id="bClub" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 21V3l11 4.5L7 12M4 21h8"/></svg><span>Clubhouse</span></button><button type="button" id="bHelp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9M16 4.2a2.8 2.8 0 1 0 0 5.6a2.8 2.8 0 1 0 0-5.6M8 14.2a2.8 2.8 0 1 0 0 5.6a2.8 2.8 0 1 0 0-5.6"/></svg><span>Settings</span></button></nav>
+      <nav class="more" aria-label="More"><button type="button" id="bBook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V4M19 20v-11"/></svg><span>Rounds and statistics</span></button><button type="button" id="bClub" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 21V3l11 4.5L7 12M4 21h8"/></svg><span>Clubhouse</span></button><button type="button" id="bHow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2a8.8 8.8 0 1 0 0 17.6a8.8 8.8 0 1 0 0-17.6M9.4 9.6a2.6 2.6 0 1 1 3.8 2.3c-.8.4-1.2 1-1.2 1.9M12 16.6v.4"/></svg><span>How to play</span></button><button type="button" id="bHelp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9M16 4.2a2.8 2.8 0 1 0 0 5.6a2.8 2.8 0 1 0 0-5.6M8 14.2a2.8 2.8 0 1 0 0 5.6a2.8 2.8 0 1 0 0-5.6"/></svg><span>Settings</span></button></nav>
     </section>
 
     <section data-page="solo" hidden>
@@ -189,31 +189,39 @@
 <dialog id="book" aria-labelledby="bookT"><header><button type="button" id="bookGo" class="back" aria-label="Back to the menu">‹</button><h2 id="bookT" tabindex="-1" autofocus>Rounds and statistics</h2></header><div id="bookB">
   <div id="bPick"><label>Player<select id="bWho"></select></label><label>Course<select id="bCourse"></select></label><label>Level<select id="bLevel"></select></label></div>
   <div id="bStats"></div><div id="bOpen"></div><div id="bDone"></div></div></dialog>
-<dialog id="help" aria-labelledby="helpT"><header><button type="button" id="helpGo" class="back" aria-label="Back to the menu">‹</button><h2 id="helpT" tabindex="-1" autofocus>Controls and settings</h2></header>
-  <div class="seg" id="lang"></div><div class="seg" id="units"></div><div class="seg" id="sound"></div><div class="seg" id="again"></div><div class="seg" id="qual"></div>
-  <div><button type="button" id="bTeach2">Learn to play</button><p class="note">Three short lessons: the swing, the chip and the putt.</p></div>
+<dialog id="help" aria-labelledby="helpT"><header><button type="button" id="helpGo" class="back" aria-label="Back to the menu">‹</button><h2 id="helpT" tabindex="-1" autofocus>Settings</h2></header>
+  <div class="set" role="group" aria-labelledby="langH"><h3 id="langH">Language</h3><div class="seg" id="lang"></div></div>
+  <div class="set" role="group" aria-labelledby="unitsH"><h3 id="unitsH">Distances</h3><div class="seg" id="units"></div></div>
+  <div class="set" role="group" aria-labelledby="soundH"><h3 id="soundH">Sound</h3><div class="seg" id="sound"></div></div>
+  <div class="set" role="group" aria-labelledby="againH"><h3 id="againH">Replays</h3><div class="seg" id="again"></div></div>
+  <div class="set" role="group" aria-labelledby="qualH"><h3 id="qualH">Graphics</h3><div class="seg" id="qual"></div></div>
+  <p class="note" id="qualN"></p>
+  <h3 id="onDev">This device</h3>
   <div id="install" hidden><button type="button" id="bInstall">Install as an app</button><p id="installT" hidden>To install it as an app, press Share in Safari and then Add to Home Screen.</p></div>
   <div id="linkB" hidden><button type="button" id="bLink">Link your devices</button><p class="note">Go on with a round on your phone that you began on your computer, and the other way round.</p></div>
-  <p id="counted" class="note" hidden>The server counts visits and rounds, without saving who you are. Your browser notes the day of your last visit, to tell if you are new.</p>
   <p id="offline" class="note" hidden>The game is saved on this device, so you can also play without a connection.</p>
+  <h3>About the game</h3>
+  <p id="counted" class="note" hidden>The server counts visits and rounds, without saving who you are. Your browser notes the day of your last visit, to tell if you are new.</p>
+  <p id="credits">The courses are modelled on the real ones of Nicklastorp Golfklubb, Trummenäs Golfklubb, Carlskrona Golfklubb, Sölvesborgs Golfklubb, Ronneby Golfklubb, Karlshamns Golfklubb, Boa Golfklubb in Olofström and Möre Golfklubb in Småland, not made by or with the clubs. Map shapes © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL). Ground heights from contours © Lantmäteriet (CC BY 4.0), and Copernicus DEM GLO-30 (© DLR and Airbus, provided by the EU and ESA) and Mapzen Terrain Tiles. Trees from the Meta and WRI canopy height map (CC BY 4.0).</p></dialog>
+<dialog id="how" aria-labelledby="howT"><header><button type="button" id="howGo" class="back" aria-label="Back to the menu">‹</button><h2 id="howT" tabindex="-1" autofocus>How to play</h2></header>
+  <div id="howL"><p class="note">Three short lessons: the swing, the chip and the putt.</p><button type="button" id="bTeach2">Learn to play</button></div>
   <dl><dt>Swing</dt><dd>Hold Space or the Swing button. Let go at the power you want. Tap again as the marker crosses the snap line: early hooks, late slices. A short backswing comes down slowly and is easy to time. Swinging past full, into the red, adds up to 10% but comes down fast, and a bad snap costs more. The closer to the line, the straighter the ball. A miss costs more with a long club or from long grass than with a wedge from the fairway. A quick tap also works in place of holding: tap to start, tap for power, tap for snap. Putts have no snap.</dd>
       <dt>Aim</dt><dd>Left and right arrows, or drag the view. The arrow on the grass shows the direction, not where the ball lands.</dd>
       <dt>Distances</dt><dd>Open the map, with V or a tap, and tap any spot on it to see how far it is from your ball.</dd>
       <dt>Club</dt><dd>Up and down arrows. Distances shown are carry from your lie. Near the green, a chip lands early and rolls to the pin, and its distance counts the roll. In a greenside bunker you get a splash: a big swing for a short, high shot. Snap too early and it is heavy and falls short, too late and it is thin and flies long. A pure full wedge off the fairway spins back on the green, so land it a little past the pin.</dd>
       <dt>Tap-ins</dt><dd>A ball within 30 cm of the hole is tapped in for you, and counts as one stroke.</dd>
       <dt>Shape</dt><dd>The Shape button, or A and D to bend the ball left (draw) or right (fade), W and S to hit it higher or lower. A bent shot starts beside your line and comes back to it, so aim where you want it to land. Shaped shots are harder to time.</dd>
-      <dt>Replay</dt><dd>The Replay button, or P, shows the last shot again. Great shots are replayed by themselves, which you can turn off above.</dd>
+      <dt>Replay</dt><dd>The Replay button, or P, shows the last shot again. Great shots are replayed by themselves, which you can turn off in Settings.</dd>
       <dt>Games</dt><dd>In the away match the best score on each side counts, and the lower one wins the hole. In match play and skins a player who can no longer win or halve a hole picks up, and gets no score for it. In a tournament the computer's players play the same holes while you do, and C shows the leaderboard. The Blekinge Tour is a tournament on every course, with points for each.</dd>
-      <dt>Multiplayer</dt><dd>Everyone plays the same holes, each when it suits them, until the game closes. You see how the others did on a hole when you have finished it yourself. The fewest strokes win. A monthly tour is played the same way, over many courses. If you lose the connection, keep playing: your scores are sent when it is back. Friends can invite each other from the page of a game: see Friends under Multiplayer.</dd>
-      <dt>Your devices</dt><dd>Link them once, and your rounds, statistics and tours follow you. Stop after any shot, open the game on the other device, and press Resume round. The device you play on takes over. Your places in online games and monthly tours follow you too: you find them under Multiplayer.</dd>
+      <dt>Multiplayer</dt><dd>Everyone plays the same holes, each when it suits them, until the game closes. You see how the others did on a hole when you have finished it yourself. The fewest strokes win. A monthly tour is played the same way, over many courses. If you lose the connection, keep playing: your scores are sent when it is back. Invite friends from the page of a game, or from Players under Multiplayer.</dd>
+      <dt>Your devices</dt><dd>Link them once, and your rounds, statistics and tours follow you. Stop after any shot, open the game on the other device, and press Resume. The device you play on takes over. Your places in online games and monthly tours follow you too: you find them under Multiplayer.</dd>
       <dt>Clubhouse</dt><dd>Numbers from everyone who plays here: records, the hardest holes, and the latest results. It counts online games, monthly tours, and rounds from linked devices. Nobody sees your name there unless you choose to show it.</dd>
-      <dt>Keys</dt><dd>G slope, P replay, V map, C card, M sound</dd></dl>
-  <p id="credits">The courses are modelled on the real ones of Nicklastorp Golfklubb, Trummenäs Golfklubb, Carlskrona Golfklubb, Sölvesborgs Golfklubb, Ronneby Golfklubb, Karlshamns Golfklubb, Boa Golfklubb in Olofström and Möre Golfklubb in Småland, not made by or with the clubs. Map shapes © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL). Ground heights from contours © Lantmäteriet (CC BY 4.0), and Copernicus DEM GLO-30 (© DLR and Airbus, provided by the EU and ESA) and Mapzen Terrain Tiles. Trees from the Meta and WRI canopy height map (CC BY 4.0).</p></dialog>
+      <dt>Keys</dt><dd>G slope, P replay, V map, C card, M sound</dd></dl></dialog>
 <p id="fail" hidden></p>
 
 <script src="js/three.js?v=697d7d5d"></script>
 <script src="js/util.js?v=41492338"></script>
-<script src="js/sv.js?v=659f1b4e"></script>
+<script src="js/sv.js?v=bd8d31e5"></script>
 <script src="js/lang.js?v=648dc06b"></script>
 <script src="js/course.js?v=180a6298"></script>
 <script src="js/rivals.js?v=46cc7ff4"></script>
@@ -241,15 +249,15 @@
 <script src="js/cards.js?v=98168c90"></script>
 <script src="js/game.js?v=f0aa9ec2"></script>
 <script src="js/online.js?v=0430a71c"></script>
-<script src="js/menu.js?v=fe5a9091"></script>
-<script src="js/stats.js?v=f5879eef"></script>
+<script src="js/menu.js?v=dec93751"></script>
+<script src="js/stats.js?v=c024e2a6"></script>
 <script src="js/devices.js?v=53b55367"></script>
 <script src="js/players.js?v=1d1342eb"></script>
 <script src="js/pals.js?v=44298cf7"></script>
 <script src="js/lobby.js?v=eeef5d83"></script>
 <script src="js/old.js?v=583c5cb9"></script>
 <script src="js/servers.js?v=2178ce94"></script>
-<script src="js/teach.js?v=1079a86c"></script>
+<script src="js/teach.js?v=0149d39e"></script>
 <script src="js/start.js?v=9143f777"></script>
 </body>
 </html>
