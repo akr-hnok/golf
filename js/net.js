@@ -74,12 +74,19 @@ N.join = async (code, name) => read()[code] ? code : keep(await post(`api/games/
 N.mine = () => Object.entries(read()).sort((a, b) => b[1].at - a[1].at).map(([code, v]) => ({ code, at:v.at }));
 N.seats = () => Object.entries(read()).map(([code, v]) => ({ kind:'game', code, token:v.token, at:v.at })); N.seat = q => { const all = read(); if (all[q.code]) return false; all[q.code] = { token:q.token, at:q.at }; write(all); return true; };   // the player's places in games, for their other devices, see link.js
 N.turn = (code, token) => { const all = read(); if (!all[code]) return; all[code].token = token; write(all); };   // the same place with a new key
-N.forget = code => { const all = read(); delete all[code]; write(all); };
+N.forget = code => { const all = read(); delete all[code]; write(all); hold(held().filter(q => q[0] !== code)); };
+// Shots wait in the browser until the server says that it has them, one at a time: a break in the line, or a page that closes, loses none. N.saves: this server keeps shots, as an older one does not
+const LOG = N.box('golf-shots'), held = () => { try { const a = JSON.parse(localStorage.getItem(LOG)); return Array.isArray(a) ? a : []; } catch { return []; } }, hold = a => { try { if (a.length) localStorage.setItem(LOG, JSON.stringify(a.slice(-600))); else localStorage.removeItem(LOG); return true; } catch { return false; } };
+let sent = '';                       // the one that has no answer yet
+const next = () => { const q = held().find(q => q[0] === N.code); sent = q && N.send({ t:'shot', i:q[1], k:q[2], d:q[3] }) ? q[1] + '.' + q[2] : ''; };
+N.shot = (i, k, d) => { if (!N.saves || !hold([...held(), [N.code, i, k, d]])) return N.send({ t:'shot', i, k, d }); if (!sent) next(); };
+const got = m => { hold(held().filter(q => q[0] !== N.code || q[1] !== m.i || q[2] !== m.k)); if (sent === m.i + '.' + m.k) next(); };
+N.shots = async i => (await post(`api/games/${N.code}/shots`, { token:read()[N.code]?.token, i })).shots;   // how everyone played a hole that the player has finished
 N.send = m => { if (N.up) ws.send(JSON.stringify(m)); return N.up; };
 const dial = () => {
   clearTimeout(wait); wait = 0; const me = read()[N.code]; if (!me) return end('gone'); const url = new URL('ws', N.at ? N.at + '/' : location.href.split('#')[0]); url.protocol = url.protocol.replace('http', 'ws'); url.search = '';
-  const w = ws = new WebSocket(url); w.onopen = () => w === ws && w.send(JSON.stringify({ t:'hi', code:N.code, token:me.token, key:find(N.at)?.key }));
-  w.onmessage = e => { if (w !== ws) return; tries = 0; N.up = true; N.heard(JSON.parse(e.data, tame)); };
+  const w = ws = new WebSocket(url); sent = ''; w.onopen = () => w === ws && w.send(JSON.stringify({ t:'hi', code:N.code, token:me.token, key:find(N.at)?.key }));
+  w.onmessage = e => { if (w !== ws) return; tries = 0; N.up = true; const m = JSON.parse(e.data, tame), on = N.code; if (m.t === 'got') return got(m); if (m.t === 'all') N.saves = !!m.saves; N.heard(m); if (m.t === 'all' && !sent && N.code === on) next(); };   // after the scores, as the server takes no shots from a hole it has not heard of
   w.onclose = e => { if (w !== ws) return; ws = null; const was = N.up; N.up = false; if (e.code === 4004) { N.forget(N.code); return end('gone'); } if (e.code === 4003) { N.on = false; N.locked = true; return end('locked'); } if (e.code === 4009) return end('elsewhere'); if (e.code === 4010) return end('key'); if (was) N.lost(); wait = setTimeout(dial, Math.min(15000, 500 * 2 ** tries++)); };
 };
 const end = why => { N.code = ''; N.ended(why); };

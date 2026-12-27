@@ -56,6 +56,7 @@ Each browser works out its own shots and sends the finished ones, so nothing is 
 - `server/visits.js`: counts visits, and `server/visits.html` shows them to the owner
 - `server/devices.js`: the rounds of linked devices, in one file for each player, and the codes that link them
 - `server/friends.js`: the players on this server: who they are, who is friends with whom, invitations to online games, and who has the game open, in one file
+- `server/shots.js`: every shot in the online games, one file for each game
 - `server/records.js`: what goes into a player's results when an online game or a month is over
 - `js/replay.js`: which cameras a replay uses, and where they stand
 - `js/scene.js`: land, grass, sea, sky, light and mist, trees, birds, flag and divots
@@ -171,6 +172,12 @@ node test/shot.js
 ```
 
 This packs shots the way they are sent to friends, checks that they are small and arrive intact, and that damaged ones are turned away. What the bytes mean is described in `js/replay.js`.
+
+```bash
+node test/log.js
+```
+
+This checks the shots that the server saves: that they come back as they were, also after a power cut, and that they don't take more room than they may.
 
 ```bash
 node test/green.js

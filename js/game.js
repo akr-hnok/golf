@@ -81,7 +81,7 @@ const result = () => {
   if (play.st.mode === 'cup') { const n = play.P.strokes - play.hole.par, far = play.shot.from; if (!play.tap && (!play.st.putt || far > 2.5 || n < 0)) feel('yes', n < -1 || !play.st.putt || far > 12 ? 1 : n < 0 || far > 6 ? .75 : .45); } else if (play.st.mode === 'water' || play.hole.oob(b.x, b.z)) feel('oh', 1); else if (play.st.putt && play.shot.from < 3) feel('oh', .8);
   if (duel()) catchUp();
   if (!play.P.holed && play.R.players.length === 1) { save(); if (play.R.league) G.league.note(play.R, { i:play.R.i, n:play.P.strokes, ball:[play.P.ball.x, play.P.ball.z], air:null }); }
-  if (play.R.net) { const b = G.reel.pack(play.shot); if (b) N.send({ t:'shot', i:play.R.i, d:G.reel.text(b) }); G.online.tellMe(); }   // the shot first, so that a friend who watches sees it before the score
+  if (play.R.net) { const b = G.reel.pack(play.shot); if (b) N.shot(play.R.i, play.shot.strokes, G.reel.text(b)); G.online.tellMe(); }   // the shot first, so that a friend who watches sees it before the score
   if (play.R.lesson) G.teach.judge();
   hudScore(); play.phase = 'rest'; play.t = 0; { const left = play.R.players.filter(p => !p.holed); if (left.length) { const b = nextUp(left).ball; S.scout(b.x, b.z, G.suggest(play.hole, b).dir); } }
 };

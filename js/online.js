@@ -9,7 +9,7 @@ const { endTour, finished, leaders, live, news, placed } = G.tour;
 const { bestYet, card } = G.cards;
 const { begin, hudScore, runReel } = G.game;
 
-// ---- Over the internet ---- R.net: { reels: friends' shots, at: the hole that is on the screen, code, fill: the computer players take part, sums: what the field here has worked out, ends: when the game closes, ended: it has }
+// ---- Over the internet ---- R.net: { reels: friends' shots, asked: the hole they have been fetched for, at: the hole that is on the screen, code, fill: the computer players take part, sums: what the field here has worked out, ends: when the game closes, ended: it has }
 // Everyone plays when it suits them. The server tells how the others did on a hole once this player has finished it, so scores in R.field are never ahead. thru: how far a friend has come
 const FRIEND = 100;   // friends sit in R.field with rival 100 and up
 const LAST = 'golf-last', tellMe = air => {   // also noted here, for strokes played while the line is down. air: a shot that has just been hit, see hit
@@ -39,6 +39,11 @@ const redraw = () => { if (!play.R?.net) return; leaders(); if (play.phase === '
 // Watching friends while you wait at the card: first the shots they have hit on this hole, then the rest as they come.
 const unseen = () => play.R.net.at == null ? [] : play.R.net.reels.filter(q => q.i === play.R.net.at && !q.seen), playing = () => play.R.field.filter(f => f.net && f.on && f.thru === play.R.i - 1);   // those who are on the hole that this player has just finished
 const tvGo = mode => { const b = $('cardTv'), n = play.R.net && mode !== 'look' && play.R.net.at != null ? unseen().length : 0, w = play.R.net && mode !== 'look' && play.R.net.at != null ? playing() : []; b.hidden = !n && !w.length; b.textContent = n ? tr`Watch ${many(n, 'shot')} by ${listed([...new Set(unseen().map(q => play.R.field.find(f => f.rival === q.rival)?.name).filter(Boolean))])}` : tr`Watch ${listed(w.map(f => f.name))} play`; };
+const reel = (i, id, k, d) => { const all = play.R.net.reels, rival = FRIEND + id; if (typeof d === 'string' && !all.some(q => q.i === i && q.rival === rival && q.k === k)) { all.push({ rival, i, k, d }); all.sort((a, b) => a.i - b.i || (a.rival < b.rival ? -1 : a.rival > b.rival ? 1 : a.k - b.k)); } };
+const fetchReels = async () => {     // the hole is finished: how did the others play it, whenever that was?
+  const R = play.R, q = R?.net, i = q?.at; if (!N.saves || i == null || q.asked === i || R.players[0].scores.length <= i) return; q.asked = i;
+  try { const all = await N.shots(i); if (play.R !== R || q.at !== i || !Array.isArray(all)) return; for (const [id, k, d] of all) if (id !== R.players[0].id) reel(i, id, k, d); redraw(); } catch { if (q.asked === i) q.asked = null; }
+};
 play.own = null; let staged = '';        // own: your last shot, put aside while you watch
 const watch = () => { if (play.phase !== 'card' || !play.R?.net) return; play.own = { shot:play.shot, mode:play.cardMode }; play.cardMode = null; $('card').close(); staged = ''; play.phase = 'watch'; play.t = 0; nextGuest(); };
 const leaveWatch = () => { if (!play.own) return; const { shot:s, mode } = play.own; play.own = null; play.reel = null; play.shot = s; S.path = []; S.focus = null; S.peg.visible = false; play.phase = 'card'; if (mode === 'over') B.finish(play.R); card(mode); };
@@ -89,11 +94,11 @@ N.heard = m => {
     const mine = play.R?.net?.code === m.code && play.R.players[0], at = mine && (mine.holed ? 0 : mine.strokes); if (!mine || m.closed && !play.R.net.ended || me.scores.length > mine.scores.length || me.scores.length === mine.scores.length && me.strokes > at) return netStart(m);
     play.R.net.ends = m.ends; play.R.net.ended = m.closed; play.R.field = play.R.field.filter(f => !f.net || m.players.some(p => FRIEND + p.id === f.rival)); for (const p of m.players) if (p !== me) { const f = play.R.field.find(q => q.rival === FRIEND + p.id); if (f) friend(f, p); else play.R.field.unshift(newFriend(p)); }   // friends can join at any time
     for (const f of play.R.field) if (!f.net) (m.cpu[f.rival] || []).forEach((s, i) => { if (s != null) f.scores[i] = s; });
-    if (mine.scores.length > me.scores.length || at > me.strokes) tellMe(); sendSums(); leaders(); redraw(); }
+    if (mine.scores.length > me.scores.length || at > me.strokes) tellMe(); sendSums(); leaders(); redraw(); if (me.scores.length > play.R.net.at) fetchReels(); }
   if (m.t === 'p' && !play.R && play.page === 'room' && play.room) return room({ ...play.room, players:play.room.players.map(p => p.id === m.p.id ? m.p : p) });
   if (!play.R?.net) return;
   if (m.t === 'p') { const f = play.R.field.find(q => q.rival === FRIEND + m.p.id); if (!f) return; const k = f.scores.length; if (m.p.scores.length > k) finished(f, m.p.scores.length - 1, () => friend(f, m.p)); else friend(f, m.p); redraw(); }
-  if (m.t === 'shot' && typeof m.d === 'string' && play.R.net.reels.length < 200) { play.R.net.reels.push({ rival:FRIEND + m.id, i:m.i, d:m.d }); redraw(); }
+  if (m.t === 'shot' && play.R.net.reels.length < 1500) { reel(m.i, m.id, m.k, m.d); redraw(); }
   if (m.t === 'cpu') { const f = play.R.field.find(q => q.rival === m.rival); if (f) f.scores[m.i] = m.score; if (play.phase === 'card' || play.phase === 'watch') redraw(); }
 };
 N.lost = () => { if (off) return; off = true; for (const q of play.R?.net?.sums || []) q.sent = false; if (play.R?.net) toast(tr('Connection lost. You can keep playing'), 1, 4000); else say(tr('Connection lost. Trying again.')); };
