@@ -23,7 +23,7 @@ const post = async (p, b) => { const r = await fetch(at + p, { method:'POST', he
   // midnight: a new month, while a round from the old one may still come in
   t += 3600e3; q = await say(a, {}, ''); assert.equal(q.month, '2027-02'); assert.deepEqual(q.mine, {}); assert.equal((await say(a, R(1, [4, 4]))).status, 200); assert.equal((await say(a, R(1, [4], { month:'2027-02' }))).status, 200);
   await s.stop(); await up(); q = await say(b, {}, ''); assert.equal(q.months['2027-01'].res[0][1].n, 2, 'it is all there after a restart'); assert.equal(q.months['2027-02'].seed, undefined);
-  t += 4 * 864e5; assert.equal((await say(a, R(1, [4, 4, 4]))).status, 410, 'too late'); t += 40 * 864e5; q = await say(a, {}, ''); assert.equal(q.month, '2027-03'); assert.deepEqual(s.tours.all.get(a.code).months['2027-01'].res[0][0], { n:18, t:73 }, 'an old month keeps only the sums'); assert.deepEqual(q.months['2027-01'].cpu[0][0], { n:18, t:90 });
+  t += 4 * 864e5; assert.equal((await say(a, R(1, [4, 4, 4]))).status, 410, 'too late'); t += 40 * 864e5; q = await say(a, {}, ''); assert.equal(q.month, '2027-03'); assert.deepEqual(s.tours.all.get(a.code).months['2027-01'].res[0][0], { n:18, t:73, b:73 }, 'an old month keeps only the sums'); assert.deepEqual(q.months['2027-01'].cpu[0][0], { n:18, t:90 });
   // leaving: results stay, and the place is closed
   const c = await post(`/${a.code}/join`, { name:'Cilla' }); await say(c, {}, '/leave'); assert.equal((await say(c, {}, '')).status, 403); await say(b, {}, '/leave'); assert.equal((await say(b, {}, '')).status, 403); assert.deepEqual((await say(a, {}, '')).members.map(p => p.name), ['Anna', 'anna 2']);
   t += 101 * 864e5; s.tours.sweep(); assert(!s.tours.all.size, 'forgotten after a hundred days');

@@ -8,7 +8,7 @@ FROM node:26-alpine
 ENV NODE_ENV=production PORT=8000 DATA=/data
 WORKDIR /app
 COPY --from=deps /app/server/node_modules server/node_modules
-COPY server/server.js server/tours.js server/devices.js server/friends.js server/club.js server/visits.js server/visits.html server/front.html server/sw.js server/backup.sh server/package.json server/
+COPY server/server.js server/tours.js server/devices.js server/friends.js server/records.js server/club.js server/visits.js server/visits.html server/front.html server/sw.js server/backup.sh server/package.json server/
 USER 1000:1000
 EXPOSE 8000
 CMD ["node", "server/server.js"]
