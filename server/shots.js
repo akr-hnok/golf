@@ -26,5 +26,5 @@ module.exports = ({ dir, max, room = () => false, share = () => false }) => {
     const a = list(code), keep = a.filter(s => s.id !== id); if (keep.length === a.length) return; if (!keep.length) return drop(code);
     const b = fs.readFileSync(file(code)), out = Buffer.concat(keep.map(s => b.subarray(s.at - HEAD, s.at + s.n))); fs.writeFileSync(file(code) + '.tmp', out); fs.renameSync(file(code) + '.tmp', file(code)); known.delete(code); size(code, out.length);
   };
-  return { put, read, drop, forget, files, get all() { return all; }, ok:t => typeof t === 'string' && t.length <= Math.ceil(max.shot / 3) * 4 && TEXT.test(t) };
+  return { put, read, list, drop, forget, files, get all() { return all; }, ok:t => typeof t === 'string' && t.length <= Math.ceil(max.shot / 3) * 4 && TEXT.test(t) };
 };

@@ -55,7 +55,7 @@ const nextGuest = () => {
   const me = play.P, h = G.suggest(play.hole, b); play.dir = h.dir; play.club = h.club; play.surf = play.hole.surf(b.x, b.z); play.P = { ...me, ball:b, kit:g.kit, strokes:g.strokes }; Go.dress(g.kit); Go.fresh(g.kit); Go.setClub(play.club); Go.place(b.x, b.z, play.dir, play.hole); setPeg(); S.growTufts(b.x, b.z, play.dir); behind(); snap(); play.P = me;
   S.ball.visible = true; S.aim.visible = S.pline.visible = S.showGrid = false; S.path = []; $('tvT').textContent = g.name; $('tvN').textContent = tr`Shot ${g.strokes + 1}, ${near(dist(b, play.hole.pin))} to the pin`; $('tvS').textContent = tr('You see the shot when it is done');
 };
-$('cardTv').onclick = watch; $('tvBack').onclick = leaveWatch;
+$('cardTv').onclick = watch; $('tvBack').onclick = () => play.R?.film ? G.old.stop() : leaveWatch();
 const newFriend = p => friend({ rival:FRIEND + p.id, kit:p.id, net:true }, p);
 const netStart = m => { if (play.phase === 'load') G.menu.halt();   // build the round from what the server knows, at the hole where this player is
   const me = m.players.find(p => p.id === m.you), c = m.cfg, name = p => p.name, i = me.scores.length, n = c.holes.length; if (!G.COURSES[c.course] || G.COURSES[c.course].gone || !G.TEES[c.tee]) return quitNet(tr('This game needs a newer version. Reload the page.'));

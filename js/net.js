@@ -65,10 +65,10 @@ const say = async o => {
 const sort = R => ({ course:R.course || 0, kind:R.net ? 'net' : R.league ? 'month' : R.players.filter(p => !p.cpu && !p.extra).length > 1 ? 'here' : 'solo' });
 N.came = () => { let from = ''; try { from = new URL(document.referrer).hostname; } catch {} say({ t:'hi', from:from === location.hostname ? '' : from }); };
 N.played = (t, R) => {               // t: 'start' or 'end'. Each round counts once, also after a reload
-  if (!N.on || R.lesson || !R.id) return; const id = t + R.id; try { const was = JSON.parse(localStorage.getItem(COUNTED)) || []; if (was.includes(id)) return; localStorage.setItem(COUNTED, JSON.stringify([...was, id].slice(-40))); } catch { return; }
+  if (!N.on || R.lesson || R.film || !R.id) return; const id = t + R.id; try { const was = JSON.parse(localStorage.getItem(COUNTED)) || []; if (was.includes(id)) return; localStorage.setItem(COUNTED, JSON.stringify([...was, id].slice(-40))); } catch { return; }
   say({ t, ...sort(R) });
 };
-N.playing = R => { if (!R.lesson) say({ t:'on', ...sort(R) }); };   // each minute while a round is on the screen
+N.playing = R => { if (!R.lesson && !R.film) say({ t:'on', ...sort(R) }); };   // each minute while a round is on the screen
 N.create = async (name, cfg) => keep(await post('api/games', { name, cfg }));
 N.join = async (code, name) => read()[code] ? code : keep(await post(`api/games/${encodeURIComponent(code)}/join`, { name }));   // already in it: just go back
 N.mine = () => Object.entries(read()).sort((a, b) => b[1].at - a[1].at).map(([code, v]) => ({ code, at:v.at }));
