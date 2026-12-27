@@ -67,14 +67,18 @@ const say = m => { $('netE').textContent = G.trAny(m) || ''; $('netE').hidden = 
 const DAYS = [1, 7, 30];               // how long a game can be open
 const cfgNow = () => ({ course:set.course, level:set.level, tee:set.tee, holes:holesOf(set, 'net'), fill:!!set.fill, days:DAYS[set.open] });
 const describe = (c, short) => `${G.COURSES[c.course]?.name || tr('Another course')}, ${c.holes.length === 1 ? tr('hole ') + (c.holes[0] + 1) : c.holes.length > 18 ? many(c.holes.length / 18, 'round') : c.holes.length === 18 ? tr('18 holes') : c.holes[0] ? tr('back 9') : tr('front 9')}, ${LEVELS[c.level][0].toLowerCase()}` + (short ? '' : tr`, ${tr(G.TEES[c.tee]?.[1] || '').toLowerCase()} tees`);
+const whoIn = () => {                  // who is in the game. Those who show their results have a page to open
+  const m = play.room, n = m.cfg.holes.length, id = p => G.friends.now.code === m.code && G.friends.now.who[p.id], e = $('roomWho'), html = m.players.map(p => `<li>${id(p) ? `<button type="button" class="who" data-pal="see" data-who="${esc(id(p))}">${esc(p.name)}</button>` : esc(p.name)}${p.id === m.you ? tr(' (you)') : ''}${p.thru >= n ? tr(', finished') : p.thru ? tr`, ${many(p.thru, 'hole')} played` : p.on && p.id !== m.you ? tr(', here now') : ''}</li>`).join(''); if (e.was !== html) e.innerHTML = e.was = html;
+};
 const room = m => {
+  if (play.page === 'player' && play.room?.code === m.code) return void (play.room = m);   // looking at someone's results. Back leads here again
   if (play.page !== 'room') { play.path = 'net'; G.menu.turnTo('room'); } mark0(m.code); say(''); $('roomCode').textContent = N.nice(m.code); $('roomWhat').textContent = describe(m.cfg) + (m.cfg.fill ? tr('. The computer players take part.') : '.') + ' ' + tr`Open until ${until(m.ends)}.`;
   const came = play.room?.code !== m.code || play.room.players.length !== m.players.length; play.room = m; G.pals.room(); if (came) G.friends.look();
-  const n = m.cfg.holes.length; $('roomWho').innerHTML = m.players.map(p => `<li>${esc(p.name)}${p.id === m.you ? tr(' (you)') : ''}${p.thru >= n ? tr(', finished') : p.thru ? tr`, ${many(p.thru, 'hole')} played` : p.on && p.id !== m.you ? tr(', here now') : ''}</li>`).join('');
+  whoIn();
 };
 const quitNet = why => { N.close(); if (play.R?.net) G.menu.menu(); else mark0(''); if (play.page === 'room') G.menu.swap('multi'); else if (play.page === 'home') G.menu.turnTo('multi'); say(why); };
 const named = () => { const n = set.names[0].trim(); if (!n) { say(tr('Write your name first.')); $('meN').focus(); } return n; };
-const enter = async (get, month) => { const n = named(); if (!n) return; say(''); G.audio.start(); $('start').disabled = true; try { const c = await get(n); if (month) { mark0(''); G.menu.openMonth(c, G.menu.swap); } else N.open(c); } catch (e) { say(e.message); } $('start').disabled = false; };
+const enter = async (get, month) => { const n = named(); if (!n) return; say(''); G.audio.start(); $('start').disabled = true; try { const c = await get(n); G.friends.play(true); if (month) { mark0(''); G.menu.openMonth(c, G.menu.swap); } else N.open(c); } catch (e) { say(e.message); } $('start').disabled = false; };
 const sendSums = () => { for (const q of play.R.net.sums) if (!q.sent) q.sent = N.send({ t:'cpu', i:q.i, rival:q.rival, score:q.score }); };   // each once. The server does not tell what it has before the hole is finished here
 let off = false;                    // the line is down, and the player knows
 N.heard = m => {
@@ -100,5 +104,5 @@ const link = N.asked;   // an invitation in the address, or a reload in the midd
 const invited = c => { if (G.friends.is(c)) { G.start.splash.end(); mark0(''); return void G.pals.open(c); } if (K.is(c)) { G.start.splash.end(); mark0(''); if (!K.on()) { $('devI').value = K.nice(c); play.devSay = tr('Link this device to the one that showed you the code? Your rounds on both are put together, and nothing is lost.'); } else play.devSay = tr('This device is already linked.'); if (play.page !== 'devices') G.menu.turnTo('devices'); else G.menu.draw(); return; } if (L.is(c)) { G.start.splash.end(); if (L.has(c)) return G.menu.openMonth(c); $('netCode').value = L.nice(c); if (play.page !== 'join') G.menu.turnTo('join'); return; } if (c.length !== 8 || c === N.code) return; G.start.splash.end(); if (N.mine().some(g => g.code === c)) N.open(c); else { $('netCode').value = N.nice(c); if (play.page !== 'join') G.menu.turnTo('join'); } };
 addEventListener('hashchange', e => { const q = N.cut(new URL(e.newURL).hash); if (!N.can || !q.code && !q.at || play.phase !== 'menu' || play.R) return; if (q.at !== N.at) return G.servers.invited(q); if (!q.code) return; if (N.on) invited(q.code); else if (N.locked || N.old) G.servers.locked(q.code); });   // from the event: the first page has already cleared the address
 
-G.online = { cfgNow, describe, endHole, endNet, enter, invited, leaveWatch, link, listed, mark0, named, netLine, netMore, nextGuest, say, sendSums, share, stand, tellMe, tvGo };
+G.online = { cfgNow, describe, endHole, endNet, enter, invited, leaveWatch, link, listed, mark0, named, netLine, netMore, nextGuest, say, sendSums, share, stand, tellMe, whoIn, tvGo };
 }

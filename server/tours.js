@@ -2,7 +2,7 @@
 // Only results come here. A new month begins by itself, the first time someone asks in it. What is here counts: a round can go on, but never be played again.
 // group: { code, at, made, cfg:{ level, tee, rounds, list: the courses }, members:[{ id, name, token }], next: id of the next member, months:{ '2026-12':{ ...cfg, seed, res:{ member:{ course's place in the list:[scores] } }, cpu:{ place:[six lists of scores] }, now:{ member:{ place:{ i: the hole, n: strokes so far, ball:[x, z], air: a shot that is on its way, or null } } } } } }
 // The strokes on the hole being played are kept too, from the moment the ball is hit. So a round that is deleted in the browser goes on from the same stroke.
-// A month that is closed keeps only { n: holes, t: strokes } in place of the scores.
+// A month that is closed keeps only { n: holes, t: strokes, b: the best 18 } in place of the scores.
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const DAY = 24 * 3600e3, LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', RIVALS = 6, KEEP = 24, ID = /^T[A-Z0-9]{8}$/;
 const isInt = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, scores = (a, n) => Array.isArray(a) && a.length <= n && a.every(s => isInt(s, 1, 30));
@@ -22,9 +22,10 @@ module.exports = ({ dir, max, cleanName, club, now = Date.now }) => {
   const touch = g => { g.at = now(); dirty.add(g); }, drop = g => { all.delete(g.code); dirty.delete(g); fs.rmSync(file(g), { force:true }); };
   const write = () => { for (const g of dirty) try { fs.writeFileSync(file(g) + '.tmp', JSON.stringify(g)); fs.renameSync(file(g) + '.tmp', file(g)); dirty.delete(g); } catch (e) { console.error('Could not save', e.message); } };
   const sum = r => Array.isArray(r) ? { n:r.length, t:r.reduce((a, s) => a + s, 0) } : r, played = (g, id) => Object.values(g.months).some(m => m.res[id]);
+  const close = r => Array.isArray(r) && r.length >= 18 ? { ...sum(r), b:Math.min(...Array.from({ length:r.length / 18 | 0 }, (_, k) => r.slice(k * 18, k * 18 + 18).reduce((a, s) => a + s, 0))) } : sum(r);   // b: the best 18 holes, for the player's record
   const roll = g => {                // the month it is now, made if it is new. Closes the old ones
     const id = monthOf(now()); if (g.months[id]) return id; const last = before(id);
-    for (const [k, m] of Object.entries(g.months)) if (k < last) { if (!Object.keys(m.res).length) delete g.months[k]; else { for (const r of Object.values(m.res)) for (const c in r) r[c] = sum(r[c]); for (const c in m.cpu) m.cpu[c] = m.cpu[c].map(sum); delete m.now; } }
+    for (const [k, m] of Object.entries(g.months)) if (k < last) { if (!Object.keys(m.res).length) delete g.months[k]; else { for (const r of Object.values(m.res)) for (const c in r) r[c] = close(r[c]); for (const c in m.cpu) m.cpu[c] = m.cpu[c].map(sum); delete m.now; } }
     for (const k of Object.keys(g.months).sort().slice(0, -KEEP)) delete g.months[k];
     g.months[id] = { ...g.cfg, seed:crypto.randomInt(1, 10000), res:{}, cpu:{} }; touch(g); return id;
   };
@@ -66,6 +67,6 @@ module.exports = ({ dir, max, cleanName, club, now = Date.now }) => {
     if (what === 'result') { const r = result(g, me, b); if (b.brief) return r; } else if (now() - g.at > DAY) touch(g); return state(g, me);
   };
   const sweep = () => { for (const g of all.values()) if (now() - g.at > (g.members.length < 2 && !g.members.some(p => played(g, p.id)) ? 14 : 100) * DAY) drop(g); };
-  return { all, ask, write, sweep, No, same, KEY };
+  return { all, ask, write, sweep, No, same, KEY, monthOf, noted:g => dirty.add(g) };
 };
 Object.assign(module.exports, { cleanAir, monthOf });

@@ -18,15 +18,16 @@ const seg = (id, list, cur, f) => { $(id).innerHTML = list.map((n, i) => `<butto
 // The way to the first tee is a few pages, one question on each. path: who plays: solo, here (friends on this device) or net (over the internet).
 play.page = 'home'; play.path = 'solo'; let trail = [], way = [], after = null, hist = !window.claude;   // trail: the pages after the first. way: the same, and those that Forward leads to. The browser's own buttons follow them
 if (hist) try { history.replaceState(null, ''); } catch { hist = false; }   // a reload starts on the first page
-const STEPS = { club:tr('Clubhouse'), devices:tr('Your devices'), away:tr('The away match'), mnew:tr('New monthly tour'), month:'', tour:tr('Blekinge Tour'), solo:tr('Who are you playing?'), foes:tr('Your opponents'), here:tr('Who is playing?'), net:tr('New online game'), course:tr('Pick a course'), round:'', multi:tr('Multiplayer'), join:tr('Join a game'), servers:tr('Servers'), friends:tr('Friends'), room:tr('Online game'), home:'Blekinge Golf' };
+const STEPS = { club:tr('Clubhouse'), devices:tr('Your devices'), away:tr('The away match'), mnew:tr('New monthly tour'), month:'', tour:tr('Blekinge Tour'), solo:tr('Who are you playing?'), foes:tr('Your opponents'), here:tr('Who is playing?'), net:tr('New online game'), course:tr('Pick a course'), round:'', multi:tr('Multiplayer'), join:tr('Join a game'), servers:tr('Servers'), friends:tr('Friends'), player:'', room:tr('Online game'), home:'Blekinge Golf' };
 const keep = () => store.set('islands-settings', set);
 const push = () => { if (hist) try { history.pushState({ d:trail.length }, ''); } catch { hist = false; } };
 const turnTo = p => { trail.push(p); way = [...trail]; push(); show(p); };
 const goBack = () => { if (!trail.length) return; if (hist) history.back(); else { trail.pop(); backTo(); } };
-const backTo = () => { if (N.code && !play.R?.net) N.close(); show(trail.at(-1) || 'home'); };   // going back from a game's page keeps your place: go back in from the list
+const inRoom = () => trail.at(-1) === 'room' && !!N.code && N.code === play.room?.code;   // back from a player's results to the game's page, which is still connected
+const backTo = () => { if (N.code && !play.R?.net && !inRoom()) N.close(); show(trail.at(-1) || 'home'); };   // going back from a game's page keeps your place: go back in from the list
 const swap = p => { if (!trail.length) return turnTo(p); way[trail.length - 1] = trail[trail.length - 1] = p; show(p); };
 const unwind = f => { const d = trail.length; trail = []; way = []; if (!d || !hist) return f(); after = f; history.go(-d); };   // a round begins and ends on the first page, so that Back never lands in the middle of the menu
-addEventListener('popstate', e => { if (after) { const f = after; after = null; return f(); } if (play.phase !== 'menu' || play.R) return; const d = e.state?.d || 0; if (d > way.length) { after = () => {}; return history.go(-d); } trail = way.slice(0, d); if (trail.at(-1) === 'room') way[d - 1] = trail[d - 1] = 'multi'; backTo(); });
+addEventListener('popstate', e => { if (after) { const f = after; after = null; return f(); } if (play.phase !== 'menu' || play.R) return; const d = e.state?.d || 0; if (d > way.length) { after = () => {}; return history.go(-d); } trail = way.slice(0, d); if (trail.at(-1) === 'room' && !inRoom()) way[d - 1] = trail[d - 1] = 'multi'; backTo(); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && play.phase === 'menu' && !play.R && !document.querySelector('dialog[open]')) goBack(); });
 const show = p => {
   const from = play.page; play.page = p; if (p === 'home' && !N.code && location.hash) mark0(''); openOpt = p === 'round' && !set.last ? 'level' : null; say(''); draw(); $('menu').scrollTop = 0;
@@ -36,9 +37,9 @@ const show = p => {
 // ---- The pages ----
 const stepsNow = () => [play.path, ...(play.path === 'solo' && set.solo === 1 && play.page !== 'solo' ? ['foes'] : []), play.page === 'solo' ? 'course' : { 4:'tour', 5:'away' }[modeOf(set, play.path)] || 'course', 'round'], draw = () => {
   for (const e of document.querySelectorAll('[data-page]')) e.hidden = !e.dataset.page.split(' ').includes(play.page);
-  $('setup').dataset.at = play.page; const all = stepsNow(), n = all.indexOf(play.page) + 1; $('pageT').textContent = play.page === 'month' ? L.title(L.find(play.monthOn)?.month || L.now()) : play.page === 'round' ? modeOf(set, play.path) === 4 ? TOUR : modeOf(set, play.path) === 5 ? STEPS.away : G.COURSES[set.course].name : STEPS[play.page]; $('back').hidden = play.page === 'home'; $('stepN').textContent = play.page === 'tour' && B.tour() ? '' : n > 1 ? tr`Step ${n} of ${all.length}` : n ? tr('Step 1') : '';
+  $('setup').dataset.at = play.page; const all = stepsNow(), n = all.indexOf(play.page) + 1; $('pageT').textContent = play.page === 'month' ? L.title(L.find(play.monthOn)?.month || L.now()) : play.page === 'round' ? modeOf(set, play.path) === 4 ? TOUR : modeOf(set, play.path) === 5 ? STEPS.away : G.COURSES[set.course].name : play.page === 'player' ? G.players.title() : STEPS[play.page]; $('back').hidden = play.page === 'home'; $('stepN').textContent = play.page === 'tour' && B.tour() ? '' : n > 1 ? tr`Step ${n} of ${all.length}` : n ? tr('Step 1') : '';
   $('me').hidden = !['solo', 'net', 'join', 'mnew', 'friends', ...(G.stats.seenAs() ? ['club'] : [])].includes(play.page); if (document.activeElement !== $('meN')) $('meN').value = set.names[0];
-  if (play.page === 'home' || play.page === 'multi') G.pals.calls(); if (play.page === 'friends') G.pals.page(); if (play.page === 'room') G.pals.room();
+  if (play.page === 'home' || play.page === 'multi') G.pals.calls(); if (play.page === 'friends') G.pals.page(); if (play.page === 'player') G.players.page(); if (play.page === 'room') G.pals.room();
   if (play.page === 'devices') G.devices.devPage(); if (play.page === 'club') G.stats.clubPage(); if (play.page === 'servers') G.servers.page(); $('bClub').hidden = !N.on;
   if (play.page === 'home') { if (play.wish) G.devices.wished(); entry(); }
   if (play.page === 'solo') [...$('soloP').children].forEach((b, i) => b.setAttribute('aria-pressed', set.solo === i));
