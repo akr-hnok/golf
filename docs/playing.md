@@ -72,7 +72,7 @@ The server saves every shot. When you have finished a hole, press Watch on the c
 
 The first try at a round counts: it can be stopped and resumed, but not played again. It can also be played without a connection, once the tour has been opened that month, and the result is sent later. Results from the month before are taken for three days. The server hears of every stroke as the ball is hit, so deleting the round changes nothing: it goes on from the same stroke, or with the same shot. But each browser tells its own scores, and the server can't check that they are true, so play with people you trust. There are no accounts: your place in the tour belongs to the browser you joined from, and to the devices you link to it. A tour nobody opens for 100 days is deleted.
 
-**Servers.** Online games, friends, monthly tours and the Clubhouse belong to a server. The page you opened the game from is usually one, and that is where you play unless you choose another. Under Multiplayer, the line at the bottom shows the one in use, and leads to the others. Write the address of another one there, and its password if it has one, and press Connect. Each server has its own games, friends and tours, and they never mix. Your own rounds, statistics and settings stay in your browser whatever server you use.
+**Servers.** Online games, friends, monthly tours and the Clubhouse belong to a server. Under Multiplayer, the line at the bottom shows the one in use, and leads to the others. Write the address of another one there, and its password if it has one, and press Connect. Each server has its own games, friends and tours, and they never mix. Your own rounds, statistics and settings stay in your browser whatever server you use.
 
 A link to a game on another server asks first if you want to go there. Whoever runs a server can see your name and your IP address, so only use servers of people you trust. If you remove a server from the list, this browser forgets your places in the games there.
 
@@ -106,7 +106,7 @@ There are no accounts. The server keeps the rounds, the names in them and a name
 
 Anyone with the address can see the page, so everyone is "A player" there until they choose Show my name. The name then shows with their records and their results in online games and tours. Choose Hidden to take it away again. Friends who play on the same screen are never named. Each browser tells its own scores, so a record can be made up. To remove one, find its id in `api/club` and write it on a line of its own in `club-off.txt` in the data folder. It is gone within a minute.
 
-If you lose the connection in an online game, keep playing: your scores are sent when it is back. A shot counts from the moment the ball is hit, so closing the page doesn't take it back. Close the page, and you can go back in from the list under Multiplayer. Online games only show when the game comes from the multiplayer server, so not in the Claude artifact. There, Multiplayer goes straight to playing on one device.
+If you lose the connection in an online game, keep playing: your scores are sent when it is back. A shot counts from the moment the ball is hit, so closing the page doesn't take it back. Close the page, and you can go back in from the list under Multiplayer. In the Claude artifact there are no online games, and Multiplayer goes straight to playing on one device.
 
 **Computer players.** They choose their own shots, make their own mistakes, and are about equally good over a round. The level you pick decides how steady they all are.
 
