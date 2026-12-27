@@ -17,12 +17,12 @@ F.forget = id => { if (me && (!id || me.id === id)) { me = null; F.now = NONE; k
 const call = async (what, b = {}) => {
   const mine = me, k = ++turn, code = N.code, seats = N.seats().sort((a, c) => c.at - a.at).slice(0, 20).map(q => ({ code:q.code, token:q.token }));
   try {
-    const a = await N.post('api/friends' + (what ? '/' + what : ''), { ...(mine ? { id:mine.id, token:mine.token } : {}), name:F.name(), seats, code, ...b }); if (k !== turn || mine !== me && what) return a;
-    if (!what) { me = { id:a.id, token:a.token, at:Date.now(), old:[] }; keep(); } if (a.friends) { const was = JSON.stringify(F.now); F.now = { me:a.me, friends:a.friends, calls:a.calls, asks:a.asks, here:a.here, code }; last = Date.now(); if (was !== JSON.stringify(F.now)) F.changed(); for (const c of a.calls) if (!rang.has(c.code + c.id)) { rang.add(c.code + c.id); F.called(c); } }
+    const a = await N.post('api/friends' + (what ? '/' + what : ''), { ...(mine ? { id:mine.id, token:mine.token } : {}), name:F.name(), seats, code, ...b }); if (!what) { me = { id:a.id, token:a.token, at:Date.now(), old:me ? [...me.old || [], { id:me.id, token:me.token }] : [] }; keep(); }   // the key first of all: it is only sent once
+    if (k !== turn || mine !== me && what) return a; if (a.friends) { const was = JSON.stringify(F.now); F.now = { me:a.me, friends:a.friends, calls:a.calls, asks:a.asks, here:a.here, code }; last = Date.now(); if (was !== JSON.stringify(F.now)) F.changed(); for (const c of a.calls) if (!rang.has(c.code + c.id)) { rang.add(c.code + c.id); F.called(c); } }
     return a;
   } catch (e) { if (e.status === 403 && mine && me === mine && mine.token === me.token) F.forget(); throw e; }
 };
-const begin = async () => { if (!me) await call(''); };
+let making = null; const begin = async () => { if (!me) await (making ||= call('').finally(() => { making = null; })); };
 let busy = false;
 F.look = async () => {               // nothing is asked for a player who has no friends and no games
   if (!N.on || busy || !me && !N.seats().length) return; busy = true;
