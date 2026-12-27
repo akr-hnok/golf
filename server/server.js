@@ -19,7 +19,7 @@ const cleanName = (v, n = 14, none = 'Player') => (typeof v === 'string' ? v : '
 const cleanCode = v => (typeof v === 'string' ? v : '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 const cleanConfig = c => {          // what the host chose, or null
   if (!c || !isInt(c.course, 0, 99) || !isInt(c.level, 0, 2) || !isInt(c.tee, 0, 9) || !Array.isArray(c.holes) || !isInt(c.holes.length, 1, 72) || !c.holes.every(h => isInt(h, 0, 17))) return null;
-  return { course:c.course, level:c.level, tee:c.tee, holes:[...c.holes], fill:!!c.fill, days:[1, 7, 30].includes(c.days) ? c.days : 7 };   // days: how long the game is open
+  return { course:c.course, level:c.level, tee:c.tee, holes:[...c.holes], fill:!!c.fill, open:!!c.open, days:[1, 7, 30].includes(c.days) ? c.days : 7 };   // open: everyone on the server sees it and can join, otherwise only those with the code or an invitation. days: how long it can be joined and played
 };
 const cleanLog = l => { if (!l || typeof l !== 'object') return null; const o = {}; for (const k of 'pfgxd') if (isNum(l[k], 1e4)) o[k] = l[k]; return o; };
 
@@ -97,7 +97,7 @@ const create = ({ data = path.join(__dirname, 'data'), base = '', origin = '', p
       let b; try { b = await body(req, max.message); } catch (e) { return res.destroyed || reply(res, e, { error:'Bad request' }); } const ip = from(req); if (count('ask', ip, HOUR) > max.asks || count('miss', ip, HOUR / 6, 0) >= max.misses) return reply(res, 429, { error:'Too many questions. Try again later.' });
       return reply(res, 200, { games:(Array.isArray(b?.seats) ? b.seats.slice(0, 20) : []).map(q => { const code = cleanCode(q?.code).slice(0, 8), g = games.get(code), p = g?.players.find(p => tours.same(p.token, q.token)); if (!p) { count('miss', ip, HOUR / 6); return { code, gone:true }; } return state(g, p); }) });
     }
-    const m = /^api\/games(?:\/([A-Za-z0-9-]{1,20})\/(join|rekey))?$/.exec(p), u = /^api\/tours(?:\/([A-Za-z0-9-]{1,20})(?:\/(join|result|leave|rekey))?)?$/.exec(p), d = /^api\/devices(?:\/(use|sync|code|recover|remove|delete))?$/.exec(p), c = p === 'api/club/name', v = /^api\/visits?$/.test(p), f = /^api\/friends(?:\/(look|link|who|use|ask|yes|no|invite|remove|delete|merge|player|show|alone)|\/(P[A-Z0-9]{8})\/rekey)?$/.exec(p); if (!m && !u && !d && !c && !v && !f) return reply(res, 404, { error:'Not found' });
+    const m = /^api\/games(?:\/([A-Za-z0-9-]{1,20})\/(join|rekey))?$/.exec(p), u = /^api\/tours(?:\/([A-Za-z0-9-]{1,20})(?:\/(join|result|leave|rekey))?)?$/.exec(p), d = /^api\/devices(?:\/(use|sync|code|recover|remove|delete))?$/.exec(p), c = p === 'api/club/name', v = /^api\/visits?$/.test(p), f = /^api\/friends(?:\/(look|link|who|use|ask|yes|no|invite|remove|delete|merge|player|show|alone|block|unblock)|\/(P[A-Z0-9]{8})\/rekey)?$/.exec(p); if (!m && !u && !d && !c && !v && !f) return reply(res, 404, { error:'Not found' });
     if (req.method !== 'POST') return reply(res, 405, { error:'Use POST' });
     if (!/^application\/json\b/.test(req.headers['content-type'] || '')) return reply(res, 415, { error:'Send JSON' });   // other sites can't send this without asking first
     let b; try { b = await body(req, d?.[1] === 'sync' ? max.sync : c || f ? max.message : max.body); } catch (e) { return res.destroyed || reply(res, e, { error:'Bad request' }); }

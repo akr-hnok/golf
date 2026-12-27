@@ -25,7 +25,7 @@ const page = () => {
       + `<h3>${tr('Latest results')}</h3><ul class="plL">${d.last.map(result).join('')}</ul>`;
   }
   const on = !!F.now.me?.show; seg('plW', [tr('Only friends'), tr('Everyone here')], +on, i => { if (!!i === on) return; F.show(i).then(page, e => { failed = e.message; page(); }); });
-  $('plWN').textContent = on ? tr('Anyone who plays on this server can see your name and this page.') : tr('Only your friends can see this page. Those you play with see your name in the game.'); if (!document.querySelector('#plDel.sure')) $('plDel').onblur();
+  $('plWN').textContent = on ? tr('Anyone who plays on this server can see your name, that you are here, and your results.') : tr('Only your friends can see this page. Those you play with see your name in the game.'); if (!document.querySelector('#plDel.sure')) $('plDel').onblur();
 };
 const load = async () => {
   const k = ++turn; failed = ''; if (who || F.on()) try { const d = await F.player(who); if (k === turn) data = d; } catch (e) { if (k === turn) { data = null; failed = e.message; } } if (k === turn && play.page === 'player' && !play.R) draw();

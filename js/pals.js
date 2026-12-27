@@ -17,34 +17,38 @@ const page = () => {
   const { me, friends } = F.now, own = shown && me?.link;
   put('palAsk', (link ? list('', [row(from ? tr`Become friends with ${esc(from)}?` : tr('Looking up the link'), '', button('use', tr('Yes'), {}, from ? 'class="main"' : 'disabled'), button('skip', tr('No')))]) : '') + list('', asks()));
   $('palN').textContent = !N.on ? tr('There is no connection to the server right now.') : friends.length ? tr('Invite them from the page of an online game. They see your name, your results and when you have the game open.') : tr('With friends you can invite each other to online games. Press Add as friend after a game together, or send your link. Friends see your name, your results and when you have the game open.');
-  put('palL', list('', friends.map(f => row(esc(f.name), f.on ? tr('Has the game open') : '', button('see', tr('Results'), { who:f.id }), button('remove', tr('Remove'), { who:f.id })))));
+  put('palL', list('', friends.map(f => row(esc(f.name), f.busy ? tr('Playing now') : f.on ? tr('Has the game open') : '', button('see', tr('Results'), { who:f.id }), button('remove', tr('Remove'), { who:f.id })))));
   $('palNew').hidden = !!own || !N.on; $('palShow').hidden = !own; if (own) { $('palC').textContent = F.nice(own.code); put('palQ', G.devices.qr(own.code)); }
   $('palKeep').hidden = !friends.length || K.on(); $('palDel').hidden = !friends.length; if (!document.querySelector('#palDel.sure')) $('palDel').onblur();
 };
 // others: the players in this game, { id, name }. Who is not a friend yet can become one
 const meet = (others, code) => F.now.code === code ? others.filter(p => ![1, 3].includes(F.now.here[p.id])).map(p => row(esc(p.name), '', F.now.here[p.id] ? button('', tr('Asked'), {}, 'disabled') : button('ask', tr('Add as friend'), { to:p.id, game:code }))) : [];
+const sent = new Set(), invite = async (who, game) => { await F.invite(who, game); sent.add(game + who); };   // sent: invitations from here to players who are not friends. The server tells about friends
 const room = () => {
   const m = play.room; if (!m || m.code !== N.code) return put('roomPals', ''); const full = m.players.length >= 30;
-  G.online.whoIn(); put('roomPals', list('', asks()) + list(tr('Invite friends'), F.now.code !== m.code || full ? [] : F.now.friends.filter(f => !f.in).map(f => row(esc(f.name), f.call === 2 ? tr('Can\'t play now') : f.on ? tr('Has the game open') : f.call ? tr('Sees it when the game is opened. Send the link too') : tr('Does not have the game open'), button('invite', f.call ? tr('Invited') : tr('Invite'), { who:f.id, game:m.code }, f.call ? 'disabled' : f.on ? 'class="main"' : ''))))
+  const near = F.now.code !== m.code || full ? [] : (F.now.all?.players || []).filter(p => !p.friend && !Object.values(F.now.who).includes(p.id));   // others who have the game open
+  G.online.whoIn(); G.lobby.arrived(m); put('roomPals', list('', asks()) + list(tr('Invite friends'), F.now.code !== m.code || full ? [] : F.now.friends.filter(f => !f.in).map(f => row(esc(f.name), f.call === 2 ? tr('Can\'t play now') : f.busy ? tr('Playing now') : f.on ? tr('Has the game open') : f.call ? tr('Sees it when the game is opened. Send the link too') : tr('Does not have the game open'), button('invite', f.call ? tr('Invited') : tr('Invite'), { who:f.id, game:m.code }, f.call ? 'disabled' : f.on ? 'class="main"' : ''))))
+    + list(tr('Others who are here'), near.map(p => row(esc(p.name), p.busy ? tr('Playing now') : '', button('invite', sent.has(m.code + p.id) ? tr('Invited') : tr('Invite'), { who:p.id, game:m.code }, sent.has(m.code + p.id) ? 'disabled' : ''))))
     + list(tr('New friends?'), meet(m.players.filter(p => p.id !== m.you), m.code)));
 };
 const card = () => {                 // under the card when an online game is over
   const R = play.R, over = R?.net && play.cardMode === 'over'; put('cardPals', over && N.on ? list('', asks()) + list(tr('Play together again?'), meet(R.field.filter(f => f.net).map(f => ({ id:f.rival - 100, name:f.name })), R.net.code)) : '');
 };
 
-F.name = () => set.names[0].trim();
-F.changed = () => { if (play.phase === 'menu' && !play.R) { if (play.page === 'home' || play.page === 'multi') calm(); else if (play.page === 'friends') { if (!document.querySelector('#palL .sure')) page(); } else if (play.page === 'room') room(); } card(); };
+F.name = () => set.names[0].trim(); F.busy = () => !!play.R; F.wide = () => !play.R && (play.page === 'lobby' || play.page === 'room');
+F.changed = () => { if (play.phase === 'menu' && !play.R) { if (play.page === 'home' || play.page === 'multi') calm(); else if (play.page === 'friends') { if (!document.querySelector('#palL .sure')) page(); } else if (play.page === 'room') room(); else if (play.page === 'lobby' && !document.querySelector('#lobL .sure')) G.lobby.page(); } card(); };
 F.called = c => { if (play.R) toast(tr`${c.name} invites you to a game`, 0, 4000); };   // in the middle of a round. The invitation itself waits on the first page
 const act = async (b, f) => { const loud = m => play.R ? toast(G.trAny(m), 1, 4000) : say(m); if (!play.R) say(''); b.disabled = true; try { await f(); } catch (e) { loud(e.message); } b.disabled = false; F.changed(); };
 document.addEventListener('click', e => {
   const b = e.target.closest?.('[data-pal]'); if (!b || b.disabled) return; const { pal:what, who, game, to } = b.dataset;
-  if (what === 'join') { G.audio.start(); return F.name() ? void enter(n => N.join(game, n)) : invited(game); }
+  if (what === 'join') { G.audio.start(); if (N.mine().some(g => g.code === game)) return void N.open(game); return F.name() ? void enter(n => N.join(game, n)) : invited(game); }
   if (what === 'see') return G.players.open(who);
+  if (what === 'bring') return G.lobby.bring(who, b.dataset.name);
   if (what === 'skip') { link = from = ''; return page(); }
-  if (what === 'remove' && !b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = tr('Really remove'); b.onblur = () => { b.classList.remove('sure'); b.textContent = tr('Remove'); }; return; }
+  if ((what === 'remove' || what === 'block') && !b.classList.contains('sure')) { const was = b.textContent; b.classList.add('sure'); b.textContent = what === 'block' ? tr('Really block') : tr('Really remove'); b.onblur = () => { b.classList.remove('sure'); b.textContent = was; }; return; }
   if (what === 'use' && !named()) return;
-  if (what === 'remove') b.classList.remove('sure');
-  act(b, () => what === 'yes' ? F.yes(who) : what === 'no' ? F.no(who, game) : what === 'ask' ? F.ask(game, +to) : what === 'invite' ? F.invite(who, game) : what === 'remove' ? F.remove(who) : what === 'use' ? F.use(link).finally(() => { link = from = ''; }) : null);
+  if (what === 'remove' || what === 'block') b.classList.remove('sure');
+  act(b, () => what === 'yes' ? F.yes(who) : what === 'no' ? F.no(who, game) : what === 'ask' ? F.ask(game, +to) : what === 'invite' ? invite(who, game) : what === 'remove' ? F.remove(who) : what === 'block' ? F.block(who) : what === 'unblock' ? F.unblock(who) : what === 'use' ? F.use(link).finally(() => { link = from = ''; }) : null);
 });
 $('bPals').onclick = () => { shown = false; turnTo('friends'); F.look(); };
 $('palNew').onclick = () => { if (named()) act($('palNew'), async () => { shown = true; await F.link(); }); };
@@ -56,5 +60,5 @@ const open = async c => {            // a friend's link was opened, or its code 
   try { from = await F.who(c); } catch (e) { link = ''; say(e.message); } if (play.page === 'friends') page();
 };
 
-G.pals = { calls, card, open, page, room };
+G.pals = { button, calls, card, invite, list, open, page, put, room, row };
 }

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="version" content="114">
+<meta name="version" content="115">
 <meta name="theme-color" content="#0d3a29">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -15,7 +15,7 @@
 <title>Blekinge Golf</title>
 <meta name="claude:search" content="A 3D golf game for one to four players on nine 18-hole courses: detailed models of real courses in Blekinge, Sweden, from Sölvesborg to Karlskrona, and Möre in Småland. Hold to swing, release for power and tap for snap, then watch the ball fly with real spin, wind and roll. Leaderboard-green panels over a realistic landscape. A golf simulator in the spirit of Leader Board on the Commodore 64.">
 <link rel="stylesheet" href="css/fonts.css?v=d295868a">
-<link rel="stylesheet" href="css/style.css?v=2eac220b">
+<link rel="stylesheet" href="css/style.css?v=fa91e874">
 <!-- Fetched when they are needed, see G.file in js/util.js. The marks after v= come from tools/version.js -->
 <link rel="later" href="js/clips.js?v=03bf1a49">
 <link rel="later" href="js/nicklastorp.js?v=7dc6aa3f">
@@ -123,7 +123,7 @@
     <section data-page="multi" hidden>
       <div class="picks"><button type="button" id="bHere"><strong>On this device</strong><span>Two to four players who take turns</span></button></div>
       <p id="netOff" class="note" hidden>There is no connection, so online games have to wait. They come back here by themselves.</p>
-      <div id="gNet" class="picks"><button type="button" id="bNet"><strong>New online game</strong><span>You get a code and a link for your friends</span></button><button type="button" id="bMnew"><strong>New monthly tour</strong><span>Every course, each at your own pace, and a shared leaderboard</span></button><button type="button" id="bJoin"><strong>Join with a code</strong><span>A friend has started a game or a tour</span></button><button type="button" id="bPals"><strong>Friends</strong><span>Invite each other without a code</span></button><button type="button" id="bMine"><strong>Your results</strong><span>Online games and tours on this server</span></button></div>
+      <div id="gNet" class="picks"><button type="button" id="bNet"><strong>New online game</strong><span>You get a code and a link for your friends</span></button><button type="button" id="bMnew"><strong>New monthly tour</strong><span>Every course, each at your own pace, and a shared leaderboard</span></button><button type="button" id="bJoin"><strong>Join with a code</strong><span>A friend has started a game or a tour</span></button><button type="button" id="bLobby"><strong>Who is here</strong><span>Players and open games on this server</span></button><button type="button" id="bPals"><strong>Friends</strong><span>Invite each other without a code</span></button><button type="button" id="bMine"><strong>Your results</strong><span>Online games and tours on this server</span></button></div>
       <div id="gSrv" class="picks"><button type="button" id="bSrv"><strong>Server</strong><span id="srvNow"></span></button></div>
       <div id="monthMine"></div><div id="netMine"></div>
     </section>
@@ -133,7 +133,7 @@
 
     <section data-page="month" hidden><div id="monthB"></div><h3>Invite friends</h3><div id="monthTop"><strong id="monthCode"></strong><button type="button" id="monthCopy">Copy link</button></div><div id="monthOld"></div><button type="button" id="monthLeave">Leave this tour</button></section>
 
-    <section data-page="net" hidden><h3>Players</h3><div class="seg" id="netFill" role="group" aria-label="Players"></div><h3>Open for</h3><div class="seg" id="netOpen" role="group" aria-label="Open for"></div><p class="note">Everyone plays the same holes with the same pins and wind, whenever it suits them. You see how the others did on a hole when you have finished it yourself. The fewest strokes win. Up to 30 can join, as long as the game is open.</p></section>
+    <section data-page="net" hidden><p class="note" id="netWho" hidden></p><h3>Players</h3><div class="seg" id="netFill" role="group" aria-label="Players"></div><h3>Who can join</h3><div class="seg" id="netPub" role="group" aria-label="Who can join"></div><h3>Open for</h3><div class="seg" id="netOpen" role="group" aria-label="Open for"></div><p class="note">Everyone plays the same holes with the same pins and wind, whenever it suits them. You see how the others did on a hole when you have finished it yourself. The fewest strokes win. Up to 30 can join, as long as the game is open.</p></section>
 
     <section data-page="join" hidden><label>Code<input id="netCode" maxlength="12" placeholder="ABCD-EFGH" autocomplete="off" autocapitalize="characters" spellcheck="false"></label></section>
 
@@ -144,6 +144,9 @@
 
     <section data-page="club" hidden><p class="note" id="houseN" role="status"></p><div id="houseB"></div>
       <div id="hName"><h3>Your name</h3><div class="seg" id="houseW" role="group" aria-label="Your name in the clubhouse"></div><p class="note" id="houseWN"></p></div></section>
+
+    <section data-page="lobby" hidden><p class="note" id="lobN" role="status"></p><div id="lobL" class="pals"></div><div id="lobG" class="pals"></div>
+      <div id="lobMe" hidden><h3>Who can see you</h3><div class="seg" id="lobW" role="group" aria-label="Who can see you"></div><p class="note" id="lobWN"></p></div><div id="lobB" class="pals"></div></section>
 
     <section data-page="player" hidden><p class="note" id="plN" role="status"></p><div id="plB"></div>
       <div id="plMe" hidden><h3>Who can see your results</h3><div class="seg" id="plW" role="group" aria-label="Who can see your results"></div><p class="note" id="plWN"></p><button type="button" id="plDel"></button></div></section>
@@ -210,7 +213,7 @@
 
 <script src="js/three.js?v=697d7d5d"></script>
 <script src="js/util.js?v=41492338"></script>
-<script src="js/sv.js?v=f9659ca6"></script>
+<script src="js/sv.js?v=dc8e62fc"></script>
 <script src="js/lang.js?v=648dc06b"></script>
 <script src="js/course.js?v=180a6298"></script>
 <script src="js/rivals.js?v=46cc7ff4"></script>
@@ -228,21 +231,22 @@
 <script src="js/pace.js?v=036619ea"></script>
 <script src="js/net.js?v=55253204"></script>
 <script src="js/league.js?v=ad291b6f"></script>
-<script src="js/friends.js?v=0c9294ba"></script>
+<script src="js/friends.js?v=248e2b09"></script>
 <script src="js/qr.js?v=1d6ee6df"></script>
 <script src="js/link.js?v=02830d38"></script>
 <script src="js/club.js?v=bbaf9595"></script>
-<script src="js/words.js?v=21aa072f"></script>
+<script src="js/words.js?v=00326da9"></script>
 <script src="js/view.js?v=dc487183"></script>
 <script src="js/tour.js?v=7653d732"></script>
 <script src="js/cards.js?v=d8d09295"></script>
 <script src="js/game.js?v=b0bf85f3"></script>
-<script src="js/online.js?v=2acb2a5b"></script>
-<script src="js/menu.js?v=9b20e65f"></script>
+<script src="js/online.js?v=a8d8356b"></script>
+<script src="js/menu.js?v=0f11184c"></script>
 <script src="js/stats.js?v=59b309fb"></script>
 <script src="js/devices.js?v=53b55367"></script>
-<script src="js/players.js?v=2f52401a"></script>
-<script src="js/pals.js?v=4fe2efe3"></script>
+<script src="js/players.js?v=44afa906"></script>
+<script src="js/pals.js?v=2602b628"></script>
+<script src="js/lobby.js?v=aa6f7bb9"></script>
 <script src="js/servers.js?v=2178ce94"></script>
 <script src="js/teach.js?v=1079a86c"></script>
 <script src="js/start.js?v=9143f777"></script>
