@@ -77,7 +77,7 @@ Each browser works out its own shots and sends the finished ones, so nothing is 
   - `js/players.js`: the page with a player's results
   - `js/pals.js`: the page for friends, and invitations wherever they show
   - `js/servers.js`: the page with servers: which one is in use, and how to add one. The list itself is in `js/net.js`
-  - `js/teach.js`: the three lessons for someone new
+  - `js/teach.js`: the lessons, three for each level, and the page where they are chosen. A lesson is a row in `NOVICE`, `AMATEUR` or `PRO`: where the ball lies, the wind, what to say, and what counts as done
   - `js/start.js`: starts the game, finds new versions, and draws every picture
 - `js/sound.js`: makes the sounds of voices, ball and ground, in code. Open `test/sounds.html` to hear every sound
 - `js/clips.js`: recordings of strokes, applause and the ball in the cup, loaded when the first round begins

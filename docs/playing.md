@@ -1,6 +1,6 @@
 # How to play
 
-New to the game? Press Learn to play on the first page, or under How to play: three short lessons.
+New to the game? Press Learn to play on the first page, or under How to play. There are three short lessons for each level, on a real hole. They show what is new on the level and why it is harder, and tell you what went wrong and by how many metres. Novice: the swing, the chip and the putt. Amateur: the second press, judging the power without the blue mark, and the red. Professional: a tighter second press, wind from the side, and wind against you. You can also start them where you choose the level of a round.
 
 1. **Aim** with the left and right arrows, or drag the view. An arrow on the grass shows the direction, but not where the ball will land.
 2. **Pick a club** with the up and down arrows. The distance shown is the carry from your lie.

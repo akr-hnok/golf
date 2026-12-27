@@ -27,7 +27,7 @@ const begin = resume => {
     if (play.moving !== work) return; if (!G.has(play.R.course || 0)) { $('hlP').textContent = tr('Getting the course'); try { await G.need(play.R.course || 0); } catch { if (play.moving === work) { const c = G.COURSES[play.R.course || 0].name; G.menu.menu(); G.online.say(tr`${c} could not be loaded. Check the connection and try again.`); } return; } if (play.moving !== work) return; }
     play.shot = play.reel = null; $('bAgain').hidden = $('bTv').hidden = true;
     for (let r; ;) { const t0 = performance.now(); do { r = work.next(); if (r.value) $('hlRun').style.setProperty('--at', r.value); } while (!r.done && performance.now() - t0 < 10); if (r.done) break; await G.start.rest(); if (play.moving !== work) return; }   // stopped: the player went back to the menu
-    play.moving = null; play.wind = windFor(play.hole.n); scape(); if (G.start.pace.hole()) G.start.sharp();
+    play.moving = null; play.wind = play.R.lesson ? { x:0, z:0 } : windFor(play.hole.n); scape(); if (G.start.pace.hole()) G.start.sharp();
     if (!resume || play.R.fresh) for (const p of play.R.players) Object.assign(p, { ball:{ x:0, z:0 }, strokes:0, holed:!!p.out });
     play.P = play.R.players.find(p => !p.out); play.club = clubs[0]; if (play.R.net) { play.R.net.at = play.R.i; play.R.net.reels = play.R.net.reels.filter(q => q.i >= play.R.i); } if (play.R.mode === 3) fieldOut(); play.dir = G.suggest(play.hole, { x:0, z:0 }).dir; G.crowd.lane(0, 0, play.dir); play.surf = 'tee'; Go.dress(play.P.kit); Go.fresh(play.P.kit); Go.setClub(play.club); Go.place(0, 0, play.dir, play.hole); Go.pose('idle', 0); setPeg(); S.aim.visible = S.pline.visible = false; S.showGrid = false; S.path = []; hud(); drawMap(); play.R.fresh = false; save();
     play.t = 0; play.phase = 'intro'; $('hint').textContent = tr('Press anything to skip'); toast(tr`Hole ${play.hole.n + 1} at ${play.hole.name}` + (play.R.mode === 1 && play.R.i ? `. ${lead(play.R)}` : play.R.mode === 2 && B.skins(play.R).pot > 1 ? tr`. For ${skins(B.skins(play.R).pot)}` : play.R.mode === 3 ? tourLine() : ''), 0, 3000); if (play.R.film) { play.phase = 'watch'; $('toast').className = ''; S.ball.visible = false; G.old.ready(); } else if (resume) { turn(); goOn(); } film(0); S.render(0, play.wind); uncover();
@@ -117,12 +117,14 @@ const release = () => { if (play.phase === 'back' && play.held && !play.P.cpu) {
 const powerAt = q => { const k = q / (play.club.putter || play.club.touch ? 1.5 : 1.25); return k < 1 ? k ** 1.35 : k; };
 const strike0 = () => { const p = clamp(powerAt(play.t), .01, 1.1); play.sw = { power:p, ...tempo(p), err:play.P.cpu ? play.P.plan.err : play.club.putter || play.R.level === 0 ? 0 : null }; if (play.R.level === 0 && !play.P.cpu) play.sw.tap = false; meterSet(p); play.phase = 'down'; play.t = 0; };
 let grow = 0; const motion = t => ({ t, u:Math.min(1.08, play.sw.power), v:grow, dur:play.sw.dur, rate:play.sw.rate });
-const tempo = p => play.club.putter ? { dur:.3 + .25 * p, rate:1, win:1 } : (q => ({ dur:q.dur, rate:q.rate, win:LEVELS[play.R.level][2] * ease() / Math.max(.3, q.rate) }))(G.tempo(play.club.touch ? Math.min(1, p) : p));   // win: seconds from pure to the worst miss
+const room = (level, rate) => LEVELS[level][2] * ease() / Math.max(.3, rate);   // seconds from the line to the worst miss
+const tempo = p => play.club.putter ? { dur:.3 + .25 * p, rate:1, win:1 } : (q => ({ dur:q.dur, rate:q.rate, win:room(play.R.level, q.rate) }))(G.tempo(play.club.touch ? Math.min(1, p) : p));   // win: seconds from pure to the worst miss
 const SEEN = .03;   // a frame is on the screen about this long after it is worked out
 const barAt = q => Math.max(-LOW + .02, lerp(play.sw.power, SN, q / play.sw.dur));
+const missAt = (late, level) => {     // what a tap so many seconds after the line costs on a level. hair: seconds that still count as pure, at least 18 ms, but never so much that it looks off the line
+  const win = room(level, play.sw.rate), hair = Math.max(.018, Math.min(.13 * win, .03 * play.sw.dur / (play.sw.power - SN))); return G.miss(late / win, hair / win, G.missCost(play.club, play.surf)); };
 const snapErr = () => { // judge the tap against the bar as the player saw it, and leave the bar there
-  const q = Math.max(0, play.t + (G.debug.manual ? 0 : Math.min(.05, (performance.now() - clock) / 1000) - SEEN)), e = (q - play.sw.dur) / play.sw.win, hair = Math.max(.018, Math.min(.13 * play.sw.win, .03 * play.sw.dur / (play.sw.power - SN)));   // seconds that still count as pure: at least 18 ms, but never so much that it looks off the line
-  const err = G.miss(e, hair / play.sw.win, G.missCost(play.club, play.surf)); mark(play.sw.at = err ? barAt(q) : SN); return err; };
+  const q = Math.max(0, play.t + (G.debug.manual ? 0 : Math.min(.05, (performance.now() - clock) / 1000) - SEEN)), err = missAt(play.sw.late = q - play.sw.dur, play.R.level); mark(play.sw.at = err ? barAt(q) : SN); return err; };
 const strikeNoise = (power, err) => {
   const a = G.audio, v = play.club.chip ? .15 + .25 * power : play.club.splash ? .5 + .4 * power : clamp(.35 + power * .7);
   if (play.club.putter) a.play('putt', power); else if (play.surf === 'bunker') { a.play('sand', v); S.burst({ ...play.st, fx:Math.sin(play.dir) * 2, fz:-Math.cos(play.dir) * 2 }, 'sand', play.club.splash ? 1.1 + .7 * power - .5 * Math.max(0, err) : 1.1); } else { a.play(play.club.wood ? 'wood' : play.club.chip ? 'chip' : 'iron', v); if (!play.club.wood && !play.club.chip && play.surf !== 'tee' || play.surf === 'deep') S.burst({ ...play.st, fx:Math.sin(play.dir) * 3 * power, fz:-Math.cos(play.dir) * 3 * power }, 'turf', .8 * power + .2); if (!play.club.wood && !play.club.chip && play.surf !== 'tee') S.divot(play.st, play.dir, power); }
@@ -265,7 +267,7 @@ $('bMore').onclick = () => more($('bMore').getAttribute('aria-expanded') !== 'tr
 for (const b of document.querySelectorAll('#hud button')) b.addEventListener('click', e => { if (e.detail) b.blur(); });
 
 G.game = {
-  SKILL, begin, big, cover, filmReplay, hud0, hudScore, lead, loading, press, release, runReel, scape, skins, standing, turn, uncover, update, view,
+  SKILL, begin, big, cover, filmReplay, hud0, hudScore, lead, loading, missAt, press, release, runReel, scape, skins, standing, turn, uncover, update, view,
   windFor, won
 };
 }
