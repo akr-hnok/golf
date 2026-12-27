@@ -1,7 +1,7 @@
 {
   "name": "blekinge-golf-server",
-  "version": "1.115.0",
-  "mark": "99563f19",
+  "version": "1.116.0",
+  "mark": "ccb959b0",
   "private": true,
   "type": "commonjs",
   "engines": { "node": ">=22" },
