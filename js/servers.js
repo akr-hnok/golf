@@ -9,7 +9,7 @@ const TO = 'golf-to';                // the page to open when the game has been 
 let code = '', note = '';            // code: of the invitation that led here
 const title = q => q.name || N.nameAt(q.at), why = () => N.locked ? tr('This server has a password.') : N.old ? tr('This server runs another version of online play, so you can\'t play together until it has been updated.') : N.off ? tr('There is no connection, so online games have to wait. They come back here by themselves.') : tr('There is no server here. Add one to play online.');
 const now = () => {                  // on the page for multiplayer
-  const bad = N.seen && !N.on; $('netOff').hidden = !bad; if (bad) $('netOff').textContent = why(); $('gSrv').hidden = !N.can; $('srvNow').textContent = N.title || N.nameAt(N.at);
+  const bad = N.seen && !N.on; $('netOff').hidden = !bad; if (bad) $('netOff').textContent = why(); $('gSrv').hidden = !N.can; $('srvNow').textContent = !N.at && N.bare() ? tr('Add a server') : N.title || N.nameAt(N.at);
 };
 const page = () => {
   $('srvN').textContent = note || tr('Online games, friends, tours and the clubhouse belong to a server. Anyone can run one, for friends or for all. Whoever runs it can see your name and your IP address. Your own rounds stay in this browser.');
