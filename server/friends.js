@@ -9,7 +9,7 @@ const HOUR = 3600e3, DAY = 24 * HOUR, LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ2345678
 const hash = s => crypto.createHash('sha256').update(s).digest('base64url'), letters = n => [...crypto.randomBytes(n)].map(b => LETTERS[b & 31]).join(''), str = v => typeof v === 'string' ? v : '';
 class No extends Error { constructor(status, m) { super(m); this.status = status; } }
 
-module.exports = ({ file, max, cleanName, games, tours, shown = false, same, noted, now = Date.now }) => {   // games: code -> the online games. tours: from tours.js. noted(game or tour): it has changed and should be saved
+module.exports = ({ file, max, cleanName, games, tours, shown = false, same, noted, gone = () => {}, now = Date.now }) => {   // games: code -> the online games. tours: from tours.js. noted(game or tour): it has changed and should be saved. gone(game, player): the one who played there has deleted their record
   const all = new Map(), seen = new Map(), busy = new Set(), links = new Map(), makers = new WeakMap(); let dirty = false, saved = 0;   // seen: id -> when we last heard from them, only in memory. busy: ids of those with a round on the screen. links: code -> person. makers: person -> the address they came from, never saved
   try { for (const p of JSON.parse(fs.readFileSync(file, 'utf8')).people) { all.set(p.id, p); if (p.link) links.set(p.link.code, p); } } catch (e) { if (e.code !== 'ENOENT') { console.error('Skipped the friends', e.message); try { fs.copyFileSync(file, file + '.bad'); } catch {} } }
   // Two players can have the same name. The second one is shown as "Anna 2"
@@ -94,7 +94,7 @@ module.exports = ({ file, max, cleanName, games, tours, shown = false, same, not
     else if (what === 'show') { p.show = b.show ? 1 : 0; dirty = true; }
     else if (what === 'alone') for (const id of [...p.friends]) { if (all.has(id)) remove(p, all.get(id)); }
     else if (what === 'delete') {      // what has been played so far must not come back in a new record
-      for (const g of games.values()) for (const q of g.players) if (q.pal === p.id) { q.off = 1; delete q.pal; noted(g); } for (const g of tours.all.values()) for (const q of g.members) if (q.pal === p.id) { q.off = tours.monthOf(now()); delete q.pal; noted(g); } drop(p); return { ok:true };
+      for (const g of games.values()) for (const q of g.players) if (q.pal === p.id) { q.off = 1; delete q.pal; gone(g, q); noted(g); } for (const g of tours.all.values()) for (const q of g.members) if (q.pal === p.id) { q.off = tours.monthOf(now()); delete q.pal; noted(g); } drop(p); return { ok:true };
     }
     else if (what === 'merge') {       // two devices that each had friends were linked: the other list goes into this one. The same question twice is fine
       const o = who(b.old); if (o && o !== p) { const no = p.blocks = [...new Set([...(p.blocks || []), ...(o.blocks || [])])].filter(id => id !== p.id && id !== o.id), shut = f => no.includes(f.id) || shuts(f, p) || shuts(f, o);   // a block by either, or of either, holds for both
