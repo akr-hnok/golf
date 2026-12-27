@@ -46,6 +46,7 @@ Each browser works out its own shots and sends the finished ones, so nothing is 
 - `js/pace.js`: how sharp the picture can be on this machine
 - `js/net.js`: the connection to the multiplayer server
 - `js/link.js`: linked devices: what to send, and what to take from the others
+- `js/friends.js`: friends and invitations: what the player does, and what the server says
 - `js/club.js`: the clubhouse: compares everyone's scores with par, and tells the server your name if you want it shown
 - `js/qr.js`: draws the QR code for linking a device
 - `js/league.js`: monthly tours: what to send, what the server said last, and who leads
@@ -54,6 +55,7 @@ Each browser works out its own shots and sends the finished ones, so nothing is 
 - `server/club.js`: the numbers for the clubhouse, in one file
 - `server/visits.js`: counts visits, and `server/visits.html` shows them to the owner
 - `server/devices.js`: the rounds of linked devices, in one file for each player, and the codes that link them
+- `server/friends.js`: who is friends with whom, and invitations to online games, in one file
 - `js/replay.js`: which cameras a replay uses, and where they stand
 - `js/scene.js`: land, grass, sea, sky, light and mist, trees, birds, flag and divots
 - `js/golfer.js`: the golfer and the swing
@@ -67,6 +69,7 @@ Each browser works out its own shots and sends the finished ones, so nothing is 
   - `js/menu.js`: the menu pages, the first page and the course behind them
   - `js/stats.js`: your rounds, the clubhouse, and installing the game
   - `js/devices.js`: the page for linked devices
+  - `js/pals.js`: the page for friends, and invitations wherever they show
   - `js/teach.js`: the three lessons for someone new
   - `js/start.js`: starts the game, finds new versions, and draws every picture
 - `js/sound.js`: makes the sounds of voices, ball and ground, in code. Open `test/sounds.html` to hear every sound
@@ -200,6 +203,12 @@ node test/link.js
 ```
 
 This links pretend devices through a real server, moves rounds between them, and tries wrong codes and bad data.
+
+```bash
+node test/friends.js
+```
+
+This checks how two become friends, who may invite whom, what each one sees, and that linked devices share one list.
 
 ```bash
 node test/club.js

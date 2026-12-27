@@ -18,7 +18,7 @@ const seg = (id, list, cur, f) => { $(id).innerHTML = list.map((n, i) => `<butto
 // The way to the first tee is a few pages, one question on each. path: who plays: solo, here (friends on this device) or net (over the internet).
 play.page = 'home'; play.path = 'solo'; let trail = [], way = [], after = null, hist = !window.claude;   // trail: the pages after the first. way: the same, and those that Forward leads to. The browser's own buttons follow them
 if (hist) try { history.replaceState(null, ''); } catch { hist = false; }   // a reload starts on the first page
-const STEPS = { club:tr('Clubhouse'), devices:tr('Your devices'), away:tr('The away match'), mnew:tr('New monthly tour'), month:'', tour:tr('Blekinge Tour'), solo:tr('Who are you playing?'), foes:tr('Your opponents'), here:tr('Who is playing?'), net:tr('New online game'), course:tr('Pick a course'), round:'', multi:tr('Multiplayer'), join:tr('Join a game'), room:tr('Waiting room'), home:'Blekinge Golf' };
+const STEPS = { club:tr('Clubhouse'), devices:tr('Your devices'), away:tr('The away match'), mnew:tr('New monthly tour'), month:'', tour:tr('Blekinge Tour'), solo:tr('Who are you playing?'), foes:tr('Your opponents'), here:tr('Who is playing?'), net:tr('New online game'), course:tr('Pick a course'), round:'', multi:tr('Multiplayer'), join:tr('Join a game'), friends:tr('Friends'), room:tr('Waiting room'), home:'Blekinge Golf' };
 const keep = () => store.set('islands-settings', set);
 const push = () => { if (hist) try { history.pushState({ d:trail.length }, ''); } catch { hist = false; } };
 const turnTo = p => { trail.push(p); way = [...trail]; push(); show(p); };
@@ -37,7 +37,8 @@ const show = p => {
 const stepsNow = () => [play.path, ...(play.path === 'solo' && set.solo === 1 && play.page !== 'solo' ? ['foes'] : []), play.page === 'solo' ? 'course' : { 4:'tour', 5:'away' }[modeOf(set, play.path)] || 'course', 'round'], draw = () => {
   for (const e of document.querySelectorAll('[data-page]')) e.hidden = !e.dataset.page.split(' ').includes(play.page);
   $('setup').dataset.at = play.page; const all = stepsNow(), n = all.indexOf(play.page) + 1; $('pageT').textContent = play.page === 'month' ? L.title(L.find(play.monthOn)?.month || L.now()) : play.page === 'round' ? modeOf(set, play.path) === 4 ? TOUR : modeOf(set, play.path) === 5 ? STEPS.away : G.COURSES[set.course].name : STEPS[play.page]; $('back').hidden = play.page === 'home'; $('stepN').textContent = play.page === 'tour' && B.tour() ? '' : n > 1 ? tr`Step ${n} of ${all.length}` : n ? tr('Step 1') : '';
-  $('me').hidden = !['solo', 'net', 'join', 'mnew', ...(set.club ? ['club'] : [])].includes(play.page); if (document.activeElement !== $('meN')) $('meN').value = set.names[0];
+  $('me').hidden = !['solo', 'net', 'join', 'mnew', 'friends', ...(set.club ? ['club'] : [])].includes(play.page); if (document.activeElement !== $('meN')) $('meN').value = set.names[0];
+  if (play.page === 'home' || play.page === 'multi') G.pals.calls(); if (play.page === 'friends') G.pals.page(); if (play.page === 'room') G.pals.room();
   if (play.page === 'devices') G.devices.devPage(); if (play.page === 'club') G.stats.clubPage(); $('bClub').hidden = !N.on;
   if (play.page === 'home') { if (play.wish) G.devices.wished(); entry(); }
   if (play.page === 'solo') [...$('soloP').children].forEach((b, i) => b.setAttribute('aria-pressed', set.solo === i));
@@ -134,9 +135,9 @@ $('bAway').onclick = () => { const t = B.invite(), l = t?.done.at(-1); if (l) te
 twice('tourEnd', tr('End this tour'), () => { const t = B.tour(); if (t) B.endTour(t); draw(); $('pageT').focus(); });
 $('bLast').onclick = () => { const { path:w, ...l } = JSON.parse(JSON.stringify(set.last)); Object.assign(set, l); play.path = w; teeOff(); };
 $('setup').onsubmit = e => {        // the red button, or Enter in a field
-  e.preventDefault(); if (play.page === 'club') return; if (play.page === 'devices') return $('devIn').hidden ? 0 : $('devUse').click(); if (play.page === 'round') return play.path === 'net' ? enter(n => N.create(n, cfgNow())) : teeOff();
+  e.preventDefault(); if (play.page === 'club' || play.page === 'friends') return; if (play.page === 'devices') return $('devIn').hidden ? 0 : $('devUse').click(); if (play.page === 'round') return play.path === 'net' ? enter(n => N.create(n, cfgNow())) : teeOff();
   if (play.page === 'mnew') return enter(n => L.create(n, { level:set.level, tee:set.tee, rounds:set.monthly === 4 ? 4 : 1, list:COURSES }), true);
-  if (play.page === 'join') { const c = N.clean($('netCode').value); return L.is(c) ? enter(n => L.join(c, n), true) : c.length !== 8 ? say(tr('That is not a whole code. It has eight or nine letters and digits.')) : enter(n => N.join(c, n)); }
+  if (play.page === 'join') { const c = N.clean($('netCode').value); if (G.friends.is(c)) return void G.pals.open(c); return L.is(c) ? enter(n => L.join(c, n), true) : c.length !== 8 ? say(tr('That is not a whole code. It has eight or nine letters and digits.')) : enter(n => N.join(c, n)); }
   if (play.page === 'away') return turnTo('round'); if (play.page === 'tour') { const t = B.tour(); return !t ? turnTo('round') : t.open ? resume(t.open) : teeOffTour(t); }
   if (play.page === 'net' && !named()) return; if (play.page === play.path || play.page === 'foes') turnTo(modeOf(set, play.path) === 4 ? 'tour' : 'course');
 };
@@ -149,7 +150,7 @@ const state = r => { const o = r.open, h = o.players.filter(p => !p.cpu), p = h[
 
 // ---- The first page ----
 // The first page: what to play stands still at the top. Below it are at most three ways to go on, the most useful first, each with a small button of its own, so that a stray press starts nothing.
-const ROWS = ['rowN', 'rowR', 'rowT', 'rowA', 'rowM', 'rowL']; let handAt = -1e4, rowsAt = -1e4, calmT = 0; const shownRows = () => ROWS.map(i => $(i).hidden).join();   // handAt: when a finger or the mouse last moved on the menu. rowsAt: when the rows last changed by themselves
+const ROWS = ['rowN', 'rowR', 'rowT', 'rowA', 'rowM', 'rowL']; let handAt = -1e4, rowsAt = -1e4, callsAt = -1e4, calmT = 0; const shownRows = () => ROWS.map(i => $(i).hidden).join();   // handAt: when a finger or the mouse last moved on the menu. rowsAt: when the rows last changed by themselves
 const entry = () => {
   const text = (t, n, a, b) => { $(t).textContent = a; $(n).textContent = b; }, r = B.open().find(playable), t = B.tour(), c = L.all()[0], s = c && L.find(c), l = set.last, inv = B.invite(), cap = v => v[0].toUpperCase() + v.slice(1);
   if (r) text('resumeT', 'resumeN', G.COURSES[r.open.course || 0].name, `${cap(state(r))}, ${LEVELS[r.open.level][0].toLowerCase()}`);
@@ -160,9 +161,10 @@ const entry = () => {
 };
 for (const e of ['pointermove', 'pointerdown']) $('menu').addEventListener(e, () => handAt = performance.now(), { passive:true });
 const calm = () => {                 // news from the server or another device. The rows don't change while the player is about to press one
-  clearTimeout(calmT); if (play.phase !== 'menu' || play.R || document.querySelector('.sure')) return; if (play.page !== 'home') return draw(); if (performance.now() - handAt < 1000) return void (calmT = setTimeout(calm, 300));
-  const was = shownRows(); draw(); if (was !== shownRows()) rowsAt = performance.now();
+  clearTimeout(calmT); if (play.phase !== 'menu' || play.R || document.querySelector('.sure')) return; if (play.page !== 'home' && play.page !== 'multi') return draw(); if (performance.now() - handAt < 1000) return void (calmT = setTimeout(calm, 300));
+  const was = shownRows(), top = $('calls').innerHTML; draw(); if (was !== shownRows()) rowsAt = performance.now(); if (top !== $('calls').innerHTML) callsAt = performance.now();
 };
+$('setup').addEventListener('click', e => { if (performance.now() - callsAt < 500 && ['home', 'multi'].includes(play.page)) { e.stopPropagation(); e.preventDefault(); } }, true);   // an invitation at the top has just moved everything
 $('goOn').addEventListener('click', e => { if (performance.now() - rowsAt < 500) e.stopPropagation(); }, true);   // a row that came up under the finger was not what the player meant
 B.changed = () => { if (play.phase === 'menu' && !play.R && ['home', 'tour'].includes(play.page)) calm(); if ($('book').open && !document.querySelector('.sure')) G.stats.book(); };
 const menu = () => { if (N.code) N.close(); unwind(() => mark0('')); fresh(); play.carry = null; $('carry').hidden = true; if ($('card').open) { play.cardMode = null; $('card').close(); } play.R = null; play.shot = play.reel = play.own = null; G.field.clear(); play.due = []; news(''); leaders(); moveTo(); play.wind = { x:2.5, z:1 }; scape(); play.P = null; play.phase = 'menu'; play.t = 0; body.className = 'menu'; big(false); S.showGrid = false; S.aim.visible = S.pline.visible = S.peg.visible = false; S.path = []; S.ball.visible = false; S.tufts.count = 0; S.setBall(0, -9, 0); Go.g.position.y = -99; show('home'); segs(); };
