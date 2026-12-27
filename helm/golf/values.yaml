@@ -5,6 +5,7 @@ host: osbe.duckdns.org
 path: /golf
 name: ""               # what players see that the server is called. Empty: its address
 passwordSecret: ""     # a Secret with the key "password". Empty: open to all
+moved: ""              # the new address of the game itself. Players who open it here are told, and can take their rounds along
 allow: ""              # other addresses the game may be opened from, with commas between, or * for all
 tlsSecret: osbe-tls
 storage:

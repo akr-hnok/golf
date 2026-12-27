@@ -2,7 +2,7 @@
 {
 const tr = G.tr, play = G.play, N = G.net;
 const { $, esc } = G.words;
-const { mark0, say } = G.online;
+const { mark0, say } = G.online, K = G.link;
 const { draw, turnTo } = G.menu;
 
 const TO = 'golf-to';                // the page to open when the game has been loaded again
@@ -33,10 +33,14 @@ $('srvL').onclick = e => {
 };
 const show = () => { if (play.page !== 'servers') turnTo('servers'); else draw(); };
 const invited = q => {               // a link to a game on another server
-  mark0(''); code = q.code; if (N.knows(q.at)) return again(q.at, q.code); note = tr`This invitation is for a game on ${N.nameAt(q.at)}. Connect only if you trust whoever sent it. The server can see your name and your IP address.`; show(); fill(q.at, false);
+  mark0(''); code = q.code; if (N.knows(q.at)) return again(q.at, q.code); note = K.is(q.code) ? tr`Your rounds come along from ${N.nameAt(q.at)}. Press Connect, and then Link this device.` : tr`This invitation is for a game on ${N.nameAt(q.at)}. Connect only if you trust whoever sent it. The server can see your name and your IP address.`; show(); fill(q.at, false);
 };
 const locked = c => { code = c; note = ''; show(); fill(N.at, N.locked); say(why()); };   // an invitation to a server that is in the list, but wants a password
+// The game itself has moved to another address, which a browser sees as another place with nothing saved. So the player goes there with a code that links the two, as for two devices
+const moved = () => { $('moved').hidden = !N.moved || N.at !== '' || !N.on; $('movedN').textContent = tr`${N.nameAt(N.moved)}. Your rounds, friends and games come along`; };
+$('movedGo').onclick = async () => { const b = $('movedGo'); say(''); b.disabled = true; try { await K.begin(); location.href = `${N.moved}/#${(await K.code()).code}@${base()}`; } catch (e) { say(e.message); } b.disabled = false; };
+const base = () => location.href.split(/[?#]/)[0].replace(/(index\.html|\/)$/, '').replace(/\/$/, '').replace(/^https:\/\//, '');
 const begin = () => { let to = ''; try { to = sessionStorage.getItem(TO); sessionStorage.removeItem(TO); } catch {} if (N.wanted) { G.start.splash.end(); const q = N.wanted; N.wanted = null; return invited(q); } if (to === 'multi') { G.start.splash.end(); turnTo('multi'); } };
 
-G.servers = { begin, invited, locked, now, page };
+G.servers = { begin, invited, locked, moved, now, page };
 }

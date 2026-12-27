@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="version" content="106">
+<meta name="version" content="107">
 <meta name="theme-color" content="#0d3a29">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -107,6 +107,7 @@
     <section data-page="home multi"><div id="calls" class="pals" role="status"></div></section>
 
     <section data-page="home">
+      <div id="moved" class="pals" hidden><ul><li><div><strong>The game has a new address</strong><span id="movedN"></span></div><div><button type="button" id="movedGo" class="main">Move</button></div></li></ul></div>
       <div class="picks big"><button type="button" id="bSolo"><strong>Single player</strong><span>On your own or against the computer</span></button><button type="button" id="bMulti"><strong>Multiplayer</strong><span>With friends, here or online</span></button></div>
       <div id="goOn" hidden><h3 id="goOnT">Continue</h3><ul><li id="rowN" hidden><div><strong>New here?</strong><span>Three short lessons: the swing, the chip and the putt</span></div><button type="button" id="bTeach" class="main">Learn to play</button></li><li id="rowR" hidden><div><strong id="resumeT"></strong><span id="resumeN"></span></div><button type="button" id="resume" class="main">Resume</button></li><li id="rowT" hidden><div><strong id="tourT"></strong><span id="tourN"></span></div><button type="button" id="bTour">Open</button></li><li id="rowA" hidden><div><strong id="awayT"></strong><span id="awayN"></span></div><button type="button" id="bAway">Play</button></li><li id="rowM" hidden><div><strong id="monthT0"></strong><span id="monthN"></span></div><button type="button" id="bMonth">Open</button></li><li id="rowL" hidden><div><strong id="lastT"></strong><span id="lastN"></span></div><button type="button" id="bLast">Play again</button></li></ul></div>
       <nav class="more" aria-label="More"><button type="button" id="bBook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V4M19 20v-11"/></svg><span>Rounds and statistics</span></button><button type="button" id="bClub" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 21V3l11 4.5L7 12M4 21h8"/></svg><span>Clubhouse</span></button><button type="button" id="bHelp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9M16 4.2a2.8 2.8 0 1 0 0 5.6a2.8 2.8 0 1 0 0-5.6M8 14.2a2.8 2.8 0 1 0 0 5.6a2.8 2.8 0 1 0 0-5.6"/></svg><span>Settings</span></button></nav>
@@ -207,7 +208,7 @@
 
 <script src="js/three.js?v=697d7d5d"></script>
 <script src="js/util.js?v=41492338"></script>
-<script src="js/sv.js?v=e1c140b8"></script>
+<script src="js/sv.js?v=b834181d"></script>
 <script src="js/lang.js?v=648dc06b"></script>
 <script src="js/course.js?v=180a6298"></script>
 <script src="js/rivals.js?v=46cc7ff4"></script>
@@ -223,7 +224,7 @@
 <script src="js/field.js?v=248b64ca"></script>
 <script src="js/book.js?v=e2fdbd6f"></script>
 <script src="js/pace.js?v=036619ea"></script>
-<script src="js/net.js?v=c707f12c"></script>
+<script src="js/net.js?v=b7cf9646"></script>
 <script src="js/league.js?v=cbb68fdf"></script>
 <script src="js/friends.js?v=6c6eb4b5"></script>
 <script src="js/qr.js?v=1d6ee6df"></script>
@@ -235,11 +236,11 @@
 <script src="js/cards.js?v=07391e0d"></script>
 <script src="js/game.js?v=b0bf85f3"></script>
 <script src="js/online.js?v=1567bdd2"></script>
-<script src="js/menu.js?v=eb426e5e"></script>
+<script src="js/menu.js?v=76b4d598"></script>
 <script src="js/stats.js?v=59b309fb"></script>
 <script src="js/devices.js?v=53b55367"></script>
 <script src="js/pals.js?v=8f1312b3"></script>
-<script src="js/servers.js?v=9ce2dd45"></script>
+<script src="js/servers.js?v=ecd2efc8"></script>
 <script src="js/teach.js?v=1079a86c"></script>
 <script src="js/start.js?v=5d321358"></script>
 </body>
