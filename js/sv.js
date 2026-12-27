@@ -585,6 +585,7 @@ G.SV = {
   "That password is not right.": "Lösenordet stämmer inte.",
   "Too many wrong passwords. Try again in ten minutes.": "För många felaktiga lösenord. Försök igen om tio minuter.",
   "This server runs another version of online play, so you can't play together until it has been updated.": "Servern kör en annan version av onlinespelet, så det går inte att spela där förrän den har uppdaterats.",
+  "No server is needed here. Add one to play online.": "Här behövs ingen server. Lägg till en för att spela online.",
   "There is no server here. Add one to play online.": "Här finns ingen server. Lägg till en för att spela online.",
   "Online games, friends, tours and the clubhouse belong to a server. Anyone can run one, for friends or for all. Whoever runs it can see your name and your IP address. Your own rounds stay in this browser.": "Onlinespel, vänner, tourer och klubbhuset hör till en server. Vem som helst kan driva en, för vänner eller för alla. Den som driver servern kan se ditt namn och din IP-adress. Dina egna ronder stannar i den här webbläsaren.",
   "That is not an address. It looks like golf.example.org.": "Det är ingen adress. Den ser ut som golf.example.org.",

@@ -7,7 +7,7 @@ const { draw, turnTo } = G.menu;
 
 const TO = 'golf-to';                // the page to open when the game has been loaded again
 let code = '', note = '';            // code: of the invitation that led here
-const title = q => q.name || N.nameAt(q.at), why = () => N.locked ? tr('This server has a password.') : N.old ? tr('This server runs another version of online play, so you can\'t play together until it has been updated.') : N.off ? tr('There is no connection, so online games have to wait. They come back here by themselves.') : tr('There is no server here. Add one to play online.');
+const title = q => q.name || N.nameAt(q.at), why = () => N.locked ? tr('This server has a password.') : N.old ? tr('This server runs another version of online play, so you can\'t play together until it has been updated.') : N.off ? tr('There is no connection, so online games have to wait. They come back here by themselves.') : N.at ? tr('There is no server here. Add one to play online.') : tr('No server is needed here. Add one to play online.');   // the last one stands right below the button for playing on this device
 const now = () => {                  // on the page for multiplayer
   const bad = N.seen && !N.on; $('netOff').hidden = !bad; if (bad) $('netOff').textContent = why(); $('gSrv').hidden = !N.can; $('srvNow').textContent = !N.at && N.bare() ? tr('Add a server') : N.title || N.nameAt(N.at);
 };
