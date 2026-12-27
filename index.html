@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="version" content="105">
+<meta name="version" content="106">
 <meta name="theme-color" content="#0d3a29">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -15,7 +15,7 @@
 <title>Blekinge Golf</title>
 <meta name="claude:search" content="A 3D golf game for one to four players on nine 18-hole courses: detailed models of real courses in Blekinge, Sweden, from Sölvesborg to Karlskrona, and Möre in Småland. Hold to swing, release for power and tap for snap, then watch the ball fly with real spin, wind and roll. Leaderboard-green panels over a realistic landscape. A golf simulator in the spirit of Leader Board on the Commodore 64.">
 <link rel="stylesheet" href="css/fonts.css?v=d295868a">
-<link rel="stylesheet" href="css/style.css?v=ccb8faf1">
+<link rel="stylesheet" href="css/style.css?v=ed494a6a">
 <!-- Fetched when they are needed, see G.file in js/util.js. The marks after v= come from tools/version.js -->
 <link rel="later" href="js/clips.js?v=03bf1a49">
 <link rel="later" href="js/nicklastorp.js?v=7dc6aa3f">
@@ -124,6 +124,7 @@
       <div class="picks"><button type="button" id="bHere"><strong>On this device</strong><span>Two to four players who take turns</span></button></div>
       <p id="netOff" class="note" hidden>There is no connection, so online games have to wait. They come back here by themselves.</p>
       <div id="gNet" class="picks"><button type="button" id="bNet"><strong>New online game</strong><span>You get a code and a link for your friends</span></button><button type="button" id="bMnew"><strong>New monthly tour</strong><span>Every course, each at your own pace, and a shared leaderboard</span></button><button type="button" id="bJoin"><strong>Join with a code</strong><span>A friend has started a game or a tour</span></button><button type="button" id="bPals"><strong>Friends</strong><span>Invite each other without a code</span></button></div>
+      <div id="gSrv" class="picks"><button type="button" id="bSrv"><strong>Server</strong><span id="srvNow"></span></button></div>
       <div id="monthMine"></div><div id="netMine"></div>
     </section>
 
@@ -149,6 +150,9 @@
       <div id="palShow" hidden><div id="palQ"></div><div><p class="note">Send this link to a friend, or let them scan it. It works for a week, and anyone who has it can become your friend.</p><strong id="palC"></strong><button type="button" id="palCopy">Copy link</button></div></div>
       <div id="palKeep" hidden><h3>On all your devices</h3><p class="note">Your friends are kept with this browser. Link your devices, and you have the same friends on all of them, also if you lose one.</p><button type="button" id="palLink">Link your devices</button></div>
       <button type="button" id="palDel" hidden></button></section>
+
+    <section data-page="servers" hidden><p class="note" id="srvN" role="status"></p><ul id="srvL"></ul>
+      <h3 id="srvH">Add a server</h3><label>Address<input id="srvA" maxlength="200" autocomplete="off" autocapitalize="none" spellcheck="false" inputmode="url"></label><label id="srvPB" hidden>Password<input id="srvP" type="password" maxlength="100" autocomplete="off"></label><button type="button" id="srvGo">Connect</button></section>
 
     <section data-page="devices" hidden><p class="note" id="devN" role="status"></p>
       <div id="devShow" hidden><div id="devQ"></div><div><p class="note">Scan this with the other device. Or open the game there, go to Settings, Link your devices, and write this code:</p><strong id="devC"></strong><p class="note">It works once, for ten minutes.</p></div></div>
@@ -203,7 +207,7 @@
 
 <script src="js/three.js?v=697d7d5d"></script>
 <script src="js/util.js?v=41492338"></script>
-<script src="js/sv.js?v=f4617db0"></script>
+<script src="js/sv.js?v=e1c140b8"></script>
 <script src="js/lang.js?v=648dc06b"></script>
 <script src="js/course.js?v=180a6298"></script>
 <script src="js/rivals.js?v=46cc7ff4"></script>
@@ -219,23 +223,24 @@
 <script src="js/field.js?v=248b64ca"></script>
 <script src="js/book.js?v=e2fdbd6f"></script>
 <script src="js/pace.js?v=036619ea"></script>
-<script src="js/net.js?v=f50824eb"></script>
-<script src="js/league.js?v=d62b922d"></script>
-<script src="js/friends.js?v=37af07ed"></script>
+<script src="js/net.js?v=c707f12c"></script>
+<script src="js/league.js?v=cbb68fdf"></script>
+<script src="js/friends.js?v=6c6eb4b5"></script>
 <script src="js/qr.js?v=1d6ee6df"></script>
-<script src="js/link.js?v=10f24bb5"></script>
-<script src="js/club.js?v=8d6a21d8"></script>
+<script src="js/link.js?v=02830d38"></script>
+<script src="js/club.js?v=bbaf9595"></script>
 <script src="js/words.js?v=8f631b89"></script>
 <script src="js/view.js?v=b497999f"></script>
 <script src="js/tour.js?v=76cf34ef"></script>
 <script src="js/cards.js?v=07391e0d"></script>
 <script src="js/game.js?v=b0bf85f3"></script>
-<script src="js/online.js?v=97a6ee83"></script>
-<script src="js/menu.js?v=36ac34bc"></script>
-<script src="js/stats.js?v=a73989ff"></script>
-<script src="js/devices.js?v=e7c00e96"></script>
+<script src="js/online.js?v=1567bdd2"></script>
+<script src="js/menu.js?v=eb426e5e"></script>
+<script src="js/stats.js?v=59b309fb"></script>
+<script src="js/devices.js?v=53b55367"></script>
 <script src="js/pals.js?v=8f1312b3"></script>
+<script src="js/servers.js?v=9ce2dd45"></script>
 <script src="js/teach.js?v=1079a86c"></script>
-<script src="js/start.js?v=e918fbd4"></script>
+<script src="js/start.js?v=5d321358"></script>
 </body>
 </html>

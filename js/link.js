@@ -4,7 +4,7 @@
 // The key to the player's friends (js/friends.js) goes the same way.
 // If two devices joined the same game before they were linked, each keeps its own place. When a device is removed, every place gets a new key. A round in a monthly tour therefore says whose it is, and is an ordinary tournament on a device with another place.
 {
-const KEY = 'golf-link', B = G.book, N = G.net, L = G.league, F = G.friends, read = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
+const KEY = G.net.box('golf-link'), B = G.book, N = G.net, L = G.league, F = G.friends, read = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
 const K = G.link = { changed() {}, took() {}, prefs:null, note:'', lost:[] };   // took(ids): rounds that came from another device. prefs: { get, put } for the choices that go along. note: what is wrong, if anything. lost: places whose key was changed by someone else
 let me = read();                     // { key, v, since, sent:{ id: at }, pre:{ at, json }, you, devices, recover, last: when it last went well }
 const keep = () => { try { me ? localStorage.setItem(KEY, JSON.stringify(me)) : localStorage.removeItem(KEY); } catch {} };
@@ -50,7 +50,7 @@ const waiting = () => {              // what the server has not got
   return [...first.sort((a, b) => b.k - a.k), ...a.sort((a, b) => b.at - a.at)];   // places first, as rounds may belong to them. Then the newest
 };
 const take = items => {
-  const rounds = [], some = []; for (const q of items) if (SEAT.test(q.id)) try { some.push([q.id, q.k, JSON.parse(q.d)?.seat]); } catch {}
+  const rounds = [], some = []; for (const q of items) if (SEAT.test(q.id)) try { some.push([q.id, q.k, JSON.parse(q.d, N.tame)?.seat]); } catch {}
   const news = [...takeSeats(some), ...settleIn()];   // places first, as rounds may belong to them
   for (const q of items) { let r; try { r = JSON.parse(q.d); } catch { continue; }
     if (q.id === 'prefs') { if (q.at > me.pre.at) { K.prefs?.put(r); me.pre = { at:q.at, json:JSON.stringify(K.prefs?.get()) }; } if (q.at === me.pre.at) me.sent.prefs = q.at; else delete me.sent.prefs; }

@@ -1,7 +1,7 @@
 // The clubhouse: numbers from everyone who plays on this server. The server counts the scores (see server/club.js), and here they meet the par of each hole. Knows nothing about the screen.
 {
-const N = G.net, C = G.club = { data:null, at:0, failed:false, FEW:5 }, KEY = 'golf-club', read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }, write = v => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch {} };   // FEW: how many times a hole must have been played before its average says anything
-C.load = async () => { try { const r = await fetch('api/club', { cache:'no-store', signal:AbortSignal.timeout(8000) }), o = r.ok && await r.json(); if (!Array.isArray(o?.weeks) || !o.courses) throw 0; C.data = o; C.failed = false; } catch { C.failed = true; } C.at = Date.now(); };
+const N = G.net, C = G.club = { data:null, at:0, failed:false, FEW:5 }, KEY = N.box('golf-club'), read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }, write = v => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch {} };   // FEW: how many times a hole must have been played before its average says anything
+C.load = async () => { try { const o = await N.get('api/club'); if (!Array.isArray(o?.weeks) || !o.courses) throw 0; C.data = o; C.failed = false; } catch { C.failed = true; } C.at = Date.now(); };
 C.sums = d => {                      // everything that needs par. kinds: holes in one, eagles or better, birdies, pars, bogeys, and worse
   const kinds = [0, 0, 0, 0, 0, 0], courses = [];
   for (const [i, q] of Object.entries(d.courses)) {
@@ -17,6 +17,7 @@ C.sums = d => {                      // everything that needs par. kinds: holes 
 C.is = v => v === '' || typeof v === 'string' && /^[\w-]{24}$/.test(v);
 C.make = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(18)))).replace(/\+/g, '-').replace(/\//g, '_');
 C.drop = who => { const m = read(); (m.off ||= []).push(who); delete m.told; write(m); };   // the name is taken away on the server too, as soon as there is a connection
+C.who = () => read().who || ''; C.be = who => write({ ...read(), who });   // on a server that the player has added. The choice for the page's own is with the settings, see stats.js
 let busy = false, last = 0;
 C.tell = async (who, name) => {      // the server hears the name, and which places and linked devices are the player's. Only when something is new. true: it went well
   if (!N.on || busy) return false; busy = true;

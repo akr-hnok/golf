@@ -42,7 +42,8 @@ $('bookB').onclick = e => { const b = e.target.closest('button'), id = b?.closes
   if (a === 'go') goOnWith(B.open().find(r => r.id === id)); else if (a === 'card') { shown = shown === id ? null : id; book(); $('bookB').querySelector(`[data-id="${CSS.escape(id)}"] [data-do=card]`)?.focus(); }
   else if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = tr('Really delete'); b.onblur = () => { b.classList.remove('sure'); b.textContent = tr('Delete'); }; } else { B.remove(id); book(); entry(); $('bookGo').focus(); } };
 // ---- The clubhouse ---- see club.js
-const tellClub = () => C.tell(set.club, nameOf(set, 0));
+const seenAs = () => N.at ? C.who() : set.club, seeMe = v => { if (N.at) C.be(v); else { set.club = v; keep(); } };   // the player shows the name on one server at a time
+const tellClub = () => C.tell(seenAs(), nameOf(set, 0));
 const bars = (v, from) => {          // rounds a week. The number is on the highest one, and on the one that is pointed at or tapped
   const top = Math.max(...v), W = 7 * 864e5, name = i => new Date(from + i * W).toLocaleDateString(G.locale, { day:'numeric', month:'short', timeZone:'UTC' }), hi = v.lastIndexOf(top);
   return `<div id="weeks" role="list" aria-label="${tr`Rounds each week`}">${v.map((n, i) => `<div role="listitem" tabindex="0" class="${i === hi && n ? 'top' : ''}" aria-label="${tr`Week from ${name(i)}: ${many(n, 'round')}`}"><b>${n}</b><i style="height:${n ? Math.max(4, n / top * 64) : 0}px"></i><span>${name(i)}</span></div>`).join('')}</div><p id="weeksX"><span>${name(0)}</span><span>${tr`This week`}</span></p>`;
@@ -50,7 +51,7 @@ const bars = (v, from) => {          // rounds a week. The number is on the high
 const clubPage = () => {
   const d = C.data, player = n => n ? esc(n) : tr('A player'), far = v => Math.abs(v) < .05 ? tr('E') : (v > 0 ? '+' : '−') + G.num(Math.abs(v).toFixed(1)), name = i => G.COURSES[i] ? esc(G.COURSES[i].name) : tr('A course');
   $('houseN').textContent = !d ? C.failed ? tr('There is no connection to the server right now.') : tr('Loading...') : C.failed ? tr('There is no connection to the server right now. This is how it stood last time.') : !d.rounds ? tr('No finished rounds yet. Online games, monthly tours and rounds from linked devices show up here.') : tr('From everyone who plays here: online games, monthly tours, and rounds from linked devices.');
-  seg('houseW', [tr('Hidden'), tr('Show my name')], +!!set.club, i => { if (!i === !set.club) return; if (i) set.club = C.make(); else { C.drop(set.club); set.club = ''; } keep(); K.sync(); tellNow(); }); $('houseWN').textContent = set.club ? tr`You are ${nameOf(set, 0)} here. Anyone with the address of the game can see it, with your records and your results in online games and tours.` : tr('Your rounds count, but only as "A player".');
+  seg('houseW', [tr('Hidden'), tr('Show my name')], +!!seenAs(), i => { if (!i === !seenAs()) return; if (i) seeMe(C.make()); else { C.drop(seenAs()); seeMe(''); } K.sync(); tellNow(); }); $('houseWN').textContent = seenAs() ? tr`You are ${nameOf(set, 0)} here. Anyone with the address of the game can see it, with your records and your results in online games and tours.` : tr('Your rounds count, but only as "A player".');
   if (!d?.rounds) { $('houseB').innerHTML = ''; return; }
   const { kinds, courses } = C.sums(d), tile = (v, n, x = '') => `<div><b>${v}</b><span>${n}</span>${x ? `<small>${x}</small>` : ''}</div>`, num = v => Number(v).toLocaleString(G.locale), one = (v, a, b) => v === 1 ? a : b, hole = h => `<li><span>${tr`Hole ${h.h + 1}, par ${h.par}`}</span><b>${far(h.over)}</b></li>`;
   const open = new Set([...document.querySelectorAll('#houseB details[open]')].map(e => e.dataset.i));
@@ -63,5 +64,5 @@ const loadClub = () => C.load().then(() => { if (play.phase === 'menu' && !play.
 const tellNow = () => tellClub().then(ok => { loadClub(); if (!ok) setTimeout(() => tellClub().then(loadClub), 3500); });   // changed twice in a moment: the second one waits a little
 $('bClub').onclick = () => { turnTo('club'); tellClub().finally(loadClub); };
 
-G.stats = { book, clubPage, day, tellClub, tellNow };
+G.stats = { book, clubPage, day, seeMe, seenAs, tellClub, tellNow };
 }

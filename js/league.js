@@ -2,7 +2,7 @@
 // The server has the last word (see server/tours.js). The latest it said is kept here, so a round can also be played without a connection and sent later.
 // A round in a monthly tour is an ordinary tournament in the round book with league: { code, month, k: the course's place in the list }.
 {
-const KEY = 'golf-tours', read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }, write = v => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch {} };
+const KEY = G.net.box('golf-tours'), read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }, write = v => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch {} };
 const B = G.book, L = G.league = { changed() {} }, sum = a => ({ n:a.length, t:a.reduce((x, s) => x + s, 0) });
 const edit = (code, f) => { const all = read(); if (all[code]) { f(all[code]); write(all); } }, heard = (code, s) => edit(code, q => q.state = s);
 L.is = c => /^T[A-Z0-9]{8}$/.test(c); L.nice = c => `T-${c.slice(1, 5)}-${c.slice(5)}`;
@@ -29,7 +29,7 @@ L.all = () => Object.entries(read()).filter(([, q]) => q.state).sort((a, b) => b
 
 // ---- The server ----
 const call = (code, what, b) => G.net.post('api/tours' + (code ? '/' + code : '') + (what ? '/' + what : ''), b), token = code => read()[code]?.token;
-const enter = b => { const { token, ...state } = b, all = read(); all[b.code] = { token, at:Date.now(), state }; write(all); return b.code; };
+const enter = b => { if (!L.is(b.code)) throw new Error('Something went wrong. Try again.'); const { token, ...state } = b, all = read(); all[b.code] = { token, at:Date.now(), state }; write(all); return b.code; };
 L.create = async (name, cfg) => enter(await call('', '', { name, cfg }));
 L.join = async (code, name) => L.has(code) ? code : enter(await call(code, 'join', { name }));
 L.you = code => { const q = read()[code]; return q?.state?.you ?? q?.you ?? null; };   // the player's number in the tour

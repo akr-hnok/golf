@@ -51,6 +51,13 @@ spec:
             - { name: ORIGIN, value: {{ printf "https://%s" .Values.host | quote }} }
             - { name: PROXY, value: "1" }
             - { name: METRICS, value: "9100" }
+            - { name: NAME, value: {{ .Values.name | quote }} }
+            - { name: ALLOW, value: {{ .Values.allow | quote }} }
+            {{- if .Values.passwordSecret }}
+            - name: PASSWORD
+              valueFrom:
+                secretKeyRef: { name: {{ .Values.passwordSecret }}, key: password }
+            {{- end }}
           ports:
             - { name: http, containerPort: 8000 }
             - { name: metrics, containerPort: 9100 }   # not in the ingress, so only the cluster reaches it
