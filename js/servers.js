@@ -33,14 +33,17 @@ $('srvL').onclick = e => {
 };
 const show = () => { if (play.page !== 'servers') turnTo('servers'); else draw(); };
 const invited = q => {               // a link to a game on another server
-  mark0(''); code = q.code; if (N.knows(q.at)) return again(q.at, q.code); note = K.is(q.code) ? tr`This link puts your rounds together with those from ${N.nameAt(q.at)}. Connect only if you just pressed Move there yourself. That server gets your rounds, your name and your IP address. Press Connect, and then Link this device.` : tr`This invitation is for a game on ${N.nameAt(q.at)}. Connect only if you trust whoever sent it. The server can see your name and your IP address.`; show(); fill(q.at, false);
+  mark0(''); code = q.code; if (N.knows(q.at)) return again(q.at, q.code); note = K.is(q.code) ? tr`This link puts your rounds together with those from ${N.nameAt(q.at)}. Connect only if you just pressed Move there, or made the link yourself. That server gets your rounds, your name and your IP address. Press Connect, and then Link this device.` : tr`This invitation is for a game on ${N.nameAt(q.at)}. Connect only if you trust whoever sent it. The server can see your name and your IP address.`; show(); fill(q.at, false);
 };
 const locked = c => { code = c; note = ''; show(); fill(N.at, N.locked); say(why()); };   // an invitation to a server that is in the list, but wants a password
 // The game itself has moved to another address, which a browser sees as another place with nothing saved. So the player goes there with a code that links the two, as for two devices
 const moved = () => { $('moved').hidden = !N.moved || N.at !== '' || !N.on; $('movedN').textContent = tr`${N.nameAt(N.moved)}. Your rounds, friends and games come along`; };
-$('movedGo').onclick = async () => { const b = $('movedGo'); say(''); b.disabled = true; try { await K.begin(); location.href = `${N.moved}/#${(await K.code()).code}@${base()}`; } catch (e) { say(e.message); } b.disabled = false; };
+$('movedGo').onclick = async () => { const b = $('movedGo'); say(''); b.disabled = true; try { await K.begin(); const { code } = await K.code(); try { localStorage.setItem(LEFT, JSON.stringify(K.info().devices.map(d => d.id))); } catch {} location.href = `${N.moved}/#${code}@${base()}`; } catch (e) { say(e.message); } b.disabled = false; };
+// Whoever has nothing saved here goes straight on, with the invitation if there was one, and so does whoever has taken their rounds along: then another device is linked than when the button was pressed. Others are told on the first page, as their rounds would be left behind
+const LEFT = 'golf-left', left = async () => { let was; try { was = JSON.parse(localStorage.getItem(LEFT)); } catch {} if (was === true || !was || !K.on()) return was === true; await K.sync(); if (K.note || !K.info()?.devices.some(d => !was.includes(d.id))) return false; try { localStorage.setItem(LEFT, 'true'); } catch {} return true; };
+const leave = async c => { const free = () => !play.R && !N.code; if (!N.moved || N.at || !free() || !K.empty() && !await left() || !free()) return false; location.replace(N.moved + '/' + (c ? `#${c}@${base()}` : '')); return true; };
 const base = () => location.href.split(/[?#]/)[0].replace(/(index\.html|\/)$/, '').replace(/\/$/, '').replace(/^https:\/\//, '');
 const begin = () => { let to = ''; try { to = sessionStorage.getItem(TO); sessionStorage.removeItem(TO); } catch {} if (N.wanted) { G.start.splash.end(); const q = N.wanted; N.wanted = null; return invited(q); } if (to === 'multi') { G.start.splash.end(); turnTo('multi'); } };
 
-G.servers = { begin, invited, locked, moved, now, page };
+G.servers = { begin, invited, leave, locked, moved, now, page };
 }

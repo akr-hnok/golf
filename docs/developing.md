@@ -237,7 +237,7 @@ The chart in `helm/golf` runs the server without admin rights, with files it can
 
 **GitHub Pages.** The same push publishes the game itself at https://osbe.github.io/golf/. `node tools/pages.js out` makes that folder: the files of the game, with the rules that the server otherwise sends in its headers written into the page. It works on any web server that hands out files. An open game there looks for a new version in `index.html`, as there is no `api/hello`.
 
-`MOVED` on a server, `moved` in the chart, names a new address for the game itself. Players who open the game from that server are told, and a button takes them there with a code that links the two addresses, so that their rounds come along.
+`MOVED` on a server, `moved` in the chart, names a new address for the game itself. Players who open the game from that server are sent there, with the invitation if there was one in the link. A browser keeps what is saved apart for each address, so those who have rounds or games at the old one are told instead, and a button takes them there with a code that links the two addresses. Once that is done they are sent on too. The Pi's chart names GitHub Pages. Set `moved` to nothing to play from your own server.
 
 **A name and a password.** Anyone can run a server, and players add it under Multiplayer, Server. `NAME` is what they see that it is called. With `PASSWORD` only those who know it can play there, but anyone can still open the game itself and play alone. Choose a long one: wrong guesses are limited for each address, but not in total. In the chart they are `name` and `passwordSecret`, a Secret with the key `password`.
 

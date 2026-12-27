@@ -5,7 +5,7 @@
 // METRICS: a second port with numbers for Grafana. Keep it away from the internet: it has no lock.
 // NAME: what players see that this server is called. PASSWORD: only those who know it can play here. Without it the server is open to all.
 // ALLOW: other addresses the game may be opened from and still play here, with commas between, or * for all. The game's own page on GitHub always may.
-// MOVED: a new address for the game itself, such as https://example.org/golf. Players who open it here are told, and can take their rounds along. This server goes on as before.
+// MOVED: a new address for the game itself, such as https://example.org/golf. Players who open it here are sent there. Those with rounds saved here are told instead, and can take them along. This server goes on as before.
 // PROXY=1: behind a reverse proxy, so take the visitor's address from X-Forwarded-For.
 const http = require('http'), fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto = require('crypto'), { WebSocketServer } = require('ws'), monthly = require('./tours.js'), linked = require('./devices.js'), known = require('./friends.js'), clubhouse = require('./club.js'), counter = require('./visits.js');
 const HOUR = 3600e3, DAY = 24 * HOUR;
