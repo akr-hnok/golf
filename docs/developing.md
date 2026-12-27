@@ -72,8 +72,8 @@ Each browser works out its own shots and sends the finished ones, so nothing is 
   - `js/menu.js`: the menu pages, the first page and the course behind them
   - `js/stats.js`: your rounds, the clubhouse, and installing the game
   - `js/devices.js`: the page for linked devices
-  - `js/old.js`: the pages with old games, and the film of how they were played
-  - `js/lobby.js`: the page with who is here and the open games
+  - `js/old.js`: the games on the results page, and the film of how they were played
+  - `js/lobby.js`: the players who are here and the open games, on the page with players
   - `js/players.js`: the page with a player's results
   - `js/pals.js`: the page for friends, and invitations wherever they show
   - `js/servers.js`: the page with servers: which one is in use, and how to add one. The list itself is in `js/net.js`

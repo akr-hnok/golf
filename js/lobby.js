@@ -1,16 +1,16 @@
-// Who is here: the players who have the game open on this server, and the games that anyone can join. The server decides who sees whom (server/friends.js).
+// The page with players, below the friends (js/pals.js): the others who have the game open on this server, and the games that anyone can join. The server decides who sees whom (server/friends.js).
 {
 const tr = G.tr, play = G.play, N = G.net, F = G.friends;
-const { $, esc, many, set, toast } = G.words, { describe, say, until } = G.online, { seg, turnTo } = G.menu, { button, invite, list, put, row } = G.pals;
+const { $, esc, many, set, toast } = G.words, { describe, say, until } = G.online, { seg, turnTo } = G.menu, { button, invite, list, name, put, row } = G.pals;
 let guest = null;                    // { id, name }: someone who was chosen in the list, and is invited to the next new game
 
 const choose = g => { guest = g; $('netWho').hidden = !g; $('netWho').textContent = g ? tr`${g.name} is invited when the game is ready.` : ''; };
 const page = () => {
   choose(null);
-  const a = F.now.all, me = F.now.me, on = !!me?.show, old = document.querySelector('#lobL .sure');
-  $('lobN').textContent = !N.on ? tr('There is no connection to the server right now.') : !F.name() ? tr('Write your name to see who is here.') : !a ? tr('Loading...') : a.players.length ? tr('These players have the game open. Press a name to see what they have done.') : tr('Nobody else is here right now, or they have chosen not to be shown.');
-  if (!old) put('lobL', !a || !N.on ? '' : list('', a.players.map(p => row(`<button type="button" class="who" data-pal="see" data-who="${esc(p.id)}">${esc(p.name)}</button>`, [p.friend ? tr('Your friend') : '', p.busy ? tr('Playing now') : tr('Free to play')].filter(Boolean).join('. '), button('bring', tr('Invite'), { who:p.id, name:p.name }), p.friend ? '' : button('block', tr('Block'), { who:p.id })))));
-  put('lobG', !a || !N.on ? '' : `<h3>${tr('Open games')}</h3>` + (list('', a.games.filter(g => g.cfg).map(g => row(esc(describe(g.cfg, 1)), `${tr`Started by ${esc(g.by)}`}. ${many(g.n, 'player')}. ${tr`Open until ${until(g.ends)}`}`, button('join', g.in ? tr('Open') : tr('Join'), { game:g.code }, g.in ? '' : 'class="main"')))) || `<p class="note">${tr('There are none right now. Start one, and choose that everyone on the server can join.')}</p>`));
+  const a = F.now.all, me = F.now.me, on = !!me?.show, others = (a?.players || []).filter(p => !p.friend), text = !N.on ? tr('There is no connection to the server right now.') : !F.name() ? tr('Write your name to see who is here.') : F.on() && !a ? tr('Loading...') : others.length || F.now.friends.length ? tr('Press a name to see what they have done. Invite starts a new game with them.') : '';
+  $('lobN').textContent = text; $('lobN').hidden = !text;
+  put('lobL', !a || !N.on ? '' : `<h3>${tr('Others who are here')}</h3>` + (list('', others.map(p => row(name(p), p.busy ? tr('Playing now') : tr('Free to play'), button('bring', tr('Invite'), { who:p.id, name:p.name })))) || `<p class="note">${tr('Nobody else is here right now, or they have chosen not to be shown.')}</p>`));
+  put('lobG', !a || !N.on ? '' : `<h3>${tr('Open games')}</h3>` + (list('', a.games.filter(g => g.cfg && !g.in).map(g => row(esc(describe(g.cfg, 1)), `${tr`Started by ${esc(g.by)}`}. ${many(g.n, 'player')}. ${tr`Open until ${until(g.ends)}`}`, button('join', tr('Join'), { game:g.code }, 'class="main"')))) || `<p class="note">${tr('There are none right now. Start one, and choose that everyone on the server can join.')}</p>`));
   $('lobMe').hidden = !me; seg('lobW', [tr('Only friends'), tr('Everyone here')], +on, i => { if (!!i !== on) F.show(i).then(() => F.look(), e => say(e.message)); }); $('lobWN').textContent = on ? tr('Anyone who plays on this server can see your name, that you are here, and your results.') : tr('You are not in the list for others. Your friends still see when you have the game open.');
   put('lobB', list(tr('Blocked'), (me?.blocks || []).map(p => row(esc(p.name), '', button('unblock', tr('Unblock'), { who:p.id })))));
 };

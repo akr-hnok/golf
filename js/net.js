@@ -91,6 +91,6 @@ const dial = () => {
 };
 const end = why => { N.code = ''; N.ended(why); };
 N.open = code => { N.close(); N.code = code; tries = 0; dial(); };
-N.close = last => { clearTimeout(wait); wait = 0; const w = ws; ws = null; if (w) { if (N.up) w.send(JSON.stringify({ t:last || 'bye' })); else w.close(); } N.up = false; if (last === 'leave') N.forget(N.code); N.code = ''; };
+N.close = last => { looked = -1e5; clearTimeout(wait); wait = 0; const w = ws; ws = null; if (w) { if (N.up) w.send(JSON.stringify({ t:last || 'bye' })); else w.close(); } N.up = false; if (last === 'leave') N.forget(N.code); N.code = ''; };
 const again = () => { if (N.code && wait && document.visibilityState === 'visible') { tries = 0; dial(); } }; addEventListener('online', again); document.addEventListener('visibilitychange', again);   // a phone that wakes up should not wait for the next try
 }
