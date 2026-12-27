@@ -3,7 +3,7 @@
 // file: { people:[{ id, hash: of the key, name, at, friends:[ids], link:{ code, end } or null, calls:[{ from, code, at, no }] }] }. calls: invitations. no: turned down
 // A game's player gets two more things: pal, the id of who plays there, and asks:{ id of who asks: 0, 1 when the answer was no, and 2 more when the one who asked has taken it back }. They go when the game does, and are never sent to anyone as they are.
 const fs = require('fs'), crypto = require('crypto');
-const HOUR = 3600e3, DAY = 24 * HOUR, LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', KEY = /^[\w-]{24}$/, LINK = /^F[A-Z0-9]{8}$/, OPEN = 40e3, CALL = 3 * HOUR, WEEK = 7 * DAY;   // OPEN: heard from this lately means that the game is open. CALL: how long an invitation lasts
+const HOUR = 3600e3, DAY = 24 * HOUR, LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', KEY = /^[\w-]{24}$/, LINK = /^F[A-Z0-9]{8}$/, OPEN = 40e3, WEEK = 7 * DAY;   // OPEN: heard from this lately means that the game is open.
 const hash = s => crypto.createHash('sha256').update(s).digest('base64url'), letters = n => [...crypto.randomBytes(n)].map(b => LETTERS[b & 31]).join(''), str = v => typeof v === 'string' ? v : '';
 class No extends Error { constructor(status, m) { super(m); this.status = status; } }
 
@@ -21,7 +21,7 @@ module.exports = ({ file, max, cleanName, games, same, noted, now = Date.now }) 
   const who = b => { const p = all.get(str(b?.id)); return p && KEY.test(str(b.token)) && same(p.hash, hash(b.token)) ? p : null; };
 
   const seatsOf = b => (Array.isArray(b?.seats) ? b.seats.slice(0, 20) : []).map(s => { const g = games.get(str(s?.code)); return g && { g, q:g.players.find(q => same(q.token, s.token)) }; }).filter(s => s?.q);   // the places in games that the caller has the keys to
-  const alive = (p, c) => { const g = games.get(c.code); return g && !g.started && now() - c.at < CALL && p.friends.includes(c.from) && g.players.some(q => q.pal === c.from) ? g : null; };   // an invitation counts while the one who sent it is still in a game that has not begun
+  const alive = (p, c) => { const g = games.get(c.code); return g && now() < g.ends && p.friends.includes(c.from) && g.players.some(q => q.pal === c.from) ? g : null; };   // an invitation counts while the one who sent it is still in a game that is open
   // What a player gets to see. here: how it stands with each player of the game on the screen: 1 a friend, 2 asked, 3 has asked
   const view = (p, seats, code) => {
     const o = { me:null, friends:[], calls:[], asks:[], here:{} }, now0 = now(), mine = seats.find(s => s.g.code === code);
@@ -59,7 +59,7 @@ module.exports = ({ file, max, cleanName, games, same, noted, now = Date.now }) 
     } else if (what === 'yes') {
       const s = seats.filter(s => from && s.q.asks?.[from.id] === 0); if (!s.length) throw new No(404, 'That question is no longer there.'); join(p, from); for (const { g, q } of s) { delete q.asks[from.id]; noted(g); }
     } else if (what === 'invite') {
-      const s = seats.find(s => s.g.code === b.game); if (!s || s.g.started) throw new No(409, 'That game has already started.'); if (!from || !p.friends.includes(from.id)) throw new No(404, 'You are not friends any more.');
+      const s = seats.find(s => s.g.code === b.game); if (!s || now() >= s.g.ends) throw new No(409, 'That game is over.'); if (!from || !p.friends.includes(from.id)) throw new No(404, 'You are not friends any more.');
       if (guard.call()) throw new No(429, 'Too many invitations. Try again later.'); s.q.pal = p.id; noted(s.g); if (!from.calls.some(c => c.from === p.id && c.code === s.g.code)) { from.calls = [...from.calls.filter(c => alive(from, c)), { from:p.id, code:s.g.code, at:now(), no:0 }].slice(-10); dirty = true; }
     } else if (what === 'remove') { if (from && p.friends.includes(from.id)) remove(p, from); }
     else if (what === 'delete') { drop(p); return { ok:true }; }

@@ -50,7 +50,7 @@ Each browser works out its own shots and sends the finished ones, so nothing is 
 - `js/club.js`: the clubhouse: compares everyone's scores with par, and tells the server your name if you want it shown
 - `js/qr.js`: draws the QR code for linking a device
 - `js/league.js`: monthly tours: what to send, what the server said last, and who leads
-- `server/server.js`: the multiplayer server. It creates and joins games, passes scores on and saves the games, each in a file, for 14 days after the last stroke
+- `server/server.js`: the multiplayer server. It creates and joins games, passes scores on, but never tells a player how others did on a hole that the player hasn't finished (`seen` and `state`), and saves the games, each in a file, for 14 days after they close
 - `server/tours.js`: the monthly tours on the server, each in a file
 - `server/club.js`: the numbers for the clubhouse, in one file
 - `server/visits.js`: counts visits, and `server/visits.html` shows them to the owner
@@ -65,7 +65,7 @@ Each browser works out its own shots and sends the finished ones, so nothing is 
   - `js/tour.js`: tournaments, the Blekinge Tour, the away match and monthly tours
   - `js/cards.js`: the scorecard
   - `js/game.js`: turns, the swing, the replay, keys and touches
-  - `js/online.js`: the waiting room, and friends' shots and scores
+  - `js/online.js`: the page of an online game, and friends' shots and scores
   - `js/menu.js`: the menu pages, the first page and the course behind them
   - `js/stats.js`: your rounds, the clubhouse, and installing the game
   - `js/devices.js`: the page for linked devices
@@ -185,7 +185,7 @@ This checks the points and the order of a Blekinge Tour.
 node test/net.js
 ```
 
-This plays a short game against the multiplayer server, and checks its limits.
+This plays short games against the multiplayer server, checks its limits, and that no score is told too early.
 
 ```bash
 node test/month.js

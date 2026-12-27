@@ -30,7 +30,10 @@ module.exports = ({ dir, max, cleanName, club, now = Date.now }) => {
   };
   const late = () => Math.max(0, now() - 3 * DAY);   // a round from last month can still come in for three days, from someone without a connection
   const state = (g, me) => {
-    const month = roll(g), m = g.months[month], brief = q => ({ level:q.level, tee:q.tee, rounds:q.rounds, list:q.list, res:Object.fromEntries(Object.entries(q.res).map(([id, r]) => [id, Object.fromEntries(Object.entries(r).map(([c, s]) => [c, sum(s)]))])), cpu:Object.fromEntries(Object.entries(q.cpu).map(([c, a]) => [c, a.map(sum)])) });
+    const month = roll(g), m = g.months[month], own = c => m.res[me.id]?.[c]?.length || 0;
+    // Nobody is told how others did on a course this month before they have finished it themselves. v: how many of the holes are in t, when that is not all of the n that are played
+    const sees = (q, id, c, s) => q !== m || +id === me.id || own(c) >= m.rounds * 18 ? sum(s) : { n:s.length, v:Math.min(own(c), s.length), t:sum(s.slice(0, own(c))).t };
+    const brief = q => ({ level:q.level, tee:q.tee, rounds:q.rounds, list:q.list, res:Object.fromEntries(Object.entries(q.res).map(([id, r]) => [id, Object.fromEntries(Object.entries(r).map(([c, s]) => [c, sees(q, id, c, s)]))])), cpu:Object.fromEntries(Object.entries(q.cpu).map(([c, a]) => [c, a.map(s => sum(q === m ? s.slice(0, own(c)) : s))])) });
     return { code:g.code, month, seed:m.seed, you:me.id, members:g.members.map(p => ({ id:p.id, name:p.name })), months:Object.fromEntries(Object.entries(g.months).map(([k, q]) => [k, brief(q)])), mine:m.res[me.id] || {}, now:m.now?.[me.id] || {}, cpu:m.cpu };
   };
   const enter = (g, name) => {
@@ -65,4 +68,4 @@ module.exports = ({ dir, max, cleanName, club, now = Date.now }) => {
   const sweep = () => { for (const g of all.values()) if (now() - g.at > (g.members.length < 2 && !g.members.some(p => played(g, p.id)) ? 14 : 100) * DAY) drop(g); };
   return { all, ask, write, sweep, No, same, KEY };
 };
-module.exports.cleanAir = cleanAir;
+Object.assign(module.exports, { cleanAir, monthOf });

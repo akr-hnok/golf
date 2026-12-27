@@ -51,10 +51,10 @@ L.sync = () => busy ||= (async () => {   // sends what the server has not heard.
 // ---- Who leads ----
 const par = (c, n) => { let p = 0; for (let i = 0; i < n; i++) p += G.COURSES[c]?.holes[i % 18].par || 4; return p; };
 const rank = (rows, same) => { rows.forEach((e, i) => e.pos = i && same(e, rows[i - 1]) ? rows[i - 1].pos : i + 1); for (const e of rows) e.tie = rows.filter(q => q.pos === e.pos).length > 1; return rows; };
-L.course = (s, month, k) => {        // one course. done: those who have finished it, in order. going: those who are on their way
-  const m = s.months[month], full = m.rounds * 18, row = (key, name, q, p) => ({ key, name, p, n:q.n, over:q.t - par(m.list[k], q.n) }), all = s.members.filter(p => m.res[p.id]?.[k]).map(p => row('p' + p.id, p.name, m.res[p.id][k], p.id === s.you));
-  const done = [...all, ...(m.cpu[k] || []).map((q, i) => row('f' + i, G.RIVALS[i].name, q, false))].filter(e => e.n >= full).sort((a, b) => a.over - b.over || b.p - a.p);
-  return { done:rank(done, (a, b) => a.over === b.over), going:all.filter(e => e.n < full) };
+L.course = (s, month, k) => {        // one course. done: those who have finished it, in order. going: those who are on their way. hidden: those who have finished it when the player has not, so the server does not tell how it went
+  const m = s.months[month], full = m.rounds * 18, row = (key, name, q, p) => ({ key, name, p, n:q.n, half:q.v != null, over:q.t - par(m.list[k], q.v ?? q.n) }), all = s.members.filter(p => m.res[p.id]?.[k]).map(p => row('p' + p.id, p.name, m.res[p.id][k], p.id === s.you));
+  const done = [...all, ...(m.cpu[k] || []).map((q, i) => row('f' + i, G.RIVALS[i].name, q, false))].filter(e => e.n >= full && !e.half).sort((a, b) => a.over - b.over || b.p - a.p);
+  return { done:rank(done, (a, b) => a.over === b.over), going:all.filter(e => e.n < full && !e.half), hidden:all.filter(e => e.half && e.n >= full) };
 };
 L.standings = (s, month) => {        // points for each course from everyone who has finished it, so they can still change. Whoever has not played yet is last, without a place
   const m = s.months[month], by = Object.fromEntries([...s.members.map(p => ['p' + p.id, p.name, p.id === s.you]), ...G.RIVALS.map((r, i) => ['f' + i, r.name, false])].map(([key, name, p]) => [key, { key, name, p, points:0, over:0, played:0 }]));

@@ -69,7 +69,7 @@ const drawMap = () => {
   const dot = (X, Z, r, f, q) => { x.beginPath(); x.arc(...m(X, Z), r * u, 0, 7); x.fillStyle = f; x.fill(); if (q) { x.strokeStyle = q; x.lineWidth = u; x.stroke(); } };
   if (play.P && play.phase !== 'intro' && play.phase !== 'menu') {
     if (play.phase === 'aim') { const a = ahead(play.P.ball, Math.min(25, dist(play.P.ball, play.hole.pin))); x.strokeStyle = '#fff'; x.lineWidth = 1.4 * u; x.setLineDash([5 * u, 4 * u]); x.beginPath(); x.moveTo(...m(play.P.ball.x, play.P.ball.z)); x.lineTo(...m(...a)); x.stroke(); x.setLineDash([]); }
-    for (const p of [...play.R.players, ...(play.R.field || []).filter(f => f.net && f.ball && f.scores.length === play.R.i)]) if (!p.holed && p !== play.P && p.strokes) dot(p.ball.x, p.ball.z, 2.2, Go.KIT[p.kit][0], '#0008');
+    for (const p of play.R.players) if (!p.holed && p !== play.P && p.strokes) dot(p.ball.x, p.ball.z, 2.2, Go.KIT[p.kit][0], '#0008');
     const b = S.ball.position; dot(b.x, b.z, 3, '#fff', '#0009');
     if (play.spot && play.phase === 'aim') { const [X, Y] = m(play.spot.x, play.spot.z); x.strokeStyle = '#ffd23e'; x.lineWidth = 1.2 * u; x.beginPath(); x.arc(X, Y, 4 * u, 0, 7); x.moveTo(X - 7 * u, Y); x.lineTo(X + 7 * u, Y); x.moveTo(X, Y - 7 * u); x.lineTo(X, Y + 7 * u); x.stroke();
       if (big) { x.font = "600 24px 'Barlow Condensed',sans-serif"; const s = play.spot.text, w = x.measureText(s).width + 16, l = clamp(X - w / 2, 4, W - w - 4), t = Y > 60 ? Y - 48 : Y + 20; x.fillStyle = '#0d3a29'; x.fillRect(l, t, w, 30); x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.fillText(s, l + 8, t + 16); } }

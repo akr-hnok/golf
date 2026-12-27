@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="version" content="112">
+<meta name="version" content="113">
 <meta name="theme-color" content="#0d3a29">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -133,7 +133,7 @@
 
     <section data-page="month" hidden><div id="monthB"></div><h3>Invite friends</h3><div id="monthTop"><strong id="monthCode"></strong><button type="button" id="monthCopy">Copy link</button></div><div id="monthOld"></div><button type="button" id="monthLeave">Leave this tour</button></section>
 
-    <section data-page="net" hidden><h3>Players</h3><div class="seg" id="netFill" role="group" aria-label="Players"></div><p class="note">Up to seven play the same holes at the same time, and wait for each other after each hole. The fewest strokes win. Computer players take the empty places if you want.</p></section>
+    <section data-page="net" hidden><h3>Players</h3><div class="seg" id="netFill" role="group" aria-label="Players"></div><h3>Open for</h3><div class="seg" id="netOpen" role="group" aria-label="Open for"></div><p class="note">Everyone plays the same holes with the same pins and wind, whenever it suits them. You see how the others did on a hole when you have finished it yourself. The fewest strokes win. Up to 30 can join, as long as the game is open.</p></section>
 
     <section data-page="join" hidden><label>Code<input id="netCode" maxlength="12" placeholder="ABCD-EFGH" autocomplete="off" autocapitalize="characters" spellcheck="false"></label></section>
 
@@ -172,7 +172,7 @@
 
     <section data-page="room" hidden>
       <p class="note">Friends join with this code or the link.</p><div id="roomTop"><strong id="roomCode"></strong><button type="button" id="roomCopy">Copy link</button></div><p class="note" id="roomWhat"></p>
-      <ul id="roomWho" aria-live="polite"></ul><button type="button" id="roomGo">Start</button><p class="note" id="roomWait">The host starts the game when everyone is here.</p><div id="roomPals" class="pals"></div><button type="button" id="roomLeave">Leave the game</button>
+      <ul id="roomWho" aria-live="polite"></ul><button type="button" id="roomGo">Tee off</button><p class="note">Play when it suits you. Nobody has to wait for anyone.</p><div id="roomPals" class="pals"></div><button type="button" id="roomLeave">Leave the game</button>
     </section>
 
     <div class="go" id="goBox" hidden><button type="submit" id="start">Next</button></div>
@@ -198,7 +198,7 @@
       <dt>Shape</dt><dd>The Shape button, or A and D to bend the ball left (draw) or right (fade), W and S to hit it higher or lower. A bent shot starts beside your line and comes back to it, so aim where you want it to land. Shaped shots are harder to time.</dd>
       <dt>Replay</dt><dd>The Replay button, or P, shows the last shot again. Great shots are replayed by themselves, which you can turn off above.</dd>
       <dt>Games</dt><dd>In the away match the best score on each side counts, and the lower one wins the hole. In match play and skins a player who can no longer win or halve a hole picks up, and gets no score for it. In a tournament the computer's players play the same holes while you do, and C shows the leaderboard. The Blekinge Tour is a tournament on every course, with points for each.</dd>
-      <dt>Multiplayer</dt><dd>Everyone plays the same holes at the same time, each at their own pace, and waits for the others at the card after each hole. The fewest strokes win. In a monthly tour each plays alone, at any time, and only the results are shared. If you lose the connection, keep playing: your scores are sent when it is back. Friends can invite each other from the waiting room: see Friends under Multiplayer.</dd>
+      <dt>Multiplayer</dt><dd>Everyone plays the same holes, each when it suits them, until the game closes. You see how the others did on a hole when you have finished it yourself. The fewest strokes win. A monthly tour is played the same way, over many courses. If you lose the connection, keep playing: your scores are sent when it is back. Friends can invite each other from the page of a game: see Friends under Multiplayer.</dd>
       <dt>Your devices</dt><dd>Link them once, and your rounds, statistics and tours follow you. Stop after any shot, open the game on the other device, and press Resume round. The device you play on takes over. Your places in online games and monthly tours follow you too: you find them under Multiplayer.</dd>
       <dt>Clubhouse</dt><dd>Numbers from everyone who plays here: records, the hardest holes, and the latest results. It counts online games, monthly tours, and rounds from linked devices. Nobody sees your name there unless you choose to show it.</dd>
       <dt>Keys</dt><dd>G slope, P replay, V map, C card, M sound</dd></dl>
@@ -207,7 +207,7 @@
 
 <script src="js/three.js?v=697d7d5d"></script>
 <script src="js/util.js?v=41492338"></script>
-<script src="js/sv.js?v=b8db451f"></script>
+<script src="js/sv.js?v=9c0d8203"></script>
 <script src="js/lang.js?v=648dc06b"></script>
 <script src="js/course.js?v=180a6298"></script>
 <script src="js/rivals.js?v=46cc7ff4"></script>
@@ -221,24 +221,24 @@
 <script src="js/sound.js?v=14fff8d4"></script>
 <script src="js/audio.js?v=ce6dc12d"></script>
 <script src="js/field.js?v=248b64ca"></script>
-<script src="js/book.js?v=e2fdbd6f"></script>
+<script src="js/book.js?v=32c5188a"></script>
 <script src="js/pace.js?v=036619ea"></script>
-<script src="js/net.js?v=66fbcdbb"></script>
-<script src="js/league.js?v=cbb68fdf"></script>
+<script src="js/net.js?v=55253204"></script>
+<script src="js/league.js?v=ad291b6f"></script>
 <script src="js/friends.js?v=6c6eb4b5"></script>
 <script src="js/qr.js?v=1d6ee6df"></script>
 <script src="js/link.js?v=02830d38"></script>
 <script src="js/club.js?v=bbaf9595"></script>
-<script src="js/words.js?v=8f631b89"></script>
-<script src="js/view.js?v=b497999f"></script>
-<script src="js/tour.js?v=76cf34ef"></script>
-<script src="js/cards.js?v=07391e0d"></script>
+<script src="js/words.js?v=21aa072f"></script>
+<script src="js/view.js?v=dc487183"></script>
+<script src="js/tour.js?v=7653d732"></script>
+<script src="js/cards.js?v=d8d09295"></script>
 <script src="js/game.js?v=b0bf85f3"></script>
-<script src="js/online.js?v=390de7cb"></script>
-<script src="js/menu.js?v=eb426e5e"></script>
+<script src="js/online.js?v=878a7b21"></script>
+<script src="js/menu.js?v=25246e65"></script>
 <script src="js/stats.js?v=59b309fb"></script>
 <script src="js/devices.js?v=53b55367"></script>
-<script src="js/pals.js?v=8f1312b3"></script>
+<script src="js/pals.js?v=6a93f616"></script>
 <script src="js/servers.js?v=2178ce94"></script>
 <script src="js/teach.js?v=1079a86c"></script>
 <script src="js/start.js?v=0ab46f19"></script>
