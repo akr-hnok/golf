@@ -3,6 +3,9 @@ image:
   tag: ""            # the chart's own version
 host: osbe.duckdns.org
 path: /golf
+name: ""               # what players see that the server is called. Empty: its address
+passwordSecret: ""     # a Secret with the key "password". Empty: open to all
+allow: ""              # other addresses the game may be opened from, with commas between, or * for all
 tlsSecret: osbe-tls
 storage:
   className: local-path   # on the Pi itself: a slow network disk would stop the server while it saves

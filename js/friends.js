@@ -1,7 +1,7 @@
 // Friends and invitations: asks the server how things stand, and tells it what the player does. Knows nothing about the screen. The rules are in server/friends.js.
 // me: { id, token, at, old:[{ id, token }] }, made the first time it is needed. Linked devices share it as one more place, see js/link.js. old: lists from before the devices were linked, until the server has put them into this one
 {
-const N = G.net, KEY = 'golf-friends', read = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } }, NONE = { me:null, friends:[], calls:[], asks:[], here:{}, code:'' };
+const N = G.net, KEY = N.box('golf-friends'), read = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } }, NONE = { me:null, friends:[], calls:[], asks:[], here:{}, code:'' };
 const F = G.friends = { changed() {}, called() {}, name:() => '', now:NONE };   // now: what the server said last, see view in server/friends.js. code: the game on the screen when it was asked. called(invitation): a new one has come
 let me = read(), turn = 0, last = 0; const rang = new Set();   // turn: counts what is asked, so that a late answer never takes the place of a newer one
 const keep = () => { try { me ? localStorage.setItem(KEY, JSON.stringify(me)) : localStorage.removeItem(KEY); } catch {} };

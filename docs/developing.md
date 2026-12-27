@@ -70,6 +70,7 @@ Each browser works out its own shots and sends the finished ones, so nothing is 
   - `js/stats.js`: your rounds, the clubhouse, and installing the game
   - `js/devices.js`: the page for linked devices
   - `js/pals.js`: the page for friends, and invitations wherever they show
+  - `js/servers.js`: the page with servers: which one is in use, and how to add one. The list itself is in `js/net.js`
   - `js/teach.js`: the three lessons for someone new
   - `js/start.js`: starts the game, finds new versions, and draws every picture
 - `js/sound.js`: makes the sounds of voices, ball and ground, in code. Open `test/sounds.html` to hear every sound
@@ -211,6 +212,12 @@ node test/friends.js
 This checks how two become friends, who may invite whom, what each one sees, and that linked devices share one list.
 
 ```bash
+node test/servers.js
+```
+
+This tries a server with a password, the game opened from other addresses, and the player's own list of servers.
+
+```bash
 node test/club.js
 ```
 
@@ -227,6 +234,12 @@ These check that every file has the right mark, and that the short list of cours
 Every push to `main` is tested and released by GitHub: an image, `ghcr.io/osbe/golf`, and a Helm chart, `oci://ghcr.io/osbe/charts/golf`, for ordinary computers and the Raspberry Pi. The version is 1, the number from `index.html` and the number of the build, such as 1.51.7. Flux can follow the chart and install new versions by itself. Games in progress are saved, and the players connect again after a few seconds.
 
 The chart in `helm/golf` runs the server without admin rights, with files it can only read except for the saved games, and without access to the rest of the network. It expects Traefik, and a certificate in the secret named in `values.yaml`. The limits per address only work if Traefik passes on the visitor's real address.
+
+**A name and a password.** Anyone can run a server, and players add it under Multiplayer, Server. `NAME` is what they see that it is called. With `PASSWORD` only those who know it can play there, but anyone can still open the game itself and play alone. Choose a long one: wrong guesses are limited for each address, but not in total. In the chart they are `name` and `passwordSecret`, a Secret with the key `password`.
+
+A server needs https, as a page with https may not talk to one without. The game may be opened from the server's own address and from its page on GitHub, `osbe.github.io`. To let in the game from other addresses, list them in `ALLOW`, or write `*` for all. No cookies are used, so another page can't act as a player.
+
+The game and the server agree on a number for how they talk, `PROTO` in `js/net.js` and `server/server.js`. Raise both when an older game or server would no longer understand, and players are told that the versions don't match.
 
 ## Backup
 
