@@ -1,0 +1,8 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Blekinge Golf</title><link rel="icon" href="data:,">
+<style>body{margin:0;background:#0d3a29;color:#fff;font:18px/1.5 system-ui,sans-serif}main{max-width:600px;margin:auto;padding:48px 20px}h1{margin:0 0 8px}a{color:#fff}</style></head>
+<body><main><h1>Blekinge Golf</h1><p>This is a server for playing online. The game is at <a href="GAME">GAME</a>.</p><p lang="sv">Det här är en server för spel online. Spelet finns på <a href="GAME">GAME</a>.</p></main>
+<script>
+// To the game, with this server and the code of an invitation if there was one. The game asks before it connects
+location.replace('GAME/#' + location.hash.slice(1).split('@')[0].replace(/[^\w-]/g, '') + '@' + (location.origin + location.pathname).replace(/^https:\/\//, '').replace(/(index\.html)?$/, '').replace(/\/$/, ''));
+</script></body></html>

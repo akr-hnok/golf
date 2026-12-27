@@ -1,18 +1,18 @@
-// The multiplayer server: hands out the game itself, creates and joins games over HTTP, and keeps a WebSocket open to each player.
+// The multiplayer server: creates and joins games over HTTP, and keeps a WebSocket open to each player. The game itself is somewhere else, see GAME. Whoever opens this address is sent there, and the game then offers to connect here.
 // It never works out a shot. Every browser plays its own round and tells the rest how it stands.
 // PORT: where to listen. BASE: the path the game lives under, such as /golf. DATA: the folder for saved games.
-// ORIGIN: the public address, such as https://example.org. When it is set, plain HTTP is sent on to it and files may be cached.
+// ORIGIN: the public address, such as https://example.org. When it is set, plain HTTP is sent on to it.
 // METRICS: a second port with numbers for Grafana. Keep it away from the internet: it has no lock.
 // NAME: what players see that this server is called. PASSWORD: only those who know it can play here. Without it the server is open to all.
 // ALLOW: other addresses the game may be opened from and still play here, with commas between, or * for all. The game's own page on GitHub always may.
-// MOVED: a new address for the game itself, such as https://example.org/golf. Players who open it here are sent there. Those with rounds saved here are told instead, and can take them along. This server goes on as before.
+// GAME: where the game itself is, such as https://example.org/golf. Without it, its page on GitHub.
 // PROXY=1: behind a reverse proxy, so take the visitor's address from X-Forwarded-For.
-const http = require('http'), fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto = require('crypto'), { WebSocketServer } = require('ws'), monthly = require('./tours.js'), linked = require('./devices.js'), known = require('./friends.js'), clubhouse = require('./club.js'), counter = require('./visits.js');
+const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto'), { WebSocketServer } = require('ws'), monthly = require('./tours.js'), linked = require('./devices.js'), known = require('./friends.js'), clubhouse = require('./club.js'), counter = require('./visits.js');
 const HOUR = 3600e3, DAY = 24 * HOUR;
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // no I, O, 0 or 1. 32 letters, so a random byte picks one evenly
 const LIMIT = { players:7, games:300, creates:30, own:20, misses:60, sockets:300, each:60, body:2048, message:16384, rate:20, slow:65536, full:262144, tours:300, members:30, asks:1500, boxes:500, devices:10, box:1e6, space:4e7, share:8e6, sync:300000, syncs:6000, names:300, visits:300, signs:3000, people:2000, pals:50, looks:6000, calls:60 };   // creates an hour and wrong codes in ten minutes, from one address. own and each: games alive and open sockets from one address. rate: messages a second. slow and full: bytes waiting for someone who does not read them, before shots are left out and before the line is cut. box and space: bytes for one player's linked devices, and for all of them. share: the same for those begun from one address. sync: bytes in one message from them. people: players with friends, and pals: how many each can have. looks and calls: questions about friends and invitations an hour, from one address
 const PROTO = 1, PAGES = 'https://osbe.github.io';   // PROTO: how the game and the server talk. A new number when an older game or server would no longer understand. The same is in js/net.js
-const TYPES = { html:'text/html; charset=utf-8', js:'text/javascript; charset=utf-8', css:'text/css; charset=utf-8', png:'image/png', woff2:'font/woff2', webmanifest:'application/manifest+json; charset=utf-8' };
+const VERSION = +require('./package.json').version.split('.')[1];   // see tools/version.js
 
 const isInt = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, isNum = (v, m) => typeof v === 'number' && Math.abs(v) <= m;
 const cleanName = (v, n = 14, none = 'Player') => (typeof v === 'string' ? v : '').replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '').trim().slice(0, n).trim() || none;
@@ -26,7 +26,8 @@ const cleanLog = l => { if (!l || typeof l !== 'object') return null; const o = 
 // The address a limit counts for. A home gets a whole /64 of IPv6 addresses, so those are one
 const network = ip => { if (!ip.includes(':')) return ip; const v4 = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(ip); if (v4) return v4[1]; const [a, b] = ip.split('%')[0].toLowerCase().split('::'), l = a ? a.split(':') : [], r = b ? b.split(':') : []; return (b === undefined ? l : [...l, ...Array(Math.max(0, 8 - l.length - r.length)).fill('0'), ...r]).slice(0, 4).map(h => h.replace(/^0+(?=.)/, '')).join(':'); };
 
-const create = ({ root = path.join(__dirname, '..'), data = path.join(__dirname, 'data'), base = '', origin = '', proxy = false, name = '', password = '', allow = '', moved = '', limit = {}, grace = 20000, now } = {}) => {
+const create = ({ data = path.join(__dirname, 'data'), base = '', origin = '', proxy = false, name = '', password = '', allow = '', game = '', page = null, limit = {}, grace = 20000, now } = {}) => {
+  const play = (game || PAGES + '/golf').replace(/\/+$/, ''); if (!/^https?:\/\/[^\s"'<>\\]+$/.test(play)) throw new Error('GAME=' + game + ': not an address');
   const max = { ...LIMIT, ...limit }, games = new Map(), sockets = new Map(), makers = new WeakMap();   // sockets: player -> the open connection. makers: game -> the address it came from, never saved
   fs.mkdirSync(data, { recursive:true });
 
@@ -52,7 +53,7 @@ const create = ({ root = path.join(__dirname, '..'), data = path.join(__dirname,
   const from = req => network(proxy && String(req.headers['x-forwarded-for'] || '').split(',').pop().trim() || req.socket.remoteAddress || '');
 
   // ---- Who may come in ---- Nothing here goes by cookies: a player is known by keys that the game itself sends, so another page can't use them
-  const hash = v => crypto.createHash('sha256').update(v).digest(), pass = password && hash(password), title = cleanName(name, 40, ''), pages = [PAGES, ...allow.split(',').map(a => a.trim().replace(/\/+$/, '')).filter(Boolean)], may = o => !!o && o !== 'null' && (pages.includes('*') || pages.includes(o));
+  const hash = v => crypto.createHash('sha256').update(v).digest(), pass = password && hash(password), title = cleanName(name, 40, ''), pages = [PAGES, new URL(play).origin, ...allow.split(',').map(a => a.trim().replace(/\/+$/, '')).filter(Boolean)], may = o => !!o && o !== 'null' && (pages.includes('*') || pages.includes(o));
   const shut = (key, ip) => {         // false: come in. Otherwise the status to answer with. Guesses have a limit of their own, as the right password must not tell a guesser anything after too many
     if (!pass) return 0; if (typeof key !== 'string' || !key) return 401; if (count('pass', ip, HOUR / 6, 0) >= max.misses) return 429; let k = key; try { k = decodeURIComponent(key); } catch {} if (crypto.timingSafeEqual(hash(k), pass)) return 0; count('pass', ip, HOUR / 6); return 401;
   };
@@ -68,23 +69,9 @@ const create = ({ root = path.join(__dirname, '..'), data = path.join(__dirname,
   };
 
   // ---- HTTP ----
-  const cache = new Map();
-  // What a browser may do with what comes from here: run and fetch the game's own files, and nothing else. A script inside a page is known by its hash, so one that somebody has sneaked in does not run.
-  // far: the game itself may also talk to other servers, as the player can add their own
-  const rules = (hashes = [], far) => `default-src 'none'; script-src ${["'self'", ...hashes].join(' ')}; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; manifest-src 'self'; connect-src 'self'${origin ? ' ' + origin.replace(/^http/, 'ws') : ''}${far ? origin.startsWith('https:') ? ' https: wss:' : ' https: wss: http: ws:' : ''}; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`;   // the address with ws: older Safari does not count it as 'self'
-  const inside = raw => [...raw.toString().matchAll(/<script>([^]*?)<\/script>/g)].map(m => `'sha256-${crypto.createHash('sha256').update(m[1]).digest('base64')}'`);
-  const serve = (req, res, name) => {
-    const f = path.join(root, name); let st; try { st = fs.statSync(f); } catch { return reply(res, 404, { error:'Not found' }); }
-    let c = cache.get(name); if (c?.at !== st.mtimeMs) { const raw = fs.readFileSync(f); cache.set(name, c = { at:st.mtimeMs, raw, gz:zlib.gzipSync(raw), tag:'"' + crypto.createHash('sha1').update(raw).digest('base64url') + '"', mark:crypto.createHash('sha256').update(raw).digest('hex').slice(0, 8), rules:rules(name.endsWith('.html') ? inside(raw) : [], name === 'index.html') }); }
-    res.setHeader('content-security-policy', c.rules);
-    // kept for ever only if the mark in the address is that of the file: an open page of an older version may ask for one that has changed since
-    const h = { 'content-type':TYPES[name.split('.').pop()], etag:c.tag, vary:'accept-encoding', 'cache-control':origin && (name.startsWith('fonts/') ? /\?v=\d/.test(req.url) : req.url.endsWith('?v=' + c.mark)) ? 'public, max-age=31536000, immutable' : 'no-cache' };
-    if (req.headers['if-none-match'] === c.tag) { res.writeHead(304, h); return res.end(); }
-    const gz = /\bgzip\b/.test(req.headers['accept-encoding'] || ''), b = gz ? c.gz : c.raw; if (gz) h['content-encoding'] = 'gzip';
-    res.writeHead(200, { ...h, 'content-length':b.length }); res.end(req.method === 'HEAD' ? undefined : b);
-  };
-  let ver = { at:0, v:0 };            // the version index.html asks for, so that open games can see that there is a newer one
-  const version = () => { try { const f = path.join(root, 'index.html'), at = fs.statSync(f).mtimeMs; if (at !== ver.at) ver = { at, v:+(/<meta name="version" content="(\d+)"/.exec(fs.readFileSync(f, 'utf8'))?.[1] || 0) }; } catch {} return ver.v; };
+  // What a browser may do with a page from here: run the script that is inside it, which is known by its hash, and talk to this server. Nothing else
+  const rules = (text = '') => `default-src 'none'; script-src ${[...text.matchAll(/<script>([^]*?)<\/script>/g)].map(m => `'sha256-${crypto.createHash('sha256').update(m[1]).digest('base64')}'`).join(' ') || "'none'"}; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`;
+  const text = f => fs.readFileSync(path.join(__dirname, f), 'utf8'), front = ['text/html', text('front.html').replaceAll('GAME', () => play)], own = { '':front, 'index.html':front, 'sw.js':['text/javascript', text('sw.js')], visits:['text/html', text('visits.html')] };   // all there is to look at here. The page with visits is empty without its key
   const reply = (res, code, o) => { if (code === 429) visits.stopped(); res.writeHead(code, { 'content-type':'application/json', 'cache-control':'no-store' }); res.end(JSON.stringify(o)); };
   const body = (req, most = max.body) => new Promise((ok, no) => { const s = []; let n = 0; req.on('data', d => { n += d.length; if (n > most) { no(413); req.destroy(); } else s.push(d); }); req.on('end', () => { try { ok(JSON.parse(Buffer.concat(s))); } catch { no(400); } }); req.on('error', () => no(400)); });
   const handle = async (req, res) => {
@@ -95,12 +82,11 @@ const create = ({ root = path.join(__dirname, '..'), data = path.join(__dirname,
     if (base && url === base) { res.writeHead(308, { location:base + '/' }); return res.end(); }
     if (!url.startsWith(base + '/')) return reply(res, 404, { error:'Not found' });
     const p = url.slice(base.length + 1), get = req.method === 'GET' || req.method === 'HEAD';
-    if (get && (p === '' || p === 'index.html')) return serve(req, res, 'index.html');
-    if (get && (/^(js|css)\/[a-z]+\.(js|css)$/.test(p) || /^icons\/icon-\d+\.png$/.test(p) || /^fonts\/[a-z0-9-]+\.woff2$/.test(p) || p === 'app.webmanifest' || p === 'sw.js')) return serve(req, res, p);
-    if (get && p === 'visits') return serve(req, res, 'server/visits.html');   // empty without the key
+    if (get && page?.(req, res, p)) return;   // the game too, when it is played from here
+    if (get && Object.hasOwn(own, p)) { const [type, text] = own[p]; res.writeHead(200, { 'content-type':type + '; charset=utf-8', 'cache-control':'no-cache', 'content-security-policy':rules(text) }); return res.end(req.method === 'HEAD' ? undefined : text); }
     if (p.startsWith('api/') && may(req.headers.origin)) { res.setHeader('access-control-allow-origin', req.headers.origin); res.setHeader('vary', 'origin'); if (req.method === 'OPTIONS') { res.writeHead(204, { 'access-control-allow-methods':'GET, POST', 'access-control-allow-headers':'content-type, x-golf-key', 'access-control-max-age':'7200' }); return res.end(); } }
     const no = () => shut(req.headers['x-golf-key'], from(req));
-    if (get && p === 'api/hello') return reply(res, 200, { golf:1, p:PROTO, v:version(), ...(title ? { name:title } : {}), ...(moved ? { moved } : {}), ...(no() ? { locked:true } : {}) });
+    if (get && p === 'api/hello') return reply(res, 200, { golf:1, p:PROTO, v:VERSION, ...(title ? { name:title } : {}), ...(no() ? { locked:true } : {}) });
     if (get && p === 'api/health') { let h = null; try { h = Math.floor((Date.now() - fs.statSync(path.join(data, '.backup')).mtimeMs) / HOUR); } catch {} return reply(res, 200, { ok:true, backup:h }); }   // how many hours old the latest copy is, for a check from outside. null: none is known
     if (p.startsWith('api/') && p !== 'api/visits') { const n = no(); if (n) return reply(res, n, { error:n === 401 ? 'This server has a password.' : 'Too many wrong passwords. Try again in ten minutes.' }); }   // the page with visits has a key of its own
     if (get && p === 'api/club') return reply(res, 200, club.look());
@@ -197,11 +183,11 @@ const create = ({ root = path.join(__dirname, '..'), data = path.join(__dirname,
   const stop = () => new Promise(done => { timers.forEach(clearInterval); write(); tours.write(); devices.write(true); club.write(true); visits.write(true); friends.write(true); for (const ws of wss.clients) ws.terminate(); server.close(done); server.closeAllConnections(); });
   return { server, games, tours, devices, friends, club, visits, metrics, stop };
 };
-module.exports = { create, network };
-
-if (require.main === module) {
-  const e = process.env, port = +e.PORT || 8000, s = create({ data:e.DATA || undefined, base:(e.BASE || '').replace(/\/+$/, ''), origin:(e.ORIGIN || '').replace(/\/+$/, ''), proxy:e.PROXY === '1', name:e.NAME, password:e.PASSWORD, allow:e.ALLOW, moved:e.MOVED });
-  s.server.listen(port, () => console.log(`Blekinge Golf on http://localhost:${port}${(e.BASE || '').replace(/\/+$/, '')}/`));
+const run = more => {
+  const e = process.env, port = +e.PORT || 8000, s = create({ data:e.DATA || undefined, base:(e.BASE || '').replace(/\/+$/, ''), origin:(e.ORIGIN || '').replace(/\/+$/, ''), proxy:e.PROXY === '1', name:e.NAME, password:e.PASSWORD, allow:e.ALLOW, game:e.GAME, ...more });
+  s.server.listen(port, () => console.log(`Blekinge Golf server on http://localhost:${port}${(e.BASE || '').replace(/\/+$/, '')}/`));
   if (+e.METRICS) http.createServer((req, res) => { const ok = req.url === '/metrics'; res.writeHead(ok ? 200 : 404, { 'content-type':'text/plain; version=0.0.4; charset=utf-8' }); res.end(ok ? s.metrics() : ''); }).listen(+e.METRICS);
   for (const n of ['SIGTERM', 'SIGINT']) process.on(n, () => s.stop().then(() => process.exit(0)));
 }
+module.exports = { create, network, run };
+if (require.main === module) run();

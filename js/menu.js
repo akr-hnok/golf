@@ -40,7 +40,7 @@ const stepsNow = () => [play.path, ...(play.path === 'solo' && set.solo === 1 &&
   $('me').hidden = !['solo', 'net', 'join', 'mnew', 'friends', ...(G.stats.seenAs() ? ['club'] : [])].includes(play.page); if (document.activeElement !== $('meN')) $('meN').value = set.names[0];
   if (play.page === 'home' || play.page === 'multi') G.pals.calls(); if (play.page === 'friends') G.pals.page(); if (play.page === 'room') G.pals.room();
   if (play.page === 'devices') G.devices.devPage(); if (play.page === 'club') G.stats.clubPage(); if (play.page === 'servers') G.servers.page(); $('bClub').hidden = !N.on;
-  if (play.page === 'home') { G.servers.moved(); if (play.wish) G.devices.wished(); entry(); }
+  if (play.page === 'home') { if (play.wish) G.devices.wished(); entry(); }
   if (play.page === 'solo') [...$('soloP').children].forEach((b, i) => b.setAttribute('aria-pressed', set.solo === i));
   if (play.page === 'foes') {
     $('foe').innerHTML = G.RIVALS.map(q => `<button type="button" data-i="${q.i}" aria-pressed="${set.foes.includes(q.i)}"><strong>${q.name}</strong><span>${tr(q.note)}</span></button>`).join(''); games('foeMode', kindsOf(set, 'solo'), set.foeMode, i => set.foeMode = i);

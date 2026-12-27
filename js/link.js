@@ -9,7 +9,6 @@ const K = G.link = { changed() {}, took() {}, prefs:null, note:'', lost:[] };   
 let me = read();                     // { key, v, since, sent:{ id: at }, pre:{ at, json }, you, devices, recover, last: when it last went well }
 const keep = () => { try { me ? localStorage.setItem(KEY, JSON.stringify(me)) : localStorage.removeItem(KEY); } catch {} };
 const V = N.v; if (me && me.v !== V) { me.v = V; me.since = 0; keep(); }   // a new version may know rounds that the one before could not read: look at them all again
-K.empty = () => !me && !B.all().some(r => !r.gone) && !seats().size;   // nothing here that a player would miss
 K.on = () => !!me; K.info = () => me; K.is = c => /^D[A-Z0-9]{8}$/.test(c); K.nice = c => (c.length === 9 ? [c.slice(0, 1), c.slice(1, 5), c.slice(5)] : c.match(/.{1,4}/g)).join('-');
 const NAME = () => { const u = navigator.userAgent; return /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) || /Mac/.test(u) && navigator.maxTouchPoints > 1 ? 'iPad' : /Android/.test(u) ? /Mobile/.test(u) ? 'Android phone' : 'Android tablet' : /CrOS/.test(u) ? 'Chromebook' : /Windows/.test(u) ? 'Windows PC' : /Mac/.test(u) ? 'Mac' : /Linux/.test(u) ? 'Linux PC' : 'Device'; };
 
