@@ -8,7 +8,7 @@ const say = (...a) => console.log(((Date.now() - began) / 1000).toFixed(0).padSt
 const must = (ok, what) => { if (!ok) throw new Error('Not so: ' + what); say('ok:', what); };
 const state = p => p.evaluate(() => { const { phase, R, P, hole, surf } = G.debug.get(); return { phase, hole:hole?.n, i:R?.i, course:R?.course, strokes:P?.strokes, scores:R?.players[0].scores, ball:P?.ball, surf }; });
 const until = (p, ...names) => p.waitForFunction(n => n.includes(G.debug.get().phase), names);
-const ready = p => p.waitForFunction(() => typeof G !== 'undefined' && G.debug?.get().phase === 'menu' && !document.getElementById('menu').inert && document.getElementById('splash').classList.contains('gone'));
+const ready = p => p.waitForFunction(() => typeof G !== 'undefined' && G.debug?.get().phase === 'menu' && !document.getElementById('menu').inert && document.getElementById('splash')?.classList.contains('gone') !== false);   // the start picture is taken away a moment after it has faded
 
 // Without a graphics card a picture takes up to a second, so the game's own loop would crawl. Here its clock goes on in the same small steps, with pictures a fifth of the time at most.
 const run = p => p.evaluate(() => {
