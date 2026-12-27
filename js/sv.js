@@ -572,7 +572,7 @@ G.SV = {
   "The game has a new address": "Spelet har en ny adress",
   "Move": "Flytta",
   "{}. Your rounds, friends and games come along": "{}. Dina ronder, vänner och spel följer med",
-  "Your rounds come along from {}. Press Connect, and then Link this device.": "Dina ronder följer med från {}. Tryck på Anslut och sedan på Länka den här enheten.",
+  "This link puts your rounds together with those from {}. Connect only if you just pressed Move there yourself. That server gets your rounds, your name and your IP address. Press Connect, and then Link this device.": "Länken lägger ihop dina ronder med dem från {}. Anslut bara om du själv nyss tryckte på Flytta där. Den servern får dina ronder, ditt namn och din IP-adress. Tryck på Anslut och sedan på Länka den här enheten.",
   "Servers": "Servrar",
   "Server": "Server",
   "Add a server": "Lägg till en server",

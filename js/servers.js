@@ -33,7 +33,7 @@ $('srvL').onclick = e => {
 };
 const show = () => { if (play.page !== 'servers') turnTo('servers'); else draw(); };
 const invited = q => {               // a link to a game on another server
-  mark0(''); code = q.code; if (N.knows(q.at)) return again(q.at, q.code); note = K.is(q.code) ? tr`Your rounds come along from ${N.nameAt(q.at)}. Press Connect, and then Link this device.` : tr`This invitation is for a game on ${N.nameAt(q.at)}. Connect only if you trust whoever sent it. The server can see your name and your IP address.`; show(); fill(q.at, false);
+  mark0(''); code = q.code; if (N.knows(q.at)) return again(q.at, q.code); note = K.is(q.code) ? tr`This link puts your rounds together with those from ${N.nameAt(q.at)}. Connect only if you just pressed Move there yourself. That server gets your rounds, your name and your IP address. Press Connect, and then Link this device.` : tr`This invitation is for a game on ${N.nameAt(q.at)}. Connect only if you trust whoever sent it. The server can see your name and your IP address.`; show(); fill(q.at, false);
 };
 const locked = c => { code = c; note = ''; show(); fill(N.at, N.locked); say(why()); };   // an invitation to a server that is in the list, but wants a password
 // The game itself has moved to another address, which a browser sees as another place with nothing saved. So the player goes there with a code that links the two, as for two devices
