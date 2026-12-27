@@ -8,12 +8,15 @@ const hash = s => crypto.createHash('sha256').update(s).digest('base64url'), let
 class No extends Error { constructor(status, m) { super(m); this.status = status; } }
 
 module.exports = ({ file, max, cleanName, games, same, noted, now = Date.now }) => {   // games: code -> the online games. noted(game): it has changed and should be saved
-  const all = new Map(), seen = new Map(), links = new Map(); let dirty = false, saved = 0;   // seen: id -> when we last heard from them, only in memory. links: code -> person
+  const all = new Map(), seen = new Map(), links = new Map(), makers = new WeakMap(); let dirty = false, saved = 0;   // seen: id -> when we last heard from them, only in memory. links: code -> person. makers: person -> the address they came from, never saved
   try { for (const p of JSON.parse(fs.readFileSync(file, 'utf8')).people) { all.set(p.id, p); if (p.link) links.set(p.link.code, p); } } catch (e) { if (e.code !== 'ENOENT') { console.error('Skipped the friends', e.message); try { fs.copyFileSync(file, file + '.bad'); } catch {} } }
   const write = end => { if (!dirty || !end && Date.now() - saved < 10000) return; try { fs.writeFileSync(file + '.tmp', JSON.stringify({ people:[...all.values()] }), { mode:0o600 }); fs.renameSync(file + '.tmp', file); dirty = false; saved = Date.now(); } catch (e) { console.error('Could not save', e.message); } };
   const unlink = p => { if (p.link) links.delete(p.link.code); p.link = null; };
   const part = (p, q) => { for (const [a, b] of [[p, q], [q, p]]) { a.friends = a.friends.filter(id => id !== b.id); a.calls = a.calls.filter(c => c.from !== b.id); } dirty = true; };
   const drop = p => { for (const id of [...p.friends]) if (all.has(id)) part(p, all.get(id)); unlink(p); all.delete(p.id); seen.delete(p.id); dirty = true; };
+  // p takes q away. Nothing from before may bring them together again: not p's link, and not a question that was never answered. pal is not always known, so what p has asked such a player goes too
+  const remove = (p, q) => { part(p, q); unlink(p); for (const g of games.values()) for (const r of g.players) for (const [seat, id] of [[q.id, p.id], [p.id, q.id]]) if ((r.pal === seat || !r.pal) && r.asks?.[id] === 0) { delete r.asks[id]; noted(g); } };
+  const idle = () => { let o = null; for (const p of all.values()) if (!p.friends.length && now() - p.at > DAY && (!o || p.at < o.at)) o = p; if (o) drop(o); return !!o; };   // when it gets full: whoever has no friends and has been away the longest makes room
   const join = (p, q) => { if (p === q) throw new No(409, 'That is your own link.'); if (p.friends.includes(q.id)) return; if (p.friends.length >= max.pals || q.friends.length >= max.pals) throw new No(409, `There can be ${max.pals} friends at most.`); p.friends.push(q.id); q.friends.push(p.id); dirty = true; };
   const who = b => { const p = all.get(str(b?.id)); return p && KEY.test(str(b.token)) && same(p.hash, hash(b.token)) ? p : null; };
 
@@ -37,8 +40,8 @@ module.exports = ({ file, max, cleanName, games, same, noted, now = Date.now }) 
   const ask = (what, b, guard) => {
     if (guard.busy()) throw new No(429, 'Too many questions. Try again later.'); const seats = seatsOf(b), code = str(b?.code);
     if (!what) {
-      if (guard.make() || all.size >= max.people) throw new No(429, 'Too many new players right now. Try again later.'); let id; do id = 'P' + letters(8); while (all.has(id)); const key = crypto.randomBytes(18).toString('base64url');
-      const p = { id, hash:hash(key), name:cleanName(b?.name), at:now(), friends:[], link:null, calls:[] }; all.set(id, p); dirty = true; return { id, token:key, ...view(p, seats, code) };
+      if (guard.make() || [...all.values()].filter(p => makers.get(p) === guard.ip).length >= max.own || all.size >= max.people && !idle()) throw new No(429, 'Too many new players right now. Try again later.'); let id; do id = 'P' + letters(8); while (all.has(id)); const key = crypto.randomBytes(18).toString('base64url');
+      const p = { id, hash:hash(key), name:cleanName(b?.name), at:now(), friends:[], link:null, calls:[] }; all.set(id, p); makers.set(p, guard.ip); dirty = true; return { id, token:key, ...view(p, seats, code) };
     }
     if (guard.blocked()) throw new No(429, 'Too many wrong codes. Try again in ten minutes.');
     const p = who(b); if (b?.id != null && !p) { guard.miss(); throw new No(403, 'Your friends are no longer on the server.'); }
@@ -58,7 +61,7 @@ module.exports = ({ file, max, cleanName, games, same, noted, now = Date.now }) 
     } else if (what === 'invite') {
       const s = seats.find(s => s.g.code === b.game); if (!s || s.g.started) throw new No(409, 'That game has already started.'); if (!from || !p.friends.includes(from.id)) throw new No(404, 'You are not friends any more.');
       if (guard.call()) throw new No(429, 'Too many invitations. Try again later.'); s.q.pal = p.id; noted(s.g); if (!from.calls.some(c => c.from === p.id && c.code === s.g.code)) { from.calls = [...from.calls.filter(c => alive(from, c)), { from:p.id, code:s.g.code, at:now(), no:0 }].slice(-10); dirty = true; }
-    } else if (what === 'remove') { if (from) part(p, from); }
+    } else if (what === 'remove') { if (from && p.friends.includes(from.id)) remove(p, from); }
     else if (what === 'delete') { drop(p); return { ok:true }; }
     else if (what === 'merge') {       // two devices that each had friends were linked: the other list goes into this one. The same question twice is fine
       const o = who(b.old); if (o && o !== p) { for (const id of o.friends) { const f = all.get(id); if (f && f !== p && !p.friends.includes(id) && p.friends.length < max.pals) { p.friends.push(id); f.friends.push(p.id); } } for (const g of games.values()) for (const q of g.players) if (q.pal === o.id) { q.pal = p.id; noted(g); } drop(o); }
