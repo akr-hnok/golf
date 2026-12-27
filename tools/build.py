@@ -103,6 +103,8 @@ for i in order:
     x,y=c+.5-760,640-r-.5;R=max(3,min(6,int(1.5+h*.24)));tk[max(0,r-R):r+R+1,max(0,c-R):c+R+1]=True
     if pb.contains(Point(x,y)):continue
     trees.append((x,y,min(h*1.08,25)))
+BIG=[[-395.5,340,18,9.5]]             # single trees that matter: x, y, height, half the width. The oak right of the 4th fairway, from a member and Ortofoto (c) Lantmateriet. It takes the place of what the canopy map has there
+trees=[t for t in trees if all(math.dist(t[:2],b[:2])>=b[3] for b in BIG)]
 print('\ntrees',len(trees),'mean h',np.mean([t[2] for t in trees]))
 tr=np.array([(round((x+800)*10),round((y+700)*10),round(h*100)) for x,y,h in trees],dtype='<u2')
 # ---- roads, houses ----
@@ -122,5 +124,5 @@ o=dict(holes=H,fairway=rd(S['fairway']),green=rd(S['green']),tee=rd(S['tee']),bu
 s='// Nicklastorp Golfklubb, Karlskrona. Built by tools/build.py: do not edit by hand.\n// Metres east and north of 56.2245 N, 15.5464 E. Shapes are flat lists of x,y.\n// Map shapes (c) OpenStreetMap contributors, ODbL. Ground: height contours (c) Lantmateriet, CC BY 4.0, with detail from Copernicus DEM GLO-30. Trees: Meta/WRI canopy height map, CC BY 4.0.\nG.NICK = {\n'
 for k,v in o.items():
     s+=f' {k}: [\n'+''.join('  '+json.dumps(x,separators=(",",":"))+',\n' for x in v)+' ],\n'
-s+=f' ground: {{ x:-760, y:640, step:15, nx:{nc}, ny:{nr}, dm:"{b64((E16*100).astype("<i2"))}" }},\n trees: "{b64(tr)}",\n}};\n'
+s+=f' ground: {{ x:-760, y:640, step:15, nx:{nc}, ny:{nr}, dm:"{b64((E16*100).astype("<i2"))}" }},\n big: {json.dumps(BIG,separators=(",",":"))},\n trees: "{b64(tr)}",\n}};\n'
 open(HERE+'/../js/nicklastorp.js','w').write(s);print(len(s)//1024,'KB',{k:len(v) for k,v in S.items()},'fairway to ha',round(sum(Polygon(p).area for p in S['fairway'])/1e4,1))
