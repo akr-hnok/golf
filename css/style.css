@@ -221,3 +221,5 @@ dialog header{position:sticky;top:-20px;z-index:1;display:grid;grid-template-col
 [data-lesson=end] :is(#deck,#meter){display:none!important}[data-lesson] :is(#hint,#who,#bCard,#news){display:none!important}
 @media(max-width:820px),(max-height:560px){#hud #teach{left:max(72px,50% - 138px);right:44px;top:auto;bottom:142px;transform:none;width:auto;padding:8px 12px 10px}#hud #teach strong{font-size:17px}#hud #teach span{font-size:16px}}
 @media(max-height:560px) and (min-width:600px){#hud #teach{left:14px;right:510px;bottom:72px}}
+.seg.wrap{flex-wrap:wrap}.seg.wrap button{flex:0 1 auto;padding:4px 14px;min-width:64px}.holesB{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:4px;margin-bottom:8px}.holesB button{min-height:48px;padding:4px;background:#155640;color:#fff}.holesB button:hover{background:#1d6d52}.holesB button:disabled{opacity:.35}#ogB{margin-bottom:10px}
+#tvC{display:flex;gap:4px;margin-top:8px}#tvC[hidden]{display:none}#tvC button{min-height:44px;padding:4px 12px;background:#155640;color:#fff;font-size:18px}#tvC button:hover{background:#1d6d52}#tvC button:disabled{opacity:.45}

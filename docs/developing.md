@@ -57,6 +57,7 @@ Each browser works out its own shots and sends the finished ones, so nothing is 
 - `server/devices.js`: the rounds of linked devices, in one file for each player, and the codes that link them
 - `server/friends.js`: the players on this server: who they are, who is friends with whom, invitations to online games, and who has the game open, in one file
 - `server/shots.js`: every shot in the online games, one file for each game
+- `server/archive.js`: games that are over, and who may watch them
 - `server/records.js`: what goes into a player's results when an online game or a month is over
 - `js/replay.js`: which cameras a replay uses, and where they stand
 - `js/scene.js`: land, grass, sea, sky, light and mist, trees, birds, flag and divots
@@ -71,6 +72,7 @@ Each browser works out its own shots and sends the finished ones, so nothing is 
   - `js/menu.js`: the menu pages, the first page and the course behind them
   - `js/stats.js`: your rounds, the clubhouse, and installing the game
   - `js/devices.js`: the page for linked devices
+  - `js/old.js`: the pages with old games, and the film of how they were played
   - `js/lobby.js`: the page with who is here and the open games
   - `js/players.js`: the page with a player's results
   - `js/pals.js`: the page for friends, and invitations wherever they show
@@ -177,7 +179,7 @@ This packs shots the way they are sent to friends, checks that they are small an
 node test/log.js
 ```
 
-This checks the shots that the server saves: that they come back as they were, also after a power cut, and that they don't take more room than they may.
+This checks the shots that the server saves: that they come back as they were, also after a power cut, that they don't take more room than they may, and who can see an old game.
 
 ```bash
 node test/green.js

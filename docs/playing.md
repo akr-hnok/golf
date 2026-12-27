@@ -84,6 +84,10 @@ It also lists open games. When you make a new online game, you choose who can jo
 
 You decide who can see you, and it is the same choice as for your results. On a server with a password you are in the list from the start, as only invited people get in. On one without, you are hidden from everyone but your friends until you choose Everyone here. Press Block to stop someone: they can't invite you or ask to be your friend, and you don't see each other. Someone who isn't your friend can only invite you while you are here, and at most five such invitations wait at once.
 
+**Old games.** Under Multiplayer you find the online games you have played, for a year after they ended. Open one to see the card, choose one player or everyone, and press a hole to watch it shot by shot. With everyone, the shots come in the order you would have played them together. You can pause, go back and skip, and when a hole is over the next one follows. While a game is still on, you can watch the holes you have finished yourself.
+
+Only those who played can watch a game that was for invited players. Once an open game is over, everyone on the server can. If a hole has been changed since, the game says so, as the ball may then not follow the ground. Computer players, monthly tours and rounds you play alone are not saved. Deleting your results also deletes your shots and your name in games that are over.
+
 **Your results.** The first time you play online on a server, it gives you a place for your results there. Under Multiplayer, Your results shows them: the online games and monthly tours you have played and won, your best round and average on each course, and the latest results. There is no account and no password. If someone else on the server already has your name, you are shown as "Anna 2".
 
 An online game counts for you when everyone in it has finished, and for others to see when its time is up. A monthly tour counts three days after the month is over, as results can come in until then. If you give up a game, the holes you played still count towards your average. Rounds you play alone are never there, only in your statistics.

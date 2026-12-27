@@ -30,7 +30,7 @@ const begin = resume => {
     play.moving = null; play.wind = windFor(play.hole.n); scape(); if (G.start.pace.hole()) G.start.sharp();
     if (!resume || play.R.fresh) for (const p of play.R.players) Object.assign(p, { ball:{ x:0, z:0 }, strokes:0, holed:!!p.out });
     play.P = play.R.players.find(p => !p.out); play.club = clubs[0]; if (play.R.net) { play.R.net.at = play.R.i; play.R.net.reels = play.R.net.reels.filter(q => q.i >= play.R.i); } if (play.R.mode === 3) fieldOut(); play.dir = G.suggest(play.hole, { x:0, z:0 }).dir; G.crowd.lane(0, 0, play.dir); play.surf = 'tee'; Go.dress(play.P.kit); Go.fresh(play.P.kit); Go.setClub(play.club); Go.place(0, 0, play.dir, play.hole); Go.pose('idle', 0); setPeg(); S.aim.visible = S.pline.visible = false; S.showGrid = false; S.path = []; hud(); drawMap(); play.R.fresh = false; save();
-    play.t = 0; play.phase = 'intro'; $('hint').textContent = tr('Press anything to skip'); toast(tr`Hole ${play.hole.n + 1} at ${play.hole.name}` + (play.R.mode === 1 && play.R.i ? `. ${lead(play.R)}` : play.R.mode === 2 && B.skins(play.R).pot > 1 ? tr`. For ${skins(B.skins(play.R).pot)}` : play.R.mode === 3 ? tourLine() : ''), 0, 3000); if (resume) { turn(); goOn(); } film(0); S.render(0, play.wind); uncover();
+    play.t = 0; play.phase = 'intro'; $('hint').textContent = tr('Press anything to skip'); toast(tr`Hole ${play.hole.n + 1} at ${play.hole.name}` + (play.R.mode === 1 && play.R.i ? `. ${lead(play.R)}` : play.R.mode === 2 && B.skins(play.R).pot > 1 ? tr`. For ${skins(B.skins(play.R).pot)}` : play.R.mode === 3 ? tourLine() : ''), 0, 3000); if (play.R.film) { play.phase = 'watch'; $('toast').className = ''; S.ball.visible = false; G.old.ready(); } else if (resume) { turn(); goOn(); } film(0); S.render(0, play.wind); uncover();
   }, 60);
 };
 // What you see while a hole loads: which one it is, and a ball on its way to the flag.
@@ -180,7 +180,7 @@ const filmReplay = dt => {
   if (r.fresh) { cam.l.copy(cam.tl); r.fresh = false; } else cam.l.lerp(cam.tl, 1 - Math.exp(-dt * 9));
 };
 const cut = () => {                  // over, or skipped: back to where the game was
-  const r = play.reel; play.reel = null; S.path = []; S.focus = null; S.peg.visible = false; if (r.guest) { play.phase = 'watch'; return G.online.nextGuest(); } if (!r.back) { play.phase = 'rest'; play.t = 1; return next(); }
+  const r = play.reel; play.reel = null; S.path = []; S.focus = null; S.peg.visible = false; if (r.guest) { play.phase = 'watch'; return play.R.film ? G.old.next() : G.online.nextGuest(); } if (!r.back) { play.phase = 'rest'; play.t = 1; return next(); }
   turn(); if (play.P.cpu) return; play.dir = r.back.dir; play.bend = r.back.bend; play.high = r.back.high; useClub(r.back.club); behind(); snap();
 };
 $('bAgain').onclick = $('bTv').onclick = e => { e.currentTarget.blur(); replay(); };
@@ -216,7 +216,7 @@ const update = dt => {
     if (!play.sw.wh && q > .5 && !play.club.putter) { play.sw.wh = 1; G.audio.play('whoosh', play.club.chip ? .15 : clamp(play.sw.power + .2)); }
     if (w >= 1 && (play.sw.err != null || play.t > play.sw.dur + Math.min(play.sw.win, .4))) { if (play.sw.err == null) { play.sw.err = Math.max(.35, snapErr()); play.sw.missed = true; } hit(); }
   } else if (play.phase === 'watch') Go.pose('idle', 0, 0, play.t);
-  else if (play.phase === 'replay') { runReplay(dt); const t0 = performance.now(); while (S.plant && !S.plant.step() && performance.now() - t0 < 2); }
+  else if (play.phase === 'replay') { if (!play.still) runReplay(dt); const t0 = performance.now(); while (S.plant && !S.plant.step() && performance.now() - t0 < 2); }
   else if (play.phase === 'flight' || play.phase === 'rest') {
     thru += dt; Go.move('thru', motion(thru)); body.classList.toggle('struck', play.phase === 'flight' && thru < 1.2 && !play.P.cpu && !!play.R.level && !play.club.putter);   // long enough to see where the snap was
     if (play.phase === 'flight') {

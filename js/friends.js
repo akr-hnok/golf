@@ -5,7 +5,7 @@ const N = G.net, KEY = N.box('golf-friends'), read = () => { try { return JSON.p
 const F = G.friends = { changed() {}, called() {}, name:() => '', busy:() => false, wide:() => false, now:NONE };   // now: what the server said last, see view in server/friends.js. code: the game on the screen when it was asked. called(invitation): a new one has come. busy(): a round is on the screen. wide(): the list of who is here is on the screen, so it should be asked for
 let me = read(), off = !!me?.off, turn = 0, last = 0; const rang = new Set();   // turn: counts what is asked, so that a late answer never takes the place of a newer one
 if (off) me = null; const keep = () => { try { me || off ? localStorage.setItem(KEY, JSON.stringify(me || { off:1 })) : localStorage.removeItem(KEY); } catch {} };
-F.on = () => !!me; F.id = () => me?.id || ''; F.is = c => /^F[A-Z0-9]{8}$/.test(c); F.nice = c => [c.slice(0, 1), c.slice(1, 5), c.slice(5)].join('-');
+F.on = () => !!me; F.id = () => me?.id || ''; F.token = () => me?.token || ''; F.is = c => /^F[A-Z0-9]{8}$/.test(c); F.nice = c => [c.slice(0, 1), c.slice(1, 5), c.slice(5)].join('-');
 
 // ---- As a place, for linked devices ---- Two lists become one: everyone goes over to the id that comes first in the alphabet
 F.seats = () => me ? [{ kind:'friend', code:me.id, token:me.token, at:me.at }] : [];
