@@ -10,13 +10,13 @@ python3 -m http.server 8000
 
 Then open http://localhost:8000. You need a browser with WebGL.
 
-To play over the internet, or to try multiplayer in two browser windows, use the server instead (Node 22 or newer; the Pi runs 26). One of the windows has to be private, as a browser can only be one player in each game:
+To play over the internet, or to try multiplayer in two browser windows, start the game together with a server (Node 22 or newer; the Pi runs 26). One of the windows has to be private, as a browser can only be one player in each game:
 
 ```bash
-cd server && npm install && npm start
+npm install --prefix server && node tools/play.js
 ```
 
-Its settings are at the top of `server/server.js`.
+The settings of the server are at the top of `server/server.js`. The server itself, `npm start` in `server`, does not hand out the game, only a page that leads to it.
 
 ## How the code fits together
 
@@ -50,7 +50,7 @@ Each browser works out its own shots and sends the finished ones, so nothing is 
 - `js/club.js`: the clubhouse: compares everyone's scores with par, and tells the server your name if you want it shown
 - `js/qr.js`: draws the QR code for linking a device
 - `js/league.js`: monthly tours: what to send, what the server said last, and who leads
-- `server/server.js`: the multiplayer server. It serves the game, creates and joins games, passes scores on and saves the games, each in a file, for 14 days after the last stroke
+- `server/server.js`: the multiplayer server. It creates and joins games, passes scores on and saves the games, each in a file, for 14 days after the last stroke
 - `server/tours.js`: the monthly tours on the server, each in a file
 - `server/club.js`: the numbers for the clubhouse, in one file
 - `server/visits.js`: counts visits, and `server/visits.html` shows them to the owner
@@ -98,11 +98,11 @@ Anyone with the link can see the page. For a new link, remove `visits-key.txt` i
 
 **Languages.** English stands in the code and in `index.html`, and is the key to the Swedish in `js/sv.js`. Write a text as `tr('Next')` or ``tr`Hole ${n} at ${name}` ``, and add `"Hole {} at {}": "Hål {} på {}"`. `node test/swedish.js` lists texts without Swedish, and Swedish that is no longer used. The language is read when the page loads, so changing it reloads the page. The server answers in English, and the page translates.
 
-**Saved files.** `sw.js` saves each version whole, by its number, and takes the list of files from `index.html` and the style sheets. Each file there has a mark of what is in it, as in `game.js?v=3f9a12c4`, so a new version fetches only the files that have changed and copies the rest from the version before. A file that is fetched later, such as a course, is named with `<link rel="later">`, and `G.file` gives its address. The server lets browsers keep a file for ever only when the mark is right. The start page is always asked for from the server first. On localhost all files are, so you see your changes at once.
+**Saved files.** `sw.js` saves each version whole, by its number, and takes the list of files from `index.html` and the style sheets. Each file there has a mark of what is in it, as in `game.js?v=3f9a12c4`, so a new version fetches only the files that have changed and copies the rest from the version before. A file that is fetched later, such as a course, is named with `<link rel="later">`, and `G.file` gives its address. The start page is always asked for first. On localhost all files are, so you see your changes at once.
 
-**Browser rules.** The server tells browsers to run and fetch only the game's own files (`rules` in `server/server.js`). So a script, picture or address from another site doesn't work until it is added there, and neither do `onclick="..."` in HTML, `eval` and `blob:` addresses. The script inside `index.html` is allowed by its hash, which the server works out by itself. On the public address browsers are also told to use only https for 30 days, which counts for everything on the same host name.
+**Browser rules.** The page tells browsers to run and fetch only the game's own files (`rules` in `tools/files.js`, which `tools/pages.js` writes into the page). So a script, picture or address from another site doesn't work until it is added there, and neither do `onclick="..."` in HTML, `eval` and `blob:` addresses. The script inside `index.html` is allowed by its hash, which is worked out by itself. The server has stricter rules for its few pages. On its public address browsers are also told to use only https for 30 days, which counts for everything on the same host name.
 
-**New versions.** An open game asks the server now and then, and after a lost connection, which version it has. If there is a new one, the page reloads by itself on the first page of the menu, or on the way to the next hole, where the round goes on. It never happens in the middle of a hole. For a while, players with the old and the new version can be in the same online game, so what they send each other and the saved rounds must work with the version before.
+**New versions.** An open game looks in `index.html` where it came from now and then, and after a lost connection, for the version. If there is a new one, the page reloads by itself on the first page of the menu, or on the way to the next hole, where the round goes on. It never happens in the middle of a hole. For a while, players with the old and the new version can be in the same online game, so what they send each other and the saved rounds must work with the version before.
 
 ## How a ball flies and rolls
 
@@ -227,21 +227,23 @@ This checks what the clubhouse counts, and that names only show when they should
 node test/version.js && node test/courses.js
 ```
 
-These check that every file has the right mark, and that the short list of courses is up to date.
+When the server, the `Dockerfile` or the chart has changed, also run `node tools/version.js server`. It raises the version in `server/package.json`.
+
+These check that every file has the right mark, that the server has a new version if it has changed, and that the short list of courses is up to date.
 
 ## Hosting
 
-Every push to `main` is tested and released by GitHub: an image, `ghcr.io/osbe/golf`, and a Helm chart, `oci://ghcr.io/osbe/charts/golf`, for ordinary computers and the Raspberry Pi. The version is 1, the number from `index.html` and the number of the build, such as 1.51.7. Flux can follow the chart and install new versions by itself. Games in progress are saved, and the players connect again after a few seconds.
+The game and the server are apart. Every push to `main` is tested by GitHub, and then the game is published on GitHub Pages. If the version in `server/package.json` is not out yet, the server is released too: an image, `ghcr.io/osbe/golf`, and a Helm chart, `oci://ghcr.io/osbe/charts/golf`, for ordinary computers and the Raspberry Pi. So a change to the game alone does not touch the servers. Flux can follow the chart and install new versions by itself. Games in progress are saved, and the players connect again after a few seconds.
 
 The chart in `helm/golf` runs the server without admin rights, with files it can only read except for the saved games, and without access to the rest of the network. It expects Traefik, and a certificate in the secret named in `values.yaml`. The limits per address only work if Traefik passes on the visitor's real address.
 
-**GitHub Pages.** The same push publishes the game itself at https://osbe.github.io/golf/. `node tools/pages.js out` makes that folder: the files of the game, with the rules that the server otherwise sends in its headers written into the page. It works on any web server that hands out files. An open game there looks for a new version in `index.html`, as there is no `api/hello`.
+**GitHub Pages.** The game is at https://osbe.github.io/golf/. `node tools/pages.js out` makes that folder: the files of the game, with the browser rules written into the page. It works on any web server that hands out files.
 
-`MOVED` on a server, `moved` in the chart, names a new address for the game itself. Players who open the game from that server are sent there, with the invitation if there was one in the link. A browser keeps what is saved apart for each address, so those who have rounds or games at the old one are told instead, and a button takes them there with a code that links the two addresses. Once that is done they are sent on too. The Pi's chart names GitHub Pages. Set `moved` to nothing to play from your own server.
+**The address of a server.** Whoever opens it in a browser is sent on to the game, which offers to connect there. So the address is all a friend needs, and an invitation in the link comes along. `GAME`, `game` in the chart, says where the game is, if not on GitHub Pages. The server also hands out a small `sw.js`, which removes the copy of the game that browsers saved when it was played from the server.
 
-**A name and a password.** Anyone can run a server, and players add it under Multiplayer, Server. `NAME` is what they see that it is called. With `PASSWORD` only those who know it can play there, but anyone can still open the game itself and play alone. Choose a long one: wrong guesses are limited for each address, but not in total. In the chart they are `name` and `passwordSecret`, a Secret with the key `password`.
+**A name and a password.** Anyone can run a server, and players add it under Multiplayer, Server. `NAME` is what they see that it is called. With `PASSWORD` only those who know it can play there. Choose a long one: wrong guesses are limited for each address, but not in total. In the chart they are `name` and `passwordSecret`, a Secret with the key `password`.
 
-A server needs https, as a page with https may not talk to one without. The game may be opened from the server's own address and from its page on GitHub, `osbe.github.io`. To let in the game from other addresses, list them in `ALLOW`, or write `*` for all. No cookies are used, so another page can't act as a player.
+A server needs https, as a page with https may not talk to one without. The game may be opened from its page on GitHub, `osbe.github.io`, and from the address in `GAME`. To let in the game from other addresses, list them in `ALLOW`, or write `*` for all. No cookies are used, so another page can't act as a player.
 
 The game and the server agree on a number for how they talk, `PROTO` in `js/net.js` and `server/server.js`. Raise both when an older game or server would no longer understand, and players are told that the versions don't match.
 

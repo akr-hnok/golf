@@ -18,7 +18,7 @@ There is no build step. Serve the folder, and open http://localhost:8000:
 python3 -m http.server 8000
 ```
 
-Online play needs the game's own server, see [How it is built](docs/developing.md#run-it).
+The game is at https://osbe.github.io/golf/. Online play needs a server, which anyone can run, see [How it is built](docs/developing.md#run-it).
 
 ## Read more
 

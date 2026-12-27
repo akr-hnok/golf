@@ -1,7 +1,7 @@
 // node test/browser.js [pictures folder] [computer, phone, offline, courses, online, pages, lessons, swedish, crowd or update: only those parts, with commas between]
 // Plays the real game in Chrome: from the menu to the tee, a swing, a reload in the middle of a hole, a putt that drops, and the next hole.
 // First: npm ci --prefix test, and npm ci --prefix server. CHROME: the browser to use, if it is not the installed Google Chrome. GPU=1: draw with the graphics card.
-const fs = require('fs'), os = require('os'), path = require('path'), { chromium } = require('playwright-core'), { create } = require('../server/server.js'), { mark } = require('../tools/version.js');
+const fs = require('fs'), os = require('os'), path = require('path'), { chromium } = require('playwright-core'), { create } = require('../server/server.js'), { mark } = require('../tools/version.js'), { files } = require('../tools/files.js');
 let metrics;
 const [, , PICS, ONLY] = process.argv, data = fs.mkdtempSync(path.join(os.tmpdir(), 'golf-browser-')), errors = [], began = Date.now();
 const say = (...a) => console.log(((Date.now() - began) / 1000).toFixed(0).padStart(3) + ' s', ...a);
@@ -19,10 +19,10 @@ const run = p => p.evaluate(() => {
 const swing = async (p, sec, press, release) => { await p.evaluate(s => { window.holdFor = s; }, sec); await press(); await p.waitForFunction(s => { const g = G.debug.get(); return g.phase === 'back' && g.t >= s; }, sec); await release(); };
 
 // Every run gets the same chance, so that it plays the same shots.
-const visit = async (browser, port, name, view, alone) => {   // alone: the server does not answer yet
+const visit = async (browser, port, name, view, where = '/') => {
   const c = await browser.newContext(view), p = await c.newPage(); p.setDefaultTimeout(80000);
   p.on('pageerror', e => errors.push(`${name}: ${e.message}`)); p.on('console', m => { if (m.type() === 'error') errors.push(`${name}: ${m.text()}`); });
-  await p.addInitScript(() => { let n = 7; Math.random = () => (n = n * 16807 % 2147483647) / 2147483647; localStorage['islands-settings'] ||= JSON.stringify({ qual:0, sound:0, level:1, course:3 }); }); if (alone) await p.route('**/api/hello', r => r.abort('connectionreset')); await p.goto(`http://localhost:${port}/`); await ready(p); await run(p);
+  await p.addInitScript(() => { let n = 7; Math.random = () => (n = n * 16807 % 2147483647) / 2147483647; localStorage['islands-settings'] ||= JSON.stringify({ qual:0, sound:0, level:1, course:3 }); }); await p.goto(`http://localhost:${port}${where}`); await ready(p); await run(p);
   return { c, p, pic:async k => { if (PICS) { fs.mkdirSync(PICS, { recursive:true }); await p.screenshot({ path:path.join(PICS, `${name}-${k}.png`) }); } } };
 };
 const teeOff = async (p, course) => {
@@ -66,7 +66,7 @@ const offline = async (browser, port) => {
 const update = async () => {                 // a new version where one file has changed: only that one is fetched. Under a name that is not localhost, where every file is always fetched
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'golf-root-')), home = path.join(__dirname, '..'), port = await new Promise(f => { const q = require('net').createServer().listen(0, '127.0.0.1', () => { const n = q.address().port; q.close(() => f(n)); }); }), at = `http://golf.test:${port}`; let asked = [];
   for (const f of ['index.html', 'sw.js', 'app.webmanifest', 'js', 'css', 'fonts', 'icons', 'tools/version.js']) fs.cpSync(path.join(home, f), path.join(root, f), { recursive:true });
-  const s = create({ root, data:path.join(root, 'data'), origin:at }); s.server.prependListener('request', r => asked.push(r.url)); await new Promise(f => s.server.listen(port, '127.0.0.1', f));
+  const s = create({ page:files({ root, origin:at }), data:path.join(root, 'data'), origin:at }); s.server.prependListener('request', r => asked.push(r.url)); await new Promise(f => s.server.listen(port, '127.0.0.1', f));
   const b = await launch([`--unsafely-treat-insecure-origin-as-secure=${at}`, '--host-resolver-rules=MAP golf.test 127.0.0.1']);
   try {
     const c = await b.newContext({ viewport:{ width:390, height:300 } }), p = await c.newPage(); p.setDefaultTimeout(80000); await p.goto(at + '/'); const has = v => p.waitForFunction(v => navigator.serviceWorker.controller?.scriptURL.endsWith('sw.js?v=' + v), v), v = await p.evaluate(() => G.net.v); await has(v);
@@ -76,7 +76,7 @@ const update = async () => {                 // a new version where one file has
     let left; for (let i = 0; i < 100; i++) { left = (await p.evaluate(() => caches.keys())).join(); if (left === 'golf-files-' + (v + 1)) break; await p.waitForTimeout(100); } must(left === 'golf-files-' + (v + 1), 'the version before is removed: ' + left); await c.setOffline(true); await p.reload(); must(await p.waitForFunction(() => typeof G !== 'undefined' && G.start && G.updated).then(() => p.evaluate(() => G.updated === 1 && G.net.v)) === v + 1, 'and it starts without a connection');
     must(await p.evaluate(() => new Promise(f => { const t = setTimeout(() => f('no answer'), 30000), W = Worker; let alone = 0; window.Worker = function (...a) { const w = new W(...a); w.addEventListener('error', () => alone++); return w; }; G.field.done = j => { clearTimeout(t); f(alone ? 'the worker failed' : j.score > 0); }; G.need(5).then(() => G.field.ask({ id:'x', i:0, course:5, n:2, seed:3, tee:1, wind:{ x:0, z:0 }, skill:1, rival:0, luck:4 })); })) === true, 'also the worker that plays for the computer\'s players');
     await c.setOffline(false); const evil = await c.newPage(); await evil.goto(at + '/visits'); const got = await evil.evaluate(async () => { window.hit = []; const why = new Set(); document.addEventListener('securitypolicyviolation', v => why.add(v.effectiveDirective)); const d = document.createElement('div'); d.innerHTML = '<img src="nothing" onerror="hit.push(1)">'; const e = document.createElement('script'); e.textContent = 'hit.push(2)'; document.body.append(d, e); await fetch('https://example.invalid/').then(() => hit.push(3), () => {}); await new Promise(f => setTimeout(f, 500)); return hit.join() + '|' + [...why].sort().join(); });
-    must(got === '|connect-src,script-src-attr,script-src-elem', 'a script that was sneaked in does not run, and can send nothing elsewhere: ' + got);
+    must(got === '|connect-src,img-src,script-src-attr,script-src-elem', 'a script that was sneaked in does not run on a page of the server, and can send nothing elsewhere: ' + got);
     const r = await fetch(`http://127.0.0.1:${port}/js/words.js?v=00000000`); must(r.headers.get('cache-control') === 'no-cache', 'a file with the wrong mark is not kept');
   } finally { await b.close(); await s.stop(); fs.rmSync(root, { recursive:true, force:true }); }
 };
@@ -141,7 +141,7 @@ const servers = async (browser, port) => {   // another server is added by its a
 };
 
 const locked = async browser => {            // the page's own server has a password: a friend who opens a link is asked for it, and lands in the game. Everything else can be played without
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'golf-shut-')), own = create({ data:dir, name:'Annas golf', password:'mulligan' }); await new Promise(f => own.server.listen(0, '127.0.0.1', f)); const port = own.server.address().port, had = errors.length;
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'golf-shut-')), own = create({ page:files(), data:dir, name:'Annas golf', password:'mulligan' }); await new Promise(f => own.server.listen(0, '127.0.0.1', f)); const port = own.server.address().port, had = errors.length;
   try {
     const g = await (await fetch(`http://localhost:${port}/api/games`, { method:'POST', headers:{ 'content-type':'application/json', 'x-golf-key':'mulligan' }, body:JSON.stringify({ name:'Anna', cfg:{ course:2, level:1, tee:1, holes:[0], fill:false } }) })).json();
     const { c, p, pic } = await visit(browser, port, 'locked', { viewport:{ width:390, height:560 } }); await p.click('#bMulti'); await p.waitForFunction(() => /has a password/.test(document.getElementById('netOff').textContent)); must(!await p.isVisible('#gNet') && await p.isVisible('#bHere'), 'without the password there is still a game to play'); await pic('multi');
@@ -151,19 +151,24 @@ const locked = async browser => {            // the page's own server has a pass
   } finally { await own.stop(); fs.rmSync(dir, { recursive:true, force:true }); }
 };
 
-const onFiles = async work => {               // the game on a web server that only has files, as on GitHub, and a server at the old address
+const onFiles = async work => {               // the game on a web server that only has files, as on GitHub
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'golf-moved-')), out = path.join(dir, 'out'), had = errors.length; require('child_process').execFileSync('node', [path.join(__dirname, '../tools/pages.js'), out]); const TYPE = { html:'text/html', js:'text/javascript', css:'text/css', png:'image/png', woff2:'font/woff2', webmanifest:'application/manifest+json' };
-  const files = require('http').createServer((r, a) => { const u = decodeURI(r.url.split('?')[0]), f = path.join(out, u.replace(/^\/golf\//, '') || 'index.html'); if (!u.startsWith('/golf/') || !f.startsWith(out + path.sep) || !fs.existsSync(f)) { a.writeHead(404); return a.end('no'); } a.writeHead(200, { 'content-type':TYPE[f.split('.').pop()] || 'text/plain' }); a.end(fs.readFileSync(f)); }); await new Promise(f => files.listen(0, '127.0.0.1', f));
-  const there = `http://localhost:${files.address().port}/golf`, old = create({ data:path.join(dir, 'data'), moved:there, allow:there.slice(0, -5) }); await new Promise(f => old.server.listen(0, '127.0.0.1', f)); const from = `http://localhost:${old.server.address().port}`;
-  try { await work({ there, from, old }); errors.splice(had, errors.length, ...errors.slice(had).filter(e => !/404|CONNECTION_RESET|INTERNET_DISCONNECTED|localStorage.*denied/.test(e)));
-  } finally { await old.stop(); files.closeAllConnections(); files.close(); fs.rmSync(dir, { recursive:true, force:true }); }
+  const web = require('http').createServer((r, a) => { const u = decodeURI(r.url.split('?')[0]), f = path.join(out, u.replace(/^\/golf\//, '') || 'index.html'); if (!u.startsWith('/golf/') || !f.startsWith(out + path.sep) || !fs.existsSync(f)) { a.writeHead(404); return a.end('no'); } a.writeHead(200, { 'content-type':TYPE[f.split('.').pop()] || 'text/plain' }); a.end(fs.readFileSync(f)); }); await new Promise(f => web.listen(0, '127.0.0.1', f));
+  const there = `http://localhost:${web.address().port}/golf`;
+  try { await work({ there, dir }); errors.splice(had, errors.length, ...errors.slice(had).filter(e => !/404|CONNECTION_RESET|INTERNET_DISCONNECTED|localStorage.*denied/.test(e)));
+  } finally { web.closeAllConnections(); web.close(); fs.rmSync(dir, { recursive:true, force:true }); }
 };
-const moved = browser => onFiles(async ({ there, from, old }) => {   // the old address leads to the new one, and the rounds come along
-    const { c, p, pic } = await visit(browser, old.server.address().port, 'moved', { viewport:{ width:390, height:620 } }, true); await p.evaluate(() => { const R = { id:'old1', mode:0, won:[], level:1, course:2, tee:1, holes:[0, 1], n:2, i:1, seed:3, field:[], players:[{ id:0, kit:0, name:'Anna', cpu:false, scores:[4], log:[null], strokes:0, holed:false, ball:{ x:0, z:0 } }] }; G.book.save(R); }); await p.unroute('**/api/hello'); await p.reload(); await ready(p); await p.waitForSelector('#movedGo', { visible:true }); await pic('note'); await p.click('#movedGo');
-    await p.waitForURL(there + '/**'); await p.waitForSelector('#srvGo', { visible:true }); await p.waitForTimeout(400); await pic('arrives'); must(/only if you just pressed Move there/.test(await p.textContent('#srvN')), 'the button on the old page leads to the new one'); await p.click('#srvGo'); await p.waitForSelector('#devUse', { visible:true }); await ready(p); await pic('link'); await p.click('#devUse'); await p.waitForFunction(() => G.book.open().some(r => r.id === 'old1')); must(await p.evaluate(at => G.net.at === at && G.net.on, from), 'and the rounds come along');
-    { const w = await c.newPage(); w.setDefaultTimeout(80000); await w.goto(from + '/'); await w.waitForURL(there + '/'); await w.close(); must(true, 'after that the old page leads straight on'); await c.close(); const d = await browser.newContext(), x = await d.newPage(); x.setDefaultTimeout(80000); await x.addInitScript(() => localStorage['islands-settings'] ||= JSON.stringify({ qual:0, sound:0, level:1, course:3 })); await x.goto(from + '/#ABCD2345'); await x.waitForURL(there + '/#ABCD2345@' + from); await x.waitForSelector('#srvGo', { visible:true }); must(/This invitation is for a game on/.test(await x.textContent('#srvN')), 'and so it does for someone new, with the invitation'); await d.close(); }
+const front = browser => onFiles(async ({ there, dir }) => {   // the server's own address, where the game was played before: it leads to the game, which offers to connect, and the old copy in the browser is gone
+  const one = async (o, port = 0) => { const s = create({ data:path.join(dir, 'data'), ...o }); await new Promise(f => s.server.listen(port, '127.0.0.1', f)); return s; }; let s = await one({ page:files() }); const port = s.server.address().port, from = `http://localhost:${port}`;
+  try {
+    const { c, p, pic } = await visit(browser, port, 'front', { viewport:{ width:390, height:620 } }); await p.waitForFunction(() => navigator.serviceWorker.controller); await s.stop(); s = await one({ game:there }, port);
+    await p.goto(from + '/'); await p.waitForURL(there + '/'); await p.waitForSelector('#srvGo', { visible:true }); await p.waitForFunction(() => !document.querySelector('#srvL li')); await pic('arrives'); must(/You came here from localhost/.test(await p.textContent('#srvN')) && await p.inputValue('#srvA') === from.slice(7), 'the server leads to the game, and the game asks before it connects');
+    await p.click('#srvGo'); await p.waitForFunction(at => typeof G !== 'undefined' && G.net?.at === at && G.net.on, from); await ready(p); await p.waitForSelector('#bNet', { visible:true }); must(!await p.evaluate(() => location.hash), 'and then online play is there');
+    const q = await c.newPage(); await q.goto(from + '/visits'); let left; for (let i = 0; i < 100; i++) { left = await q.evaluate(async () => (await caches.keys()).length + (await navigator.serviceWorker.getRegistrations()).length); if (!left) break; await q.waitForTimeout(100); } must(!left, 'the old copy of the game is gone from the browser'); await q.goto(from + '/'); await q.waitForURL(there + '/'); await q.close(); await c.close();
+    const d = await visit(browser, port, 'front', {}, '/#ABCD2345'); await d.p.waitForSelector('#srvGo', { visible:true }); must(/This invitation is for a game on/.test(await d.p.textContent('#srvN')), 'an invitation comes along'); await d.c.close();
+  } finally { await s.stop(); }
 });
-const files = browser => onFiles(async ({ there }) => {   // it plays, says that there is no server, and starts without a connection
+const alone = browser => onFiles(async ({ there }) => {   // it plays, says that there is no server, and starts without a connection
     const c = await browser.newContext(); await c.addInitScript(() => localStorage['islands-settings'] ||= JSON.stringify({ qual:0, sound:0, level:1, course:3 }));
     const q = await c.newPage(); q.setDefaultTimeout(80000); q.on('pageerror', e => errors.push('files: ' + e.message)); const csp = []; q.on('console', m => /Content Security/.test(m.text()) && csp.push(m.text())); await q.goto(there + '/'); await ready(q); await q.click('#bMulti'); await q.waitForFunction(() => /No server is needed here/.test(document.getElementById('netOff').textContent)); must(await q.textContent('#srvNow') === 'Add a server' && !await q.evaluate(() => G.net.servers().length), 'and it is not in the list of servers'); must(await q.isVisible('#bHere') && await q.isVisible('#bSrv') && !await q.isVisible('#gNet'), 'a page without a server says so, and the rest is there'); await q.waitForFunction(() => navigator.serviceWorker.controller);
     must(!csp.length, 'the rules in the page let the game through' + (csp[0] ? ': ' + csp[0] : '')); await c.setOffline(true); await q.reload(); await ready(q); must(true, 'and it starts without a connection'); await c.close();
@@ -219,9 +224,9 @@ const swedish = async (browser, port) => {   // on a Swedish device: every text 
 
 const launch = (more = []) => chromium.launch({ ...(process.env.CHROME ? { executablePath:process.env.CHROME } : { channel:'chrome' }), args:[...(process.env.GPU ? ['--use-angle=gl', '--enable-gpu', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']), ...more] });
 (async () => {
-  const s = create({ data }); metrics = s.metrics; s.server.prependListener('request', r => { const [, f, q] = /^\/((?:js|css)\/[a-z]+\.(?:js|css))(?:\?v=(.*))?$/.exec(r.url) || []; if (q && q !== mark(f)) errors.push('asked for with the wrong mark: ' + r.url); }); await new Promise(f => s.server.listen(0, '127.0.0.1', f)); const port = s.server.address().port; let bad = 0;
+  const s = create({ page:files(), data }); metrics = s.metrics; s.server.prependListener('request', r => { const [, f, q] = /^\/((?:js|css)\/[a-z]+\.(?:js|css))(?:\?v=(.*))?$/.exec(r.url) || []; if (q && q !== mark(f)) errors.push('asked for with the wrong mark: ' + r.url); }); await new Promise(f => s.server.listen(0, '127.0.0.1', f)); const port = s.server.address().port; let bad = 0;
   const browser = await launch();
-  try { for (const some of [[computer, phone, offline], [courses, online, pages], [lessons, swedish, crowd], [update, friends, servers], [locked, moved, files]]) for (const r of await Promise.allSettled(some.filter(f => !ONLY || ONLY.split(',').includes(f.name)).map(f => f(browser, port)))) if (r.status === 'rejected') { bad++; console.log('FAILED', r.reason.message); } } finally { await browser.close(); await s.stop(); fs.rmSync(data, { recursive:true, force:true }); }
+  try { for (const some of [[computer, phone, offline], [courses, online, pages], [lessons, swedish, crowd], [update, friends, servers], [locked, front, alone]]) for (const r of await Promise.allSettled(some.filter(f => !ONLY || ONLY.split(',').includes(f.name)).map(f => f(browser, port)))) if (r.status === 'rejected') { bad++; console.log('FAILED', r.reason.message); } } finally { await browser.close(); await s.stop(); fs.rmSync(data, { recursive:true, force:true }); }
   for (const e of errors) { bad++; console.log('ERROR IN THE PAGE', e); }
   console.log(bad ? `browser: ${bad} wrong` : 'browser ok'); process.exit(bad ? 1 : 0);
 })();
