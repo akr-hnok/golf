@@ -1,6 +1,6 @@
 # The courses
 
-- **Nicklastorp**: a model of the real course of Nicklastorp Golfklubb in Karlskrona, Sweden. Par 71, with white, yellow, blue, red and orange tees. The 7th has its bunkers as in 2026, from a member: none short of the green, and one to the left of its back half.
+- **Nicklastorp**: a model of the real course of Nicklastorp Golfklubb in Karlskrona, Sweden. Par 71, with white, yellow, blue, red and orange tees. The 7th has its bunkers as in 2026, from a member: none short of the green, and one to the left of its back half. The two ponds short of the 4th green, and the shape of the one by the start of the 6th fairway, are traced from the aerial photo, as they are missing or rough in the map data.
 - **Trummenäs**: a model of the real course of Trummenäs Golfklubb by the sea east of Karlskrona. Par 72, with the same five tees.
 - **Carlskrona**: a model of the real course of Carlskrona Golfklubb on the island of Almö, west of Karlskrona. Par 70, with the same five tees. Holes 15 and 16 are played along the sea.
 - **Sölvesborg**: a model of the real course of Sölvesborgs Golfklubb, flat, between pines and the sea. Its 14th is the hole by the sea from 2022, traced from the aerial photo, as OpenStreetMap still has the old one, now the club's bonus hole. Par 72.

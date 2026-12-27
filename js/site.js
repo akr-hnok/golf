@@ -75,9 +75,10 @@ G.SiteHole = class extends G.Hole {
   teeD(x, z) { return Math.min(nearest(this.tees, x, z, 9), Math.max(Math.abs(x) - 3, Math.abs(z) - 3)); }
   ditchD(x, z) { return lineD(this.ditch, x, z) - .55; }
   pathD(x, z) { return lineD(this.paths, x, z, 9); }
-  pondAt(x, z, m) { for (const p of this.ponds) if (inside(p, x, z, m)) { const d = waterD(p, x, z); if (d < m) return [p, d]; } }
+  pondAt(x, z, m) { let q; for (const p of this.ponds) if (inside(p, x, z, m)) { const d = waterD(p, x, z); if (d < m) { q = [p, d]; m = d; } } return q; }   // the nearest one
   level(x, z) { const k = Math.floor(x) * 4096 + Math.floor(z); let w = this.wet.get(k); if (w === undefined) { const a = Math.floor(x) + .5, b = Math.floor(z) + .5; this.wet.set(k, w = !!this.pondAt(a, b, 1.5) || this.ditchD(a, b) < 1); } if (!w) return -1e9;
     const p = this.pondAt(x, z, .4); if (p) return p[0].lv; return this.ditchD(x, z) < 0 ? this.hAt(x, z) + .1 : -1e9; }
+  bank(x, z) { let s = 0, v = 0; for (const p of this.ponds) if (inside(p, x, z, 10)) { const d = waterD(p, x, z), w = smooth(10, 1, d) / d; if (d < 10) { s += w; v += w * (p.lv + .4 * smooth(0, 1.6, d)); } } return v / s; }   // how high the shore is. Between two ponds it goes from the one to the other
   over(x, z) { const p = this.pondAt(x, z, 5); return p ? this.hAt(x, z) - p[0].lv : 4; }
   height(x, z) {
     let h = this.land0(x, z) + .07 * noise(x * .11 + this.off, z * .11) + .1 * noise(x * .04, z * .04 + this.off);
@@ -87,7 +88,7 @@ G.SiteHole = class extends G.Hole {
     for (const q of this.greens) if (inside(q, x, z, q.out)) { const d = polyD(q, x, z); if (d < q.out) h = lerp(h, q.h + q.tx * (x - q.x) + q.tz * (z - q.z) + .1 * noise(x * .12 + this.off, z * .12), smooth(q.out, .8, d)); }
     if (b < 2.5) h += .16 * smooth(2.5, .6, b) - 1 * smooth(.4, -2.1, b);
     if (dd < 3) h -= .75 * smooth(2.9, .4, dd);
-    const p = this.pondAt(x, z, 10); if (p) { const [q, d] = p; h = d > 0 ? lerp(h, q.lv + .4 * smooth(0, 1.6, d), smooth(10, 1, d)) : q.lv - 1.9 * smooth(0, -5, d); if (d > 0 && this.sea != null) h = Math.max(h, this.sea + .3 * smooth(0, 1.6, d)); }
+    const p = this.pondAt(x, z, 10); if (p) { const [q, d] = p; h = d > 0 ? lerp(h, this.bank(x, z), smooth(10, 1, d)) : q.lv - 1.9 * smooth(0, -5, d); if (d > 0 && this.sea != null) h = Math.max(h, this.sea + .3 * smooth(0, 1.6, d)); }
     else if (this.sea != null) h = Math.max(h, this.sea + .3);
     return h;
   }

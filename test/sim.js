@@ -17,6 +17,7 @@ C.holes.forEach((_, n) => {
     sc.push(k);
   }
   if (h.surf(0, 0) !== 'tee') bad++, console.log('tee?', h.surf(0, 0));
+  { let dry = 0; for (const p of h.ponds || []) for (let x = Math.max(p.x0, h.x0 + 3); x < Math.min(p.x1, h.x0 + h.w - 4); x += 2) for (let z = Math.max(p.z0, h.z0 + 3); z < Math.min(p.z1, h.z0 + h.d - 4); z += 2) { const q = h.pondAt(x, z, 0); if (q && q[1] < -1.5 && h.hAt(x, z) > q[0].lv) dry++; } if (dry) bad++, console.log('land in the water', n + 1, dry); }   // also where two ponds are close together
   for (const b of h.bunkers) if (![...Array(400)].some((_, i) => h.surf(b.x0 + (b.x1 - b.x0) * (i % 20) / 19, b.z0 + (b.z1 - b.z0) * (i / 20 | 0) / 19) === 'bunker')) bad++, console.log('bunker?', n + 1, b.x, b.z);
   all.push(...sc.map(s => s - h.par));
   console.log(n + 1, 'par', h.par, Math.round(h.length * G.YD) + 'yd', 'trees', h.trees.length, 'pin slope', worst.toFixed(3), 'load', t1 + 'ms', sc.join(','), 'putts', (putts / N).toFixed(1), log);
