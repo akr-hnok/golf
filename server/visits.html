@@ -12,8 +12,8 @@ body{margin:0;background:#0d3a29;color:#fff;font:16px/1.5 system-ui,sans-serif}m
 <div class="two"><div><h2>Came from</h2><table id="from"></table></div><div><h2>Ways to play</h2><table id="kind"></table></div></div>
 <h2>Courses</h2><table id="course"></table><h2>Day by day</h2><div class="scroll"><table id="days"></table></div>
 <p style="margin-top:20px">A visitor is one browser on one day, so the same person on two days counts twice in the lower numbers. In the unique ones a browser counts once a week or month. It remembers its last visit itself, so someone with two devices, or who clears the browser, counts twice. Weeks and months are counted from 26 December 2026. Bots that don't run the game are not counted, and neither is play without a connection. Stopped: how often a limit said no. A few are normal; many mean misuse, or that the game has outgrown its limits.</p></div></main>
-<script src="js/util.js"></script><script src="js/courses.js"></script>
 <script>
+const COURSES = ['Nicklastorp', 'Trummenäs', 'Carlskrona', 'Sölvesborg', 'Ronneby', 'Karlshamn, Gamla', 'Karlshamn, Nya', 'Olofström', 'Möre'];   // in the same order as in the game's js/courses.js. test/visits.js checks it
 const $ = id => document.getElementById(id), sum = o => Object.values(o || {}).reduce((a, v) => a + v, 0), KIND = { solo:'Single player', here:'Together on one device', net:'Online game', month:'Monthly tour' }; let d, n = 30;
 const rows = (id, head, list) => { const t = $(id); t.replaceChildren(); for (const [i, r] of [head, ...list].entries()) { const tr = t.insertRow(); for (const v of r) { const c = document.createElement(i ? 'td' : 'th'); c.textContent = v; tr.append(c); } } if (!list.length) t.insertRow().insertCell().textContent = 'Nothing yet'; };
 const draw = () => {
@@ -26,7 +26,7 @@ const draw = () => {
   tiles('tiles', [[v, 'visits, one a day each'], [v ? Math.round(total('p') / v * 100) + '%' : '–', 'on phones'], [sum(start), 'rounds begun'], [sum(end), 'rounds finished'], [total('no'), 'stopped by limits'], [total('bad'), 'server errors']]);
   $('bars').replaceChildren(...list.map(([k, q]) => { const e = document.createElement('i'); e.style.height = q.v ? Math.max(3, q.v / top * 100) + '%' : 0; e.title = `${k}: ${q.v || 0}`; return e; })); $('ends').replaceChildren(...[list[0][0], `most: ${Math.max(0, ...list.map(([, q]) => q.v || 0))}`, 'today'].map(t => { const e = document.createElement('span'); e.textContent = t; return e; }));
   const from = add('from'); rows('from', ['Site', 'Visitors'], [...most(from), ...(v ? [['Unknown, or typed in', v - sum(from)]] : [])]); rows('kind', ['', 'Rounds begun'], most(add('kind')).map(([k, c]) => [KIND[k] || k, c]));
-  rows('course', ['Course', 'Begun', 'Finished'], [...new Set([...Object.keys(start), ...Object.keys(end)])].sort((a, b) => (start[b] || 0) - (start[a] || 0)).map(c => [G.LIST[c - 1]?.name || 'Course ' + c, start[c] || 0, end[c] || 0]));
+  rows('course', ['Course', 'Begun', 'Finished'], [...new Set([...Object.keys(start), ...Object.keys(end)])].sort((a, b) => (start[b] || 0) - (start[a] || 0)).map(c => [COURSES[c - 1] || 'Course ' + c, start[c] || 0, end[c] || 0]));
   rows('days', ['Day', 'Visitors', 'Phones', 'Begun', 'Finished', 'Stopped', 'Errors'], [...list].reverse().map(([k, q]) => [k, q.v || 0, q.p || 0, sum(q.start), sum(q.end), q.no || 0, q.bad || 0]));
 };
 $('span').onclick = e => { if (e.target.dataset.n) { n = +e.target.dataset.n; draw(); } };

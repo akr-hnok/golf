@@ -82,7 +82,7 @@ Each browser works out its own shots and sends the finished ones, so nothing is 
 - `js/three.js`: three.js 0.149.0, unchanged
 - `sw.js`: saves the game on the device and starts it without a connection
 
-Saved rounds know their course by its place in `G.COURSES`, so add new courses at the end of the list in `tools/courses.js`, and run it. Do that also when a course file has changed. Eighteen Islands, the first course, is no longer played, but its name and pars stay in the list so that old rounds still show.
+Saved rounds know their course by its place in `G.COURSES`, so add new courses at the end of the list in `tools/courses.js`, and run it. Add the name in `server/visits.html` too, and run `node tools/version.js server`. Do that also when a course file has changed. Eighteen Islands, the first course, is no longer played, but its name and pars stay in the list so that old rounds still show.
 
 **Visits.** `server/visits.js` counts who is playing right now, only in memory, and visitors, rounds begun and finished, the sites people came from, and how often a limit stopped someone. It also counts different players in a week and a month: the browser keeps the day of its last visit in `golf-seen` and says only whether it is new this week, this month or ever. The list of today's players is only in memory. It saves one line of totals a day for a year, and nothing that tells who it was. The owner sees them on a page with a secret link. This writes the link, on the Pi:
 
