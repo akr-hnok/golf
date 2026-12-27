@@ -22,7 +22,8 @@ module.exports = ({ file, max, cleanName, games, tours, shown = false, same, not
   // p takes q away. Nothing from before may bring them together again: p's link stops, and so does everything p has asked, whoever it was, as a place in a game can be used by someone else later. What q has asked p gets a no
   const remove = (p, q) => { part(p, q); unlink(p); for (const g of games.values()) for (const r of g.players) { const a = r.asks; if (!a) continue; if (a[p.id] < 2) { a[p.id] += 2; noted(g); } if (r.pal === p.id && a[q.id] === 0) { a[q.id] = 1; noted(g); } } };
   const idle = () => { let o = null; for (const p of all.values()) if (!p.friends.length && now() - p.at > (p.rec ? 90 : 1) * DAY && (!o || p.at < o.at)) o = p; if (o) drop(o); return !!o; };   // when it gets full: whoever has no friends and has been away the longest makes room, but not lately if there is a record
-  const join = (p, q) => { if (p === q) throw new No(409, 'That is your own link.'); if (p.friends.includes(q.id)) return; if (p.friends.length >= max.pals || q.friends.length >= max.pals) throw new No(409, `There can be ${max.pals} friends at most.`); p.friends.push(q.id); q.friends.push(p.id); dirty = true; };
+  const free = (p, q, gone) => { if (shuts(p, q)) throw new No(409, 'You have blocked that player. Unblock them first.'); if (shuts(q, p)) throw new No(404, gone); };   // the one who is blocked is not told why
+  const join = (p, q, gone) => { if (p === q) throw new No(409, 'That is your own link.'); free(p, q, gone); if (p.friends.includes(q.id)) return; if (p.friends.length >= max.pals || q.friends.length >= max.pals) throw new No(409, `There can be ${max.pals} friends at most.`); p.friends.push(q.id); q.friends.push(p.id); dirty = true; };
   const who = b => { const p = all.get(str(b?.id)); return p && KEY.test(str(b.token)) && same(p.hash, hash(b.token)) ? p : null; };
 
   const seatsOf = b => (Array.isArray(b?.seats) ? b.seats.slice(0, 20) : []).map(s => { const g = games.get(str(s?.code)); return g && { g, q:g.players.find(q => same(q.token, s.token)) }; }).filter(s => s?.q);   // the places in games that the caller has the keys to
@@ -76,13 +77,13 @@ module.exports = ({ file, max, cleanName, games, tours, shown = false, same, not
     if (what === 'who') return { name:byLink().as };   // before the player has said yes, so nothing is saved
     if (!p) throw new No(403, 'Your friends are no longer on the server.');
     if (what === 'player') { const f = b.who == null ? p : from; if (!f || !sees(p, f)) throw new No(404, 'That player does not show any results.'); return { player:record(p, f) }; }
-    if (what === 'use') join(p, byLink());
+    if (what === 'use') join(p, byLink(), 'That link has stopped working. Ask your friend for a new one.');
     else if (what === 'link') { if (!p.link || p.link.end - now() < DAY) { unlink(p); let c; do c = 'F' + letters(8); while (links.has(c)); p.link = { code:c, end:now() + WEEK }; links.set(c, p); dirty = true; } }
     else if (what === 'ask') {         // from a game that both are in
       const s = seats.find(s => s.g.code === b.game), q = s?.g.players.find(q => q.id === b.to && q !== s.q); if (!q) throw new No(404, 'That player has left the game.');
-      const f = all.get(q.pal); if (f && s.q.asks?.[f.id] < 2) { join(p, f); delete s.q.asks[f.id]; } else if (!(f && p.friends.includes(f.id)) && [undefined, 2].includes((q.asks ||= {})[p.id])) q.asks[p.id] = 0; noted(s.g);   // both have asked: then it is settled
+      const f = all.get(q.pal); if (f && shuts(p, f)) free(p, f); if (f && !shuts(f, p) && s.q.asks?.[f.id] < 2) { join(p, f); delete s.q.asks[f.id]; } else if (!(f && p.friends.includes(f.id)) && [undefined, 2].includes((q.asks ||= {})[p.id])) q.asks[p.id] = 0; noted(s.g);   // both have asked: then it is settled
     } else if (what === 'yes') {
-      const s = seats.filter(s => from && s.q.asks?.[from.id] === 0); if (!s.length) throw new No(404, 'That question is no longer there.'); join(p, from); for (const { g, q } of s) { delete q.asks[from.id]; noted(g); }
+      const s = seats.filter(s => from && s.q.asks?.[from.id] === 0); if (!s.length) throw new No(404, 'That question is no longer there.'); join(p, from, 'That question is no longer there.'); for (const { g, q } of s) { delete q.asks[from.id]; noted(g); }
     } else if (what === 'invite') {
       const s = seats.find(s => s.g.code === b.game); if (!s || now() >= s.g.ends) throw new No(409, 'That game is over.'); const pal = !!from && p.friends.includes(from.id), has = from?.calls.some(c => c.from === p.id && c.code === s.g.code); if (!pal && !(from && from !== p && open(from) && !shuts(from, p) && here(from))) throw new No(404, 'That player is not here to be invited now.');
       if (!pal && !has && from.calls.filter(c => !from.friends.includes(c.from) && !c.no && alive(from, c)).length >= STRANGE) throw new No(429, 'That player has many invitations already.');

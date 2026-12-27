@@ -643,6 +643,7 @@ G.SV = {
   "That player has many invitations already.": "Den spelaren har redan många inbjudningar.",
   "That player is no longer there.": "Den spelaren finns inte längre.",
   "Write your name to see who is here.": "Skriv ditt namn för att se vem som är här.",
+  "You have blocked that player. Unblock them first.": "Du har blockerat den spelaren. Tryck på Sluta blockera först.",
   "Servers": "Servrar",
   "Server": "Server",
   "Add a server": "Lägg till en server",
