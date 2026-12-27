@@ -1,18 +1,22 @@
 // Old games: a list of the online games that are over, or that the player has got somewhere in, and a film of how they were played. The server keeps the shots (server/shots.js) and says which ones the player may see (server/archive.js).
 {
 const tr = G.tr, play = G.play, N = G.net, F = G.friends, S = G.scene;
-const { $, esc, near, toast } = G.words, { day } = G.stats, { describe, listed, say, stand, until } = G.online, { draw, menu, seg, turnTo } = G.menu, { dist } = G;
+const { $, esc, near, rel, toast } = G.words, { day } = G.stats, { describe, listed, say, stand, until } = G.online, { draw, menu, seg, turnTo } = G.menu, { dist } = G;
 let list = null, failed = '', turn = 0, game = null, who = 0, film = null;   // list: what the server said. game: the one that is chosen, and in has which players there are shots of on each hole. who: 0 for all, or one more than a player's place in the list. film: what is running
 
 const key = () => ({ id:F.id(), token:F.token() }), known = g => G.COURSES[g.cfg?.course] && !G.COURSES[g.cfg.course].gone && Array.isArray(g.players);
-const row = (g, k) => `<li><div><strong>${esc(describe(g.cfg, 1))}</strong><span>${esc(listed(g.players.slice(0, 3).map(p => p.name)))}${g.players.length > 3 ? tr` and ${g.players.length - 3} more` : ''}. ${g.closed ? day(g.ends) : tr`Open until ${until(g.ends)}`}</span></div><button type="button" data-k="${k}">${tr('Open')}</button></li>`;
-const page = () => {
-  const a = list, none = a && !a.mine.length && !a.open.length; $('olN').textContent = !N.on ? tr('There is no connection to the server right now.') : failed ? G.trAny(failed) : !a ? tr('Loading...') : none ? tr('No games yet. An online game comes here when you have finished a hole in it.') : tr('Choose a game to see how it was played. Games are kept for a year.');
+const total = g => { const me = g.players.find(p => p.id === g.you); return me && me.scores.reduce((a, s, i) => a + s - (G.COURSES[g.cfg.course].holes[g.cfg.holes[i]]?.par || 0), 0); };
+const row = (g, k) => `<li><div><strong>${esc(describe(g.cfg, 1))}</strong><span>${g.you == null ? '' : [rel(total(g)), stand(g).place].filter(Boolean).join(', ') + '. '}${esc(listed(g.players.slice(0, 3).map(p => p.name)))}${g.players.length > 3 ? tr` and ${g.players.length - 3} more` : ''}. ${g.closed ? day(g.ends) : tr`Open until ${until(g.ends)}`}</span></div><button type="button" data-k="${k}">${tr('Watch')}</button></li>`;
+const page = () => {                 // a part of the player's own results
+  const a = list, text = !N.on || !F.on() ? '' : failed ? G.trAny(failed) : !a ? tr('Loading...') : a.all.length ? tr('Press Watch to see the card, and how it was played. Games are kept for a year.') : ''; $('olN').textContent = text; $('olN').hidden = !text;
   const part = (h, l) => l.length ? `<h3>${h}</h3><ul>${l.map(g => row(g, a.all.indexOf(g))).join('')}</ul>` : ''; $('olL').innerHTML = !N.on || !a ? '' : part(tr('Still being played'), a.mine.filter(g => !g.closed)) + part(tr('Games you have played'), a.mine.filter(g => g.closed)) + part(tr('Open games that are over'), a.open);
+};
+const others = last => {             // the results that are not of a game in the list. A result has no code, so it is known by its course, holes and strokes
+  const left = [...list?.mine || []]; return last.filter(r => { const k = r.m ? -1 : left.findIndex(g => { const me = g.players.find(p => p.id === g.you); return me && g.cfg.course === r.c && me.scores.length === r.h.length && me.scores.reduce((a, s) => a + s, 0) === r.t; }); if (k < 0) return true; left.splice(k, 1); return false; });
 };
 const load = async () => {
   const k = ++turn; failed = ''; if (!F.on()) list = { mine:[], open:[], all:[] }; else try { const a = await N.post('api/old', key()); if (k !== turn) return; const mine = (a.mine || []).filter(known), open = (a.open || []).filter(known); list = { mine, open, all:[...mine, ...open] }; } catch (e) { if (k !== turn) return; list = null; failed = e.message; }
-  if (play.page === 'old' && play.phase === 'menu') draw();
+  if (play.page === 'player' && play.phase === 'menu') draw();
 };
 const choose = async g => {
   game = g; who = 0; turnTo('oldgame'); if (g.has) return; try { const a = await N.post('api/old/shots', { ...key(), code:g.code }); g.has = Object.fromEntries(Object.entries(a.has || {}).filter(([i, ids]) => g.cfg.holes[i] != null && Array.isArray(ids))); } catch (e) { say(e.message); return; } if (game === g && play.page === 'oldgame' && play.phase === 'menu') draw();
@@ -51,8 +55,8 @@ const pause = on => { play.still = on; $('tvStop').textContent = on ? tr('Go on'
 const stop = () => { const g = film?.g; film = null; pause(false); $('tvC').hidden = true; $('tvBack').textContent = tr('Back to the card'); play.reel = play.shot = null; S.path = []; S.focus = null; menu(); if (g) { turnTo('old'); turnTo('oldgame'); } };
 $('tvPrev').onclick = prev; $('tvNext').onclick = next; $('tvStop').onclick = () => pause(!play.still);
 
-$('bOld').onclick = () => { list = null; turnTo('old'); load(); };
+
 $('olL').onclick = e => { const k = e.target.closest('button')?.dataset.k; if (k != null && list?.all[k]) choose(list.all[k]); };
 $('ogH').onclick = e => { const i = e.target.closest('button')?.dataset.i; if (i != null) start(+i); };
-G.old = { gamePage, next, page, ready, stop };
+G.old = { load, others, gamePage, next, page, ready, stop };
 }

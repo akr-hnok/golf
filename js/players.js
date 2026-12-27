@@ -1,7 +1,7 @@
 // A player's page: what they have done in online games and monthly tours on this server, the player's own or someone else's. The server keeps it (server/records.js), and here it meets the par of each hole.
 {
 const tr = G.tr, play = G.play, N = G.net, F = G.friends;
-const { $, LEVELS, esc, many, rel } = G.words, { nth, points } = G.tour, { day } = G.stats, { draw, seg, turnTo, twice } = G.menu, L = G.league;
+const { $, LEVELS, esc, many, rel } = G.words, { nth, points } = G.tour, { day } = G.stats, { draw, turnTo, twice } = G.menu, L = G.league;
 let who = '', data = null, failed = '', turn = 0;   // who: whose page, '' for the player's own. data: what the server said. turn: so that a late answer never takes the place of a newer one
 
 const parOf = (c, holes) => holes.reduce((a, h) => a + (G.COURSES[c]?.holes[h]?.par || 0), 0), known = c => G.COURSES[c] && !G.COURSES[c].gone;
@@ -17,23 +17,24 @@ const result = r => {                // one row of the latest results
 const page = () => {
   const d = data, tile = (v, n) => `<div><b>${v}</b><span>${n}</span></div>`, none = d && !d.games && !d.tours, mine = !who; $('plMe').hidden = !mine || !F.on();
   $('plN').textContent = !N.on ? tr('There is no connection to the server right now.') : failed ? G.trAny(failed) : mine && !F.on() ? tr('You have no results here yet. They begin with your first online game or monthly tour.') : !d ? tr('Loading...') : none ? mine ? tr('No results yet. A game counts when everyone in it has finished, or its time is up. A monthly tour counts three days after the month is over.') : tr`${d.name} has no results yet.` : mine ? tr`You are called ${d.name} here. This is what you have done in online games and monthly tours on this server.` : tr('Online games and monthly tours on this server.');
-  if (!d || none) $('plB').innerHTML = ''; else {
+  if (!d || none) $('plB').innerHTML = $('plC').innerHTML = ''; else {
     const { avg, courses } = sums(d), v = d.vs;
     $('plB').innerHTML = `<div class="tiles">${tile(d.games, d.games === 1 ? tr('online game') : tr('online games'))}${tile(d.won, tr('won'))}${d.tours ? tile(d.tours, d.tours === 1 ? tr('monthly tour') : tr('monthly tours')) + tile(d.toursWon, tr('won')) : ''}${avg == null ? '' : tile(far(avg), tr('average to par'))}</div>`
-      + (v ? `<h3>${tr`You and ${esc(d.name)}`}</h3><p class="note">${tr`You have finished ${many(v[0] + v[1] + v[2], 'game')} together. You were ahead in ${v[0]}, behind in ${v[1]} and level in ${v[2]}.`}</p>` : '')
-      + (courses.length ? `<h3>${tr('Courses')}</h3><ul class="plL">${courses.map(c => `<li><div><strong>${esc(G.COURSES[c.i].name)}</strong><span>${[(c.n ? many(c.n, 'round') : many(c.holes, 'hole')) + (c.holes < 18 ? '' : ', ' + tr`average ${far(c.avg)} over 18 holes`), c.best ? tr`Best round: ${c.best.t} strokes, ${(LEVELS[c.best.level]?.[0] || '').toLowerCase()}, ${tr(G.TEES[c.best.tee]?.[1] || '').toLowerCase()} tees` : ''].filter(Boolean).join('. ')}</span></div>${c.best ? `<b>${rel(c.best.over)}</b>` : ''}</li>`).join('')}</ul>` : '')
-      + `<h3>${tr('Latest results')}</h3><ul class="plL">${d.last.map(result).join('')}</ul>`;
+      + (v ? `<h3>${tr`You and ${esc(d.name)}`}</h3><p class="note">${tr`You have finished ${many(v[0] + v[1] + v[2], 'game')} together. You were ahead in ${v[0]}, behind in ${v[1]} and level in ${v[2]}.`}</p>` : '');
+    const last = who ? d.last : G.old.others(d.last), rest = last.map(result).join('');   // on the player's own page the games that can be watched are in a list of their own
+    $('plC').innerHTML = (courses.length ? `<h3>${tr('Courses')}</h3><ul class="plL">${courses.map(c => `<li><div><strong>${esc(G.COURSES[c.i].name)}</strong><span>${[(c.n ? many(c.n, 'round') : many(c.holes, 'hole')) + (c.holes < 18 ? '' : ', ' + tr`average ${far(c.avg)} over 18 holes`), c.best ? tr`Best round: ${c.best.t} strokes, ${(LEVELS[c.best.level]?.[0] || '').toLowerCase()}, ${tr(G.TEES[c.best.tee]?.[1] || '').toLowerCase()} tees` : ''].filter(Boolean).join('. ')}</span></div>${c.best ? `<b>${rel(c.best.over)}</b>` : ''}</li>`).join('')}</ul>` : '')
+      + (rest ? `<h3>${who || last.length === d.last.length ? tr('Latest results') : tr('Other results')}</h3><ul class="plL">${rest}</ul>` : '');
   }
-  const on = !!F.now.me?.show; seg('plW', [tr('Only friends'), tr('Everyone here')], +on, i => { if (!!i === on) return; F.show(i).then(page, e => { failed = e.message; page(); }); });
-  $('plWN').textContent = on ? tr('Anyone who plays on this server can see your name, that you are here, and your results.') : tr('Only your friends can see this page. Those you play with see your name in the game.'); if (!document.querySelector('#plDel.sure')) $('plDel').onblur();
+  $('plOld').hidden = !mine; const pal = who && F.now.friends.some(f => f.id === who); if (!document.querySelector('#plHim .sure')) G.pals.put('plHim', !who || !N.on || !d && !pal ? '' : pal ? G.pals.button('remove', tr('Remove as friend'), { who }) : G.pals.button('block', tr('Block'), { who }));
+  $('plWN').textContent = F.now.me?.show ? tr('Anyone who plays on this server can see your results. You choose that under Players.') : tr('Only your friends can see your results. You choose that under Players.'); if (!document.querySelector('#plDel.sure')) $('plDel').onblur();
 };
 const load = async () => {
   const k = ++turn; failed = ''; if (who || F.on()) try { const d = await F.player(who); if (k === turn) data = d; } catch (e) { if (k === turn) { data = null; failed = e.message; } } if (k === turn && play.page === 'player' && !play.R) draw();
 };
-const open = id => { who = id && id !== F.id() ? id : ''; data = null; failed = ''; if (play.page === 'player') draw(); else turnTo('player'); load(); };
+const open = id => { who = id && id !== F.id() ? id : ''; data = null; failed = ''; if (play.page === 'player') draw(); else turnTo('player'); load(); if (!who) G.old.load(); };
 const title = () => who ? data?.name || tr('Player') : tr('Your results');
 
 $('bMine').onclick = () => open('');
-twice('plDel', tr('Delete my results and friends'), async () => { $('plDel').classList.remove('sure'); $('plDel').disabled = true; try { await F.erase(); data = null; } catch (e) { failed = e.message; } $('plDel').disabled = false; draw(); });
+twice('plDel', tr('Delete my results and friends'), async () => { $('plDel').classList.remove('sure'); $('plDel').disabled = true; try { await F.erase(); data = null; G.old.load(); } catch (e) { failed = e.message; } $('plDel').disabled = false; draw(); });
 G.players = { open, page, title };
 }

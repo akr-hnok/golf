@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="version" content="119">
+<meta name="version" content="120">
 <meta name="theme-color" content="#0d3a29">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -15,7 +15,7 @@
 <title>Blekinge Golf</title>
 <meta name="claude:search" content="A 3D golf game for one to four players on nine 18-hole courses: detailed models of real courses in Blekinge, Sweden, from Sölvesborg to Karlskrona, and Möre in Småland. Hold to swing, release for power and tap for snap, then watch the ball fly with real spin, wind and roll. Leaderboard-green panels over a realistic landscape. A golf simulator in the spirit of Leader Board on the Commodore 64.">
 <link rel="stylesheet" href="css/fonts.css?v=d295868a">
-<link rel="stylesheet" href="css/style.css?v=ef4510a4">
+<link rel="stylesheet" href="css/style.css?v=89bef21b">
 <!-- Fetched when they are needed, see G.file in js/util.js. The marks after v= come from tools/version.js -->
 <link rel="later" href="js/clips.js?v=03bf1a49">
 <link rel="later" href="js/nicklastorp.js?v=7dc6aa3f">
@@ -108,7 +108,7 @@
 
     <section data-page="home">
       <div class="picks big"><button type="button" id="bSolo"><strong>Single player</strong><span>On your own or against the computer</span></button><button type="button" id="bMulti"><strong>Multiplayer</strong><span>With friends, here or online</span></button></div>
-      <div id="goOn" hidden><h3 id="goOnT">Continue</h3><ul><li id="rowN" hidden><div><strong>New here?</strong><span>Three short lessons: the swing, the chip and the putt</span></div><button type="button" id="bTeach" class="main">Learn to play</button></li><li id="rowR" hidden><div><strong id="resumeT"></strong><span id="resumeN"></span></div><button type="button" id="resume" class="main">Resume</button></li><li id="rowT" hidden><div><strong id="tourT"></strong><span id="tourN"></span></div><button type="button" id="bTour">Open</button></li><li id="rowA" hidden><div><strong id="awayT"></strong><span id="awayN"></span></div><button type="button" id="bAway">Play</button></li><li id="rowM" hidden><div><strong id="monthT0"></strong><span id="monthN"></span></div><button type="button" id="bMonth">Open</button></li><li id="rowL" hidden><div><strong id="lastT"></strong><span id="lastN"></span></div><button type="button" id="bLast">Play again</button></li></ul></div>
+      <div id="goOn" hidden><h3 id="goOnT">Continue</h3><ul><li id="rowN" hidden><div><strong>New here?</strong><span>Three short lessons: the swing, the chip and the putt</span></div><button type="button" id="bTeach" class="main">Learn to play</button></li><li id="rowR" hidden><div><strong id="resumeT"></strong><span id="resumeN"></span></div><button type="button" id="resume" class="main">Resume</button></li><li id="rowO" hidden><div><strong id="onT"></strong><span id="onN"></span></div><button type="button" id="bOn"></button></li><li id="rowT" hidden><div><strong id="tourT"></strong><span id="tourN"></span></div><button type="button" id="bTour">Open</button></li><li id="rowA" hidden><div><strong id="awayT"></strong><span id="awayN"></span></div><button type="button" id="bAway">Play</button></li><li id="rowM" hidden><div><strong id="monthT0"></strong><span id="monthN"></span></div><button type="button" id="bMonth">Open</button></li><li id="rowL" hidden><div><strong id="lastT"></strong><span id="lastN"></span></div><button type="button" id="bLast">Play again</button></li></ul></div>
       <nav class="more" aria-label="More"><button type="button" id="bBook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V4M19 20v-11"/></svg><span>Rounds and statistics</span></button><button type="button" id="bClub" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 21V3l11 4.5L7 12M4 21h8"/></svg><span>Clubhouse</span></button><button type="button" id="bHelp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9M16 4.2a2.8 2.8 0 1 0 0 5.6a2.8 2.8 0 1 0 0-5.6M8 14.2a2.8 2.8 0 1 0 0 5.6a2.8 2.8 0 1 0 0-5.6"/></svg><span>Settings</span></button></nav>
     </section>
 
@@ -121,11 +121,11 @@
     <section data-page="here" hidden><div id="rows"></div><h3>Game</h3><div class="seg" id="mode" role="group" aria-label="Game"></div><p class="note" id="modeNote"></p></section>
 
     <section data-page="multi" hidden>
-      <div class="picks"><button type="button" id="bHere"><strong>On this device</strong><span>Two to four players who take turns</span></button></div>
       <p id="netOff" class="note" hidden>There is no connection, so online games have to wait. They come back here by themselves.</p>
-      <div id="gNet" class="picks"><button type="button" id="bNet"><strong>New online game</strong><span>You get a code and a link for your friends</span></button><button type="button" id="bMnew"><strong>New monthly tour</strong><span>Every course, each at your own pace, and a shared leaderboard</span></button><button type="button" id="bJoin"><strong>Join with a code</strong><span>A friend has started a game or a tour</span></button><button type="button" id="bLobby"><strong>Who is here</strong><span>Players and open games on this server</span></button><button type="button" id="bPals"><strong>Friends</strong><span>Invite each other without a code</span></button><button type="button" id="bMine"><strong>Your results</strong><span>Online games and tours on this server</span></button><button type="button" id="bOld"><strong>Old games</strong><span>Watch how they were played, shot by shot</span></button></div>
-      <div id="gSrv" class="picks"><button type="button" id="bSrv"><strong>Server</strong><span id="srvNow"></span></button></div>
-      <div id="monthMine"></div><div id="netMine"></div>
+      <div id="netMine"></div><div id="monthMine"></div>
+      <h3 id="playT">Play</h3><div id="gPlay" class="picks two"><button type="button" id="bNet"><strong>New online game</strong><span>You get a link for your friends</span></button><button type="button" id="bJoin"><strong>Join with a code</strong><span>From a friend who has started a game or a tour</span></button><button type="button" id="bMnew"><strong>New monthly tour</strong><span>Every course, and one leaderboard</span></button><button type="button" id="bHere"><strong>On this device</strong><span>Two to four players who take turns</span></button></div>
+      <div id="gNet"><h3>Players and results</h3><div class="picks two"><button type="button" id="bLobby"><strong>Players</strong><span>Friends, who is here, and open games</span></button><button type="button" id="bMine"><strong>Results</strong><span>Yours, and games to watch again</span></button></div></div>
+      <div id="gSrv"><button type="button" id="bSrv"><strong>Server</strong><span id="srvNow"></span></button></div>
     </section>
 
     <section data-page="mnew" hidden><p class="note">Every month you and your friends play all the courses with the same pins and wind, each when it suits you. Friends can join at any time, and a new tour starts by itself on the 1st. These choices hold for everyone, and every month.</p>
@@ -145,19 +145,17 @@
     <section data-page="club" hidden><p class="note" id="houseN" role="status"></p><div id="houseB"></div>
       <div id="hName"><h3>Your name</h3><div class="seg" id="houseW" role="group" aria-label="Your name in the clubhouse"></div><p class="note" id="houseWN"></p></div></section>
 
-    <section data-page="lobby" hidden><p class="note" id="lobN" role="status"></p><div id="lobL" class="pals"></div><div id="lobG" class="pals"></div>
-      <div id="lobMe" hidden><h3>Who can see you</h3><div class="seg" id="lobW" role="group" aria-label="Who can see you"></div><p class="note" id="lobWN"></p></div><div id="lobB" class="pals"></div></section>
-
-    <section data-page="old" hidden><p class="note" id="olN" role="status"></p><div id="olL" class="pals"></div></section>
-    <section data-page="oldgame" hidden><p class="note" id="ogN"></p><div id="ogB"></div><div id="ogW"><h3>Who to watch</h3><div id="ogWho" class="seg wrap"></div></div><div id="ogH"></div><p class="note" id="ogS" role="status"></p></section>
-    <section data-page="player" hidden><p class="note" id="plN" role="status"></p><div id="plB"></div>
-      <div id="plMe" hidden><h3>Who can see your results</h3><div class="seg" id="plW" role="group" aria-label="Who can see your results"></div><p class="note" id="plWN"></p><button type="button" id="plDel"></button></div></section>
-
-    <section data-page="friends" hidden><div id="palAsk" class="pals"></div><p class="note" id="palN" role="status"></p><div id="palL" class="pals"></div>
-      <button type="button" id="palNew">Add a friend with a link</button>
+    <section data-page="lobby" hidden><div id="palAsk" class="pals"></div><p class="note" id="lobN" role="status"></p>
+      <h3>Friends</h3><p class="note" id="palN"></p><div id="palL" class="pals"></div><button type="button" id="palNew">Add a friend with a link</button>
       <div id="palShow" hidden><div id="palQ"></div><div><p class="note">Send this link to a friend, or let them scan it. It works for a week, and anyone who has it can become your friend.</p><strong id="palC"></strong><button type="button" id="palCopy">Copy link</button></div></div>
+      <div id="lobL" class="pals"></div><div id="lobG" class="pals"></div>
+      <div id="lobMe" hidden><h3>Who can see you and your results</h3><div class="seg" id="lobW" role="group" aria-label="Who can see you and your results"></div><p class="note" id="lobWN"></p></div><div id="lobB" class="pals"></div>
       <div id="palKeep" hidden><h3>On all your devices</h3><p class="note">Your friends are kept with this browser. Link your devices, and you have the same friends on all of them, also if you lose one.</p><button type="button" id="palLink">Link your devices</button></div>
       <button type="button" id="palDel" hidden></button></section>
+
+    <section data-page="oldgame" hidden><p class="note" id="ogN"></p><div id="ogB"></div><div id="ogW"><h3>Who to watch</h3><div id="ogWho" class="seg wrap"></div></div><div id="ogH"></div><p class="note" id="ogS" role="status"></p></section>
+    <section data-page="player" hidden><p class="note" id="plN" role="status"></p><div id="plB"></div><div id="plOld"><p class="note" id="olN" role="status"></p><div id="olL" class="pals"></div></div><div id="plC"></div>
+      <div id="plHim" class="pals"></div><div id="plMe" hidden><p class="note" id="plWN"></p><button type="button" id="plDel"></button></div></section>
 
     <section data-page="servers" hidden><p class="note" id="srvN" role="status"></p><ul id="srvL"></ul>
       <h3 id="srvH">Add a server</h3><label>Address<input id="srvA" maxlength="200" autocomplete="off" autocapitalize="none" spellcheck="false" inputmode="url"></label><label id="srvPB" hidden>Password<input id="srvP" type="password" maxlength="100" autocomplete="off"></label><button type="button" id="srvGo">Connect</button></section>
@@ -215,7 +213,7 @@
 
 <script src="js/three.js?v=697d7d5d"></script>
 <script src="js/util.js?v=41492338"></script>
-<script src="js/sv.js?v=bc72d99d"></script>
+<script src="js/sv.js?v=659f1b4e"></script>
 <script src="js/lang.js?v=648dc06b"></script>
 <script src="js/course.js?v=180a6298"></script>
 <script src="js/rivals.js?v=46cc7ff4"></script>
@@ -231,7 +229,7 @@
 <script src="js/field.js?v=248b64ca"></script>
 <script src="js/book.js?v=32c5188a"></script>
 <script src="js/pace.js?v=036619ea"></script>
-<script src="js/net.js?v=0cbeae45"></script>
+<script src="js/net.js?v=962b8720"></script>
 <script src="js/league.js?v=ad291b6f"></script>
 <script src="js/friends.js?v=881c4690"></script>
 <script src="js/qr.js?v=1d6ee6df"></script>
@@ -242,14 +240,14 @@
 <script src="js/tour.js?v=7653d732"></script>
 <script src="js/cards.js?v=98168c90"></script>
 <script src="js/game.js?v=f0aa9ec2"></script>
-<script src="js/online.js?v=f86c2d45"></script>
-<script src="js/menu.js?v=e7ffcece"></script>
+<script src="js/online.js?v=0430a71c"></script>
+<script src="js/menu.js?v=fe5a9091"></script>
 <script src="js/stats.js?v=f5879eef"></script>
 <script src="js/devices.js?v=53b55367"></script>
-<script src="js/players.js?v=44afa906"></script>
-<script src="js/pals.js?v=80da4e89"></script>
-<script src="js/lobby.js?v=aa6f7bb9"></script>
-<script src="js/old.js?v=a6381218"></script>
+<script src="js/players.js?v=1d1342eb"></script>
+<script src="js/pals.js?v=44298cf7"></script>
+<script src="js/lobby.js?v=eeef5d83"></script>
+<script src="js/old.js?v=583c5cb9"></script>
 <script src="js/servers.js?v=2178ce94"></script>
 <script src="js/teach.js?v=1079a86c"></script>
 <script src="js/start.js?v=9143f777"></script>
