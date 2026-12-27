@@ -12,7 +12,8 @@ N.can = web; N.tidy = text => {      // an address as it was written, or null. '
 N.safe = at => !at || at.startsWith('https:') || location.protocol === 'http:' || LOCAL.test(new URL(at).hostname);   // a page with https may not talk to a server without
 N.nameAt = at => (at || base).replace(/^https?:\/\//, '');
 N.tag = code => code + (N.at ? '@' + N.at.replace(/^https:\/\//, '') : ''); N.cut = hash => { let h = hash.replace(/^#/, ''); try { h = decodeURIComponent(h); } catch {} const k = h.indexOf('@'), at = k < 0 ? '' : N.tidy(h.slice(k + 1)); return { code:at == null ? '' : N.clean(k < 0 ? h : h.slice(0, k)), at:at || '' }; };   // the code in a link, and its server when that is another than the page's own
-N.knows = at => !at || !!find(at); N.servers = () => [{ at:'', ...find('') }, ...all.list.filter(q => q.at)].map(q => ({ at:q.at, name:q.name || '', key:q.key || '' }));
+// bare: this page only hands out the game, as on GitHub Pages, and has no server of its own. It is remembered, as another server may be in use
+N.knows = at => !at || !!find(at); N.bare = () => all.own === false; N.servers = () => [...(N.bare() ? [] : [{ at:'', ...find('') }]), ...all.list.filter(q => q.at)].map(q => ({ at:q.at, name:q.name || '', key:q.key || '' }));
 N.use = (at, o = {}) => { let q = find(at); if (!q) all.list.push(q = { at }); Object.assign(q, o); all.at = at; all.tries = 0; store(); };
 N.box = (k, at = N.at) => at ? k + '@' + at : k;
 N.drop = at => { all.list = all.list.filter(q => q.at !== at); if (all.at === at) all.at = ''; store(); try { for (const k of ['net', 'friends', 'tours', 'link', 'club', 'seen', 'counted']) localStorage.removeItem(N.box('golf-' + k, at)); } catch {} };
@@ -38,10 +39,11 @@ const mine = +(document.querySelector('meta[name=version]')?.content || 0); N.v 
 const keep = b => { if (!/^[A-Z0-9]{8}$/.test(b.code)) throw new Error('Something went wrong. Try again.'); const all = read(); all[b.code] = { token:b.token, at:Date.now() }; write(all); return b.code; };
 N.post = post; N.get = async path => { const r = await fetch(url(path), { cache:'no-store', headers:pass(find(N.at)?.key), signal:AbortSignal.timeout(8000) }); if (!r.ok) throw new Error('Something went wrong. Try again.'); return open(r); };
 N.nice = c => c.slice(0, 4) + '-' + c.slice(4);
+const own = r => { if (r.off || all.own === r.ok) return; all.own = r.ok; store(); };   // without an answer nothing is known
 let home = false;                    // the page's own server has answered
 N.find = async () => {               // a Claude artifact can't reach a server, and a plain web server has none
   if (!web) return false; const r = await N.hello(N.at, find(N.at)?.key); N.seen = true; N.off = r.off; N.old = !!r.old; N.locked = !!r.locked; N.on = r.ok && !r.old && !r.locked; N.title = r.name || ''; if (r.ok && !N.at) { home = true; N.moved = N.safe(r.moved) ? r.moved : ''; }
-  const q = find(N.at); if (r.ok && q && (q.name || '') !== N.title) { q.name = N.title; store(); } return N.on;
+  if (!N.at) own(r); else if (all.own === undefined) N.hello('', find('')?.key).then(own); const q = find(N.at); if (r.ok && q && (q.name || '') !== N.title) { q.name = N.title; store(); } return N.on;
 };
 N.newer = async () => {              // the number of another version where this page came from, or 0. Also 0 without an answer, as then a reload would end at an error page
   if (!mine || !web) return 0; try { const r = await fetch(home ? 'api/hello' : 'index.html', { cache:'no-store', signal:AbortSignal.timeout(5000) }); if (!r.ok) return 0;
