@@ -46,6 +46,9 @@ for r in lu:
     if not(-700<p[0][0]<700 and -600<p[0][1]<600) or r['id'].startswith('e9a2'):continue
     k={'water_hazard':'pond'}.get(r['class'],r['class'])
     if k in S:S[k].append(chaikin(p,1 if k in('tee',) else 2))
+# the 7th as it is played in 2026: the bunker short of the green is gone, and there is a new one 4 m left of its back half
+S['bunker']=[p for p in S['bunker'] if math.dist(Polygon(p).centroid.coords[0],(46,267))>6]
+S['bunker'].append(chaikin([(62.6, 232.3), (65.0, 226.5), (66.0, 221), (65.0, 215.6), (68.6, 214.6), (71.0, 219), (70.8, 226), (68.0, 231.6), (65.0, 233.6)]))
 for w in W.values():
     if w['tags'].get('natural')=='water' and 'golf' not in w['tags'] and len(w['p'])>3 and Polygon(w['p']).area>300: S['pond'].append(chaikin(w['p'],1));print('lake',round(Polygon(w['p']).area))
 S['pond']+=[chaikin(p) for p in PONDX]
