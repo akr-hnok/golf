@@ -4,7 +4,7 @@
 // round: { id, src, at, c: course, t: tee, l: level, h: its holes, left out for 1 to 18, s: scores, null for a hole that was picked up, x: penalties, n: holes with notes, d: longest drive, me: 1 for the owner of the device, g: rounds that belong together, m: the month of a tour }
 // id, src and g are hashes made with the salt. The page shows the ids, and without the salt nobody can try codes until one fits.
 // club-off.txt, beside the file: ids of rounds that don't count, one on each line. That is how the owner of the server removes a record.
-const fs = require('fs'), path = require('path'), crypto = require('crypto');
+const fs = require('fs'), path = require('path'), crypto = require('crypto'), { monthOf } = require('./tours.js');
 const DAY = 24 * 3600e3, WEEK = 7 * DAY, MONDAY = 4 * DAY, MAX = 10000, SOURCES = 5000, WEEKS = 12, NEWS = 8, START = Date.UTC(2026, 0, 1), WHO = /^[\w-]{24}$/;   // MONDAY: the first one after 1 January 1970
 const isInt = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, sum = a => a.reduce((q, v) => q + v, 0);
 
@@ -54,13 +54,13 @@ module.exports = ({ file, now = Date.now }) => {
   // ---- What the page shows ----
   const look = () => {
     if (made && now() - made.at < 60000) return made.o; let not = new Set(); try { not = new Set(fs.readFileSync(off, 'utf8').split(/\s+/)); } catch {}
-    const list = [...all.values()].filter(r => !not.has(r.id)).sort((a, b) => a.at - b.at), by = r => r.me && names[who[r.src]] || null, week = t => Math.floor((t - MONDAY) / WEEK) * WEEK + MONDAY, last = week(now()), weeks = Array(WEEKS).fill(0), courses = {}, news = new Map();
+    const list = [...all.values()].filter(r => !not.has(r.id)).sort((a, b) => a.at - b.at), by = r => r.me && names[who[r.src]] || null, week = t => Math.floor((t - MONDAY) / WEEK) * WEEK + MONDAY, last = week(now()), weeks = Array(WEEKS).fill(0), courses = {}, news = new Map(), month = monthOf(now());   // rounds in this month's tours count, but how they went is not told: others may still have that course to play
     const o = { rounds:list.length, holes:0, strokes:0, pens:0, noted:0, week:last, weeks, drive:null, courses, latest:[] };
     for (const r of list) {
       const c = courses[r.c] ||= { n:0, holes:{}, best:null }, w = WEEKS - 1 - (last - week(r.at)) / WEEK, whole = !r.h && !r.s.includes(null), t = sum(r.s); c.n++; if (w >= 0) weeks[w]++; o.pens += r.x; o.noted += r.n; o.strokes += t;
       r.s.forEach((s, i) => { if (s === null) return; o.holes++; const a = c.holes[r.h ? r.h[i] : i] ||= Array(11).fill(0); a[Math.min(s, 10)]++; a[0] += s; });   // a[0]: all strokes. a[1] to a[9]: how many times that score. a[10]: ten or more
-      if (whole && (!c.best || t < c.best.t)) c.best = { id:r.id, t, at:r.at, tee:r.t, level:r.l, name:by(r) }; if (r.d && (!o.drive || r.d > o.drive.d)) o.drive = { id:r.id, d:r.d, c:r.c, at:r.at, name:by(r) };
-      if (r.g) { const g = news.get(r.g) || { at:0, c:r.c, level:r.l, month:r.m, players:{} }; news.delete(r.g); news.set(r.g, g); g.at = Math.max(g.at, r.at); const p = g.players[r.src] ||= { name:by(r), t:0, h:[] }; p.t += sum(r.s); p.h.push(...(r.h || Array.from({ length:18 }, (_, i) => i))); }
+      if (whole && r.m !== month && (!c.best || t < c.best.t)) c.best = { id:r.id, t, at:r.at, tee:r.t, level:r.l, name:by(r) }; if (r.d && (!o.drive || r.d > o.drive.d)) o.drive = { id:r.id, d:r.d, c:r.c, at:r.at, name:by(r) };
+      if (r.g && r.m !== month) { const g = news.get(r.g) || { at:0, c:r.c, level:r.l, month:r.m, players:{} }; news.delete(r.g); news.set(r.g, g); g.at = Math.max(g.at, r.at); const p = g.players[r.src] ||= { name:by(r), t:0, h:[] }; p.t += sum(r.s); p.h.push(...(r.h || Array.from({ length:18 }, (_, i) => i))); }
     }
     o.latest = [...news.values()].slice(-NEWS).reverse().map(({ players, ...g }) => ({ ...g, players:Object.values(players).sort((a, b) => b.h.length - a.h.length || a.t - b.t) })); made = { at:now(), o }; return o;
   };

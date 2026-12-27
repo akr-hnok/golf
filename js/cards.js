@@ -37,8 +37,7 @@ const card = mode => {
     : mode === 'over' ? order.length === 1 ? tr`Round complete, ${!toPar(w) ? tr('level par') : rel(toPar(w))}` : tie ? tr('All square at the top') : tr`${w.name} wins` : mode === 'next' ? tr`After ${play.R.i} ${play.R.i === 1 ? tr('hole') : tr('holes')}` : tr('Scorecard');
   $('cardGo').textContent = mode === 'over' ? tr('Back to the menu') : mode === 'next' ? tr`Play hole ${play.R.holes[play.R.i] + 1}` : tr('Back to the game'); if (!$('card').open) $('card').showModal();
 };
-$('card').addEventListener('cancel', e => { if (play.R?.net && $('cardGo').disabled) e.preventDefault(); });
-$('card').addEventListener('close', () => { if ($('card').open) return; if (play.cardMode === 'next' && play.R?.net && $('cardGo').disabled) return card('next'); if (play.cardMode === 'next') G.start.onward(); else if (play.cardMode === 'over') G.menu.menu(); play.cardMode = null; });
+$('card').addEventListener('close', () => { if ($('card').open) return; if (play.cardMode === 'next') G.start.onward(); else if (play.cardMode === 'over') G.menu.menu(); play.cardMode = null; });
 $('cardGo').onclick = () => $('card').close();
 
 G.cards = { MARKS, bestYet, card, logged, markOf, of, same, sheet, sums };

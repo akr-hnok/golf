@@ -2,7 +2,7 @@
 // Each browser plays its own round and sends how it stands: all of it every time, so a lost message never matters.
 {
 // ---- Which server ---- '' is the one this page came from. Others are known by their address, and what belongs to one never mixes with another: each has its own boxes in the browser, and the page is loaded again when the server is changed
-const PROTO = 1, LIST = 'golf-servers', N = G.net = { at:'', on:false, off:false, locked:false, old:false, seen:false, title:'', v:0, code:'', up:false, heard() {}, lost() {}, ended() {} };   // PROTO: see server/server.js. on: there is a server, and it lets us in. off: no answer, so there may be one. locked: it wants a password. old: it talks in another way. seen: it has been looked for. title: what it is called. v: the version this page runs. up: the line is open. heard(message), lost(): the line broke and is being mended, ended(why): it is over
+const PROTO = 2, LIST = 'golf-servers', N = G.net = { at:'', on:false, off:false, locked:false, old:false, seen:false, title:'', v:0, code:'', up:false, heard() {}, lost() {}, ended() {} };   // PROTO: see server/server.js. on: there is a server, and it lets us in. off: no answer, so there may be one. locked: it wants a password. old: it talks in another way. seen: it has been looked for. title: what it is called. v: the version this page runs. up: the line is open. heard(message), lost(): the line broke and is being mended, ended(why): it is over
 const web = !window.claude && /^http/.test(location.protocol), base = location.href.split(/[?#]/)[0].replace(/[^/]*$/, '').replace(/\/$/, ''), LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/;
 const all = (() => { try { const o = JSON.parse(localStorage.getItem(LIST)); if (Array.isArray(o?.list)) return o; } catch {} return { at:'', list:[] }; })(), store = () => { try { localStorage.setItem(LIST, JSON.stringify(all)); } catch {} }, find = at => all.list.find(q => q.at === at);
 N.can = web; N.tidy = text => {      // an address as it was written, or null. '' for this page's own server
@@ -26,9 +26,9 @@ if (web) {
 N.fine = () => { if (all.tries) { all.tries = 0; store(); } };
 const tame = (k, v) => typeof v === 'string' ? v.replace(/[<>"]/g, '') : v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).filter(([n]) => !/[<>"]/.test(n))) : v;   // anyone may run a server, so nothing from one can hold a piece of a page
 const url = (path, at = N.at) => (at ? at + '/' : '') + path, pass = key => key ? { 'x-golf-key':encodeURIComponent(key) } : {}, open = async (r, packed) => JSON.parse(await r.text(), packed ? (k, v) => k === 'd' && typeof v === 'string' ? v : tame(k, v) : tame); N.tame = tame;   // packed: rounds from linked devices are text in d, and js/link.js throws out those that hold anything odd
-N.hello = async (at, key) => {       // what a server says about itself, without going there
+N.hello = async (at, key, again) => {   // what a server says about itself, without going there. Asks twice if the question is lost on the way
   try { const r = await fetch(url('api/hello', at), { cache:'no-store', headers:pass(key), signal:AbortSignal.timeout(8000) }), b = r.ok ? await open(r).catch(() => null) : null; if (b?.golf !== 1) return { ok:false, off:r.status >= 500 || !!at };
-    return { ok:true, off:false, old:b.p !== undefined && b.p !== PROTO, locked:!!b.locked, name:typeof b.name === 'string' ? b.name.slice(0, 40) : '' }; } catch { return { ok:false, off:true }; }
+    return { ok:true, off:false, old:b.p !== undefined && b.p !== PROTO, locked:!!b.locked, name:typeof b.name === 'string' ? b.name.slice(0, 40) : '' }; } catch (e) { if (again || e.name === 'TimeoutError') return { ok:false, off:true }; await new Promise(f => setTimeout(f, 400)); return N.hello(at, key, true); }
 };
 
 const KEY = N.box('golf-net'), read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }, write = v => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch {} };
@@ -38,6 +38,11 @@ const mine = +(document.querySelector('meta[name=version]')?.content || 0); N.v 
 // last: the page is on its way out, so let the browser finish it alone
 const keep = b => { if (!/^[A-Z0-9]{8}$/.test(b.code)) throw new Error('Something went wrong. Try again.'); const all = read(); all[b.code] = { token:b.token, at:Date.now() }; write(all); return b.code; };
 N.post = post; N.get = async path => { const r = await fetch(url(path), { cache:'no-store', headers:pass(find(N.at)?.key), signal:AbortSignal.timeout(8000) }); if (!r.ok) throw new Error('Something went wrong. Try again.'); return open(r); };
+N.games = {}; let looked = -1e5;     // how the player's games stand, by code, as the server told it last
+N.look = async () => {               // asks again, but not all the time. True if there is news
+  const seats = N.mine().slice(0, 20).map(g => ({ code:g.code, token:read()[g.code].token })); if (!N.on || !seats.length || performance.now() - looked < 5000) return false; looked = performance.now();
+  try { for (const g of (await post('api/games/look', { seats })).games) if (g.gone) { if (seats.some(q => q.code === g.code)) N.forget(g.code); } else N.games[g.code] = g; return true; } catch { return false; }
+};
 N.nice = c => c.slice(0, 4) + '-' + c.slice(4);
 const own = r => { if (r.off || all.own === r.ok) return; all.own = r.ok; store(); };   // without an answer nothing is known
 N.find = async () => {               // a Claude artifact can't reach a server, and a plain web server has none
