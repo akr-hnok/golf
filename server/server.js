@@ -4,10 +4,10 @@
 // ORIGIN: the public address, such as https://example.org. When it is set, plain HTTP is sent on to it and files may be cached.
 // METRICS: a second port with numbers for Grafana. Keep it away from the internet: it has no lock.
 // PROXY=1: behind a reverse proxy, so take the visitor's address from X-Forwarded-For.
-const http = require('http'), fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto = require('crypto'), { WebSocketServer } = require('ws'), monthly = require('./tours.js'), linked = require('./devices.js'), clubhouse = require('./club.js'), counter = require('./visits.js');
+const http = require('http'), fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto = require('crypto'), { WebSocketServer } = require('ws'), monthly = require('./tours.js'), linked = require('./devices.js'), known = require('./friends.js'), clubhouse = require('./club.js'), counter = require('./visits.js');
 const HOUR = 3600e3, DAY = 24 * HOUR;
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // no I, O, 0 or 1. 32 letters, so a random byte picks one evenly
-const LIMIT = { players:7, games:300, creates:30, own:20, misses:60, sockets:300, each:60, body:2048, message:16384, rate:20, slow:65536, full:262144, tours:300, members:30, asks:1500, boxes:500, devices:10, box:1e6, space:4e7, share:8e6, sync:300000, syncs:6000, names:300, visits:300, signs:3000 };   // creates an hour and wrong codes in ten minutes, from one address. own and each: games alive and open sockets from one address. rate: messages a second. slow and full: bytes waiting for someone who does not read them, before shots are left out and before the line is cut. box and space: bytes for one player's linked devices, and for all of them. share: the same for those begun from one address. sync: bytes in one message from them
+const LIMIT = { players:7, games:300, creates:30, own:20, misses:60, sockets:300, each:60, body:2048, message:16384, rate:20, slow:65536, full:262144, tours:300, members:30, asks:1500, boxes:500, devices:10, box:1e6, space:4e7, share:8e6, sync:300000, syncs:6000, names:300, visits:300, signs:3000, people:2000, pals:50, looks:6000, calls:60 };   // creates an hour and wrong codes in ten minutes, from one address. own and each: games alive and open sockets from one address. rate: messages a second. slow and full: bytes waiting for someone who does not read them, before shots are left out and before the line is cut. box and space: bytes for one player's linked devices, and for all of them. share: the same for those begun from one address. sync: bytes in one message from them. people: players with friends, and pals: how many each can have. looks and calls: questions about friends and invitations an hour, from one address
 const TYPES = { html:'text/html; charset=utf-8', js:'text/javascript; charset=utf-8', css:'text/css; charset=utf-8', png:'image/png', woff2:'font/woff2', webmanifest:'application/manifest+json; charset=utf-8' };
 
 const isInt = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, isNum = (v, m) => typeof v === 'number' && Math.abs(v) <= m;
@@ -38,6 +38,7 @@ const create = ({ root = path.join(__dirname, '..'), data = path.join(__dirname,
   const visits = counter({ dir:data, now });   // see visits.js
   const tours = monthly({ dir:path.join(data, 'tours'), max, cleanName, club, now });   // see tours.js
   const devices = linked({ dir:path.join(data, 'devices'), max, cleanName, club, now });   // see devices.js
+  const friends = known({ file:path.join(data, 'friends.json'), max, cleanName, games, same:tours.same, noted:g => dirty.add(g), now });   // see friends.js
   for (const g of games.values()) for (const p of g.players) club.game(g, p); for (const g of tours.all.values()) for (const p of g.members) for (const [m, q] of Object.entries(g.months)) for (const k in q.res[p.id]) club.tour(g, p, m, k); for (const g of devices.all.values()) for (const id in g.items) if (g.items[id].k === 1) club.item(g.id, id, g.items[id]);   // what was finished before the clubhouse was there. Nothing is counted twice
   const idle = () => { let o = null; for (const g of games.values()) if (!g.players.some(p => sockets.has(p) || p.scores.length || p.strokes) && Date.now() - g.at > HOUR / 6 && (!o || g.at < o.at)) o = g; return o; };   // the oldest game nobody has played or is in: the first to go when it gets full
 
@@ -89,10 +90,10 @@ const create = ({ root = path.join(__dirname, '..'), data = path.join(__dirname,
     if (get && p === 'api/hello') return reply(res, 200, { golf:1, v:version() });
     if (get && p === 'api/health') { let h = null; try { h = Math.floor((Date.now() - fs.statSync(path.join(data, '.backup')).mtimeMs) / HOUR); } catch {} return reply(res, 200, { ok:true, backup:h }); }   // how many hours old the latest copy is, for a check from outside. null: none is known
     if (get && p === 'api/club') return reply(res, 200, club.look());
-    const m = /^api\/games(?:\/([A-Za-z0-9-]{1,20})\/(join|rekey))?$/.exec(p), u = /^api\/tours(?:\/([A-Za-z0-9-]{1,20})(?:\/(join|result|leave|rekey))?)?$/.exec(p), d = /^api\/devices(?:\/(use|sync|code|recover|remove|delete))?$/.exec(p), c = p === 'api/club/name', v = /^api\/visits?$/.test(p); if (!m && !u && !d && !c && !v) return reply(res, 404, { error:'Not found' });
+    const m = /^api\/games(?:\/([A-Za-z0-9-]{1,20})\/(join|rekey))?$/.exec(p), u = /^api\/tours(?:\/([A-Za-z0-9-]{1,20})(?:\/(join|result|leave|rekey))?)?$/.exec(p), d = /^api\/devices(?:\/(use|sync|code|recover|remove|delete))?$/.exec(p), c = p === 'api/club/name', v = /^api\/visits?$/.test(p), f = /^api\/friends(?:\/(look|link|who|use|ask|yes|no|invite|remove|delete|merge)|\/(P[A-Z0-9]{8})\/rekey)?$/.exec(p); if (!m && !u && !d && !c && !v && !f) return reply(res, 404, { error:'Not found' });
     if (req.method !== 'POST') return reply(res, 405, { error:'Use POST' });
     if (!/^application\/json\b/.test(req.headers['content-type'] || '')) return reply(res, 415, { error:'Send JSON' });   // other sites can't send this without asking first
-    let b; try { b = await body(req, d?.[1] === 'sync' ? max.sync : c ? max.message : max.body); } catch (e) { return res.destroyed || reply(res, e, { error:'Bad request' }); }
+    let b; try { b = await body(req, d?.[1] === 'sync' ? max.sync : c || f ? max.message : max.body); } catch (e) { return res.destroyed || reply(res, e, { error:'Bad request' }); }
     const ip = from(req);
     if (p === 'api/visit' && b?.t === 'on' && count('on', ip, HOUR) > max.signs) return reply(res, 200, { ok:true });   // many behind one address: not worth an error
     if (p === 'api/visit') return b?.t !== 'on' && count('visit', ip, HOUR) > max.visits ? reply(res, 429, { error:'Too many questions. Try again later.' }) : visits.come(ip, String(req.headers['user-agent'] || '').slice(0, 300), b) ? reply(res, 200, { ok:true }) : reply(res, 400, { error:'Bad request' });
@@ -102,6 +103,7 @@ const create = ({ root = path.join(__dirname, '..'), data = path.join(__dirname,
       for (const q of seats) { if (typeof q?.code !== 'string') continue; const t = tours.all.get(q.code), g = games.get(q.code), k = t?.members.find(p => tours.same(p.token, q.token)), p = g?.players.find(p => tours.same(p.token, q.token)); if (k) from.push(club.member(t, k)); if (p) from.push(club.seat(g, p)); }
       return club.name(b?.who, b?.name === null ? null : cleanName(b?.name), from) ? reply(res, 200, { ok:true }) : reply(res, 400, { error:'Bad request' });
     }
+    if (f) { const guard = { make:() => count('pal', ip, HOUR) > max.creates, blocked:() => count('miss', ip, HOUR / 6, 0) >= max.misses, miss:() => count('miss', ip, HOUR / 6), busy:() => count('look', ip, HOUR) > max.looks, call:() => count('call', ip, HOUR) > max.calls }; try { return reply(res, 200, f[2] ? friends.rekey(f[2], b, guard) : friends.ask(f[1] || '', b, guard)); } catch (e) { if (!(e instanceof friends.No)) throw e; return reply(res, e.status, { error:e.message }); } }
     if (d) try { return reply(res, 200, devices.ask(d[1] || '', b, ip, { make:() => count('box', ip, HOUR) > max.creates, blocked:() => count('miss', ip, HOUR / 6, 0) >= max.misses, miss:() => count('miss', ip, HOUR / 6), busy:() => count('sync', ip, HOUR) > max.syncs })); } catch (e) { if (!(e instanceof devices.No)) throw e; return reply(res, e.status, { error:e.message }); }
     if (u) try { return reply(res, 200, tours.ask(u[1] && cleanCode(u[1]), u[2], b, ip, { make:() => count('make', ip, HOUR) > max.creates, blocked:() => count('miss', ip, HOUR / 6, 0) >= max.misses, miss:() => count('miss', ip, HOUR / 6), busy:() => count('ask', ip, HOUR) > max.asks })); } catch (e) { if (!(e instanceof tours.No)) throw e; return reply(res, e.status, { error:e.message }); }
     if (m[1]) {
@@ -165,7 +167,7 @@ const create = ({ root = path.join(__dirname, '..'), data = path.join(__dirname,
     ws.on('close', () => { clearTimeout(late); const k = lines.get(ip) - 1; if (k) lines.set(ip, k); else lines.delete(ip); if (!p || sockets.get(p) !== ws) return; sockets.delete(p); setTimeout(() => { if (!sockets.has(p) && p.on) { p.on = false; if (games.get(g.code) === g) everyone(g); } }, ws.bye ? 0 : grace).unref(); });   // a short break is not worth telling the others about
   });
 
-  const timers = [setInterval(() => { write(); tours.write(); devices.write(); club.write(); visits.write(); }, 3000), setInterval(() => { for (const ws of wss.clients) { if (!ws.alive) { ws.terminate(); continue; } ws.alive = false; ws.ping(ws.due = crypto.randomBytes(8).toString('hex')); } }, 25000), setInterval(() => { for (const g of games.values()) if (old(g) && !g.players.some(p => sockets.has(p))) drop(g); for (const [k, c] of counts) if (c.end < Date.now()) counts.delete(k); tours.sweep(); devices.sweep(); }, 60000)];
+  const timers = [setInterval(() => { write(); tours.write(); devices.write(); club.write(); visits.write(); friends.write(); }, 3000), setInterval(() => { for (const ws of wss.clients) { if (!ws.alive) { ws.terminate(); continue; } ws.alive = false; ws.ping(ws.due = crypto.randomBytes(8).toString('hex')); } }, 25000), setInterval(() => { for (const g of games.values()) if (old(g) && !g.players.some(p => sockets.has(p))) drop(g); for (const [k, c] of counts) if (c.end < Date.now()) counts.delete(k); tours.sweep(); devices.sweep(); friends.sweep(); }, 60000)];
   // ---- Numbers for Grafana ---- in the text format of Prometheus. Those ending in _total begin again at midnight, which increase() understands
   const metrics = () => {
     const { days, today } = visits.look(), q = days[today] || {}, out = [], sum = o => Object.values(o || {}).reduce((a, v) => a + v, 0);
@@ -177,8 +179,8 @@ const create = ({ root = path.join(__dirname, '..'), data = path.join(__dirname,
     put('stopped_total', 'counter', 'Times a limit stopped someone', [q.no || 0]); put('errors_total', 'counter', 'Errors in the server', [q.bad || 0]); put('memory_bytes', 'gauge', 'Memory the server uses', [process.memoryUsage().rss]);
     return out.join('\n') + '\n';
   };
-  const stop = () => new Promise(done => { timers.forEach(clearInterval); write(); tours.write(); devices.write(true); club.write(true); visits.write(true); for (const ws of wss.clients) ws.terminate(); server.close(done); server.closeAllConnections(); });
-  return { server, games, tours, devices, club, visits, metrics, stop };
+  const stop = () => new Promise(done => { timers.forEach(clearInterval); write(); tours.write(); devices.write(true); club.write(true); visits.write(true); friends.write(true); for (const ws of wss.clients) ws.terminate(); server.close(done); server.closeAllConnections(); });
+  return { server, games, tours, devices, friends, club, visits, metrics, stop };
 };
 module.exports = { create, network };
 
