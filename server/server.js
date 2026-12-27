@@ -5,6 +5,7 @@
 // METRICS: a second port with numbers for Grafana. Keep it away from the internet: it has no lock.
 // NAME: what players see that this server is called. PASSWORD: only those who know it can play here. Without it the server is open to all.
 // ALLOW: other addresses the game may be opened from and still play here, with commas between, or * for all. The game's own page on GitHub always may.
+// MOVED: a new address for the game itself, such as https://example.org/golf. Players who open it here are told, and can take their rounds along. This server goes on as before.
 // PROXY=1: behind a reverse proxy, so take the visitor's address from X-Forwarded-For.
 const http = require('http'), fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto = require('crypto'), { WebSocketServer } = require('ws'), monthly = require('./tours.js'), linked = require('./devices.js'), known = require('./friends.js'), clubhouse = require('./club.js'), counter = require('./visits.js');
 const HOUR = 3600e3, DAY = 24 * HOUR;
@@ -25,7 +26,7 @@ const cleanLog = l => { if (!l || typeof l !== 'object') return null; const o = 
 // The address a limit counts for. A home gets a whole /64 of IPv6 addresses, so those are one
 const network = ip => { if (!ip.includes(':')) return ip; const v4 = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(ip); if (v4) return v4[1]; const [a, b] = ip.split('%')[0].toLowerCase().split('::'), l = a ? a.split(':') : [], r = b ? b.split(':') : []; return (b === undefined ? l : [...l, ...Array(Math.max(0, 8 - l.length - r.length)).fill('0'), ...r]).slice(0, 4).map(h => h.replace(/^0+(?=.)/, '')).join(':'); };
 
-const create = ({ root = path.join(__dirname, '..'), data = path.join(__dirname, 'data'), base = '', origin = '', proxy = false, name = '', password = '', allow = '', limit = {}, grace = 20000, now } = {}) => {
+const create = ({ root = path.join(__dirname, '..'), data = path.join(__dirname, 'data'), base = '', origin = '', proxy = false, name = '', password = '', allow = '', moved = '', limit = {}, grace = 20000, now } = {}) => {
   const max = { ...LIMIT, ...limit }, games = new Map(), sockets = new Map(), makers = new WeakMap();   // sockets: player -> the open connection. makers: game -> the address it came from, never saved
   fs.mkdirSync(data, { recursive:true });
 
@@ -99,7 +100,7 @@ const create = ({ root = path.join(__dirname, '..'), data = path.join(__dirname,
     if (get && p === 'visits') return serve(req, res, 'server/visits.html');   // empty without the key
     if (p.startsWith('api/') && may(req.headers.origin)) { res.setHeader('access-control-allow-origin', req.headers.origin); res.setHeader('vary', 'origin'); if (req.method === 'OPTIONS') { res.writeHead(204, { 'access-control-allow-methods':'GET, POST', 'access-control-allow-headers':'content-type, x-golf-key', 'access-control-max-age':'7200' }); return res.end(); } }
     const no = () => shut(req.headers['x-golf-key'], from(req));
-    if (get && p === 'api/hello') return reply(res, 200, { golf:1, p:PROTO, v:version(), ...(title ? { name:title } : {}), ...(no() ? { locked:true } : {}) });
+    if (get && p === 'api/hello') return reply(res, 200, { golf:1, p:PROTO, v:version(), ...(title ? { name:title } : {}), ...(moved ? { moved } : {}), ...(no() ? { locked:true } : {}) });
     if (get && p === 'api/health') { let h = null; try { h = Math.floor((Date.now() - fs.statSync(path.join(data, '.backup')).mtimeMs) / HOUR); } catch {} return reply(res, 200, { ok:true, backup:h }); }   // how many hours old the latest copy is, for a check from outside. null: none is known
     if (p.startsWith('api/') && p !== 'api/visits') { const n = no(); if (n) return reply(res, n, { error:n === 401 ? 'This server has a password.' : 'Too many wrong passwords. Try again in ten minutes.' }); }   // the page with visits has a key of its own
     if (get && p === 'api/club') return reply(res, 200, club.look());
@@ -199,7 +200,7 @@ const create = ({ root = path.join(__dirname, '..'), data = path.join(__dirname,
 module.exports = { create, network };
 
 if (require.main === module) {
-  const e = process.env, port = +e.PORT || 8000, s = create({ data:e.DATA || undefined, base:(e.BASE || '').replace(/\/+$/, ''), origin:(e.ORIGIN || '').replace(/\/+$/, ''), proxy:e.PROXY === '1', name:e.NAME, password:e.PASSWORD, allow:e.ALLOW });
+  const e = process.env, port = +e.PORT || 8000, s = create({ data:e.DATA || undefined, base:(e.BASE || '').replace(/\/+$/, ''), origin:(e.ORIGIN || '').replace(/\/+$/, ''), proxy:e.PROXY === '1', name:e.NAME, password:e.PASSWORD, allow:e.ALLOW, moved:e.MOVED });
   s.server.listen(port, () => console.log(`Blekinge Golf on http://localhost:${port}${(e.BASE || '').replace(/\/+$/, '')}/`));
   if (+e.METRICS) http.createServer((req, res) => { const ok = req.url === '/metrics'; res.writeHead(ok ? 200 : 404, { 'content-type':'text/plain; version=0.0.4; charset=utf-8' }); res.end(ok ? s.metrics() : ''); }).listen(+e.METRICS);
   for (const n of ['SIGTERM', 'SIGINT']) process.on(n, () => s.stop().then(() => process.exit(0)));

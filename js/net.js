@@ -2,7 +2,7 @@
 // Each browser plays its own round and sends how it stands: all of it every time, so a lost message never matters.
 {
 // ---- Which server ---- '' is the one this page came from. Others are known by their address, and what belongs to one never mixes with another: each has its own boxes in the browser, and the page is loaded again when the server is changed
-const PROTO = 1, LIST = 'golf-servers', N = G.net = { at:'', on:false, off:false, locked:false, old:false, seen:false, title:'', v:0, code:'', up:false, heard() {}, lost() {}, ended() {} };   // PROTO: see server/server.js. on: there is a server, and it lets us in. off: no answer, so there may be one. locked: it wants a password. old: it talks in another way. seen: it has been looked for. title: what it is called. v: the version this page runs. up: the line is open. heard(message), lost(): the line broke and is being mended, ended(why): it is over
+const PROTO = 1, LIST = 'golf-servers', N = G.net = { at:'', on:false, off:false, locked:false, old:false, seen:false, title:'', moved:'', v:0, code:'', up:false, heard() {}, lost() {}, ended() {} };   // PROTO: see server/server.js. on: there is a server, and it lets us in. off: no answer, so there may be one. locked: it wants a password. old: it talks in another way. seen: it has been looked for. title: what it is called. moved: the new address of the game itself, if the page's own server names one. v: the version this page runs. up: the line is open. heard(message), lost(): the line broke and is being mended, ended(why): it is over
 const web = !window.claude && /^http/.test(location.protocol), base = location.href.split(/[?#]/)[0].replace(/[^/]*$/, '').replace(/\/$/, ''), LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/;
 const all = (() => { try { const o = JSON.parse(localStorage.getItem(LIST)); if (Array.isArray(o?.list)) return o; } catch {} return { at:'', list:[] }; })(), store = () => { try { localStorage.setItem(LIST, JSON.stringify(all)); } catch {} }, find = at => all.list.find(q => q.at === at);
 N.can = web; N.tidy = text => {      // an address as it was written, or null. '' for this page's own server
@@ -27,7 +27,7 @@ const tame = (k, v) => typeof v === 'string' ? v.replace(/[<>"]/g, '') : v && ty
 const url = (path, at = N.at) => (at ? at + '/' : '') + path, pass = key => key ? { 'x-golf-key':encodeURIComponent(key) } : {}, open = async (r, packed) => JSON.parse(await r.text(), packed ? (k, v) => k === 'd' && typeof v === 'string' ? v : tame(k, v) : tame); N.tame = tame;   // packed: rounds from linked devices are text in d, and js/link.js throws out those that hold anything odd
 N.hello = async (at, key) => {       // what a server says about itself, without going there
   try { const r = await fetch(url('api/hello', at), { cache:'no-store', headers:pass(key), signal:AbortSignal.timeout(8000) }), b = r.ok ? await open(r).catch(() => null) : null; if (b?.golf !== 1) return { ok:false, off:r.status >= 500 || !!at };
-    return { ok:true, off:false, old:b.p !== undefined && b.p !== PROTO, locked:!!b.locked, name:typeof b.name === 'string' ? b.name.slice(0, 40) : '', v:b.v }; } catch { return { ok:false, off:true }; }
+    return { ok:true, off:false, old:b.p !== undefined && b.p !== PROTO, locked:!!b.locked, name:typeof b.name === 'string' ? b.name.slice(0, 40) : '', moved:typeof b.moved === 'string' && N.tidy(b.moved) || '', v:b.v }; } catch { return { ok:false, off:true }; }
 };
 
 const KEY = N.box('golf-net'), read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }, write = v => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch {} };
@@ -40,11 +40,12 @@ N.post = post; N.get = async path => { const r = await fetch(url(path), { cache:
 N.nice = c => c.slice(0, 4) + '-' + c.slice(4);
 let home = false;                    // the page's own server has answered
 N.find = async () => {               // a Claude artifact can't reach a server, and a plain web server has none
-  if (!web) return false; const r = await N.hello(N.at, find(N.at)?.key); N.seen = true; N.off = r.off; N.old = !!r.old; N.locked = !!r.locked; N.on = r.ok && !r.old && !r.locked; N.title = r.name || ''; if (r.ok && !N.at) home = true;
+  if (!web) return false; const r = await N.hello(N.at, find(N.at)?.key); N.seen = true; N.off = r.off; N.old = !!r.old; N.locked = !!r.locked; N.on = r.ok && !r.old && !r.locked; N.title = r.name || ''; if (r.ok && !N.at) { home = true; N.moved = N.safe(r.moved) ? r.moved : ''; }
   const q = find(N.at); if (r.ok && q && (q.name || '') !== N.title) { q.name = N.title; store(); } return N.on;
 };
 N.newer = async () => {              // the number of another version where this page came from, or 0. Also 0 without an answer, as then a reload would end at an error page
-  if (!mine || !N.at && !home) return 0; try { const r = await fetch('api/hello', { cache:'no-store', signal:AbortSignal.timeout(3000) }), b = r.ok && await r.json(); return b && b.golf === 1 && Number.isInteger(b.v) && b.v > 0 && b.v !== mine ? b.v : 0; } catch { return 0; }
+  if (!mine || !web) return 0; try { const r = await fetch(home ? 'api/hello' : 'index.html', { cache:'no-store', signal:AbortSignal.timeout(5000) }); if (!r.ok) return 0;
+    const v = home ? await open(r).then(b => b.golf === 1 && b.v) : +(/<meta name="version" content="(\d+)"/.exec(await r.text())?.[1] || 0); return Number.isInteger(v) && v > 0 && v !== mine ? v : 0; } catch { return 0; }   // without a server the page itself tells
 };
 // How many play, see server/visits.js. No name and no score, and nothing at all without a connection
 // fresh: the browser itself notes the day it last came, and says only if this is its first visit today, and then if it is also the first this week, this month or ever. So the server can count different players without knowing one from another

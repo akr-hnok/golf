@@ -235,6 +235,10 @@ Every push to `main` is tested and released by GitHub: an image, `ghcr.io/osbe/g
 
 The chart in `helm/golf` runs the server without admin rights, with files it can only read except for the saved games, and without access to the rest of the network. It expects Traefik, and a certificate in the secret named in `values.yaml`. The limits per address only work if Traefik passes on the visitor's real address.
 
+**GitHub Pages.** The same push publishes the game itself at https://osbe.github.io/golf/. `node tools/pages.js out` makes that folder: the files of the game, with the rules that the server otherwise sends in its headers written into the page. It works on any web server that hands out files. An open game there looks for a new version in `index.html`, as there is no `api/hello`.
+
+`MOVED` on a server, `moved` in the chart, names a new address for the game itself. Players who open the game from that server are told, and a button takes them there with a code that links the two addresses, so that their rounds come along.
+
 **A name and a password.** Anyone can run a server, and players add it under Multiplayer, Server. `NAME` is what they see that it is called. With `PASSWORD` only those who know it can play there, but anyone can still open the game itself and play alone. Choose a long one: wrong guesses are limited for each address, but not in total. In the chart they are `name` and `passwordSecret`, a Secret with the key `password`.
 
 A server needs https, as a page with https may not talk to one without. The game may be opened from the server's own address and from its page on GitHub, `osbe.github.io`. To let in the game from other addresses, list them in `ALLOW`, or write `*` for all. No cookies are used, so another page can't act as a player.
