@@ -55,7 +55,7 @@ Each browser works out its own shots and sends the finished ones, so nothing is 
 - `server/club.js`: the numbers for the clubhouse, in one file
 - `server/visits.js`: counts visits, and `server/visits.html` shows them to the owner
 - `server/devices.js`: the rounds of linked devices, in one file for each player, and the codes that link them
-- `server/friends.js`: the players on this server: who they are, who is friends with whom, and invitations to online games, in one file
+- `server/friends.js`: the players on this server: who they are, who is friends with whom, invitations to online games, and who has the game open, in one file
 - `server/records.js`: what goes into a player's results when an online game or a month is over
 - `js/replay.js`: which cameras a replay uses, and where they stand
 - `js/scene.js`: land, grass, sea, sky, light and mist, trees, birds, flag and divots
@@ -70,6 +70,7 @@ Each browser works out its own shots and sends the finished ones, so nothing is 
   - `js/menu.js`: the menu pages, the first page and the course behind them
   - `js/stats.js`: your rounds, the clubhouse, and installing the game
   - `js/devices.js`: the page for linked devices
+  - `js/lobby.js`: the page with who is here and the open games
   - `js/players.js`: the page with a player's results
   - `js/pals.js`: the page for friends, and invitations wherever they show
   - `js/servers.js`: the page with servers: which one is in use, and how to add one. The list itself is in `js/net.js`
@@ -218,6 +219,12 @@ node test/players.js
 ```
 
 This checks what counts in a player's results and when, and who may see them.
+
+```bash
+node test/here.js
+```
+
+This checks who is in the list of who is here and for whom, open games, invitations from players who aren't friends, and blocking.
 
 ```bash
 node test/servers.js
