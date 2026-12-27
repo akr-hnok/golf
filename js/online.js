@@ -82,7 +82,7 @@ const room = m => {
   whoIn();
 };
 const quitNet = why => { N.close(); if (play.R?.net) G.menu.menu(); else mark0(''); if (play.page === 'room') G.menu.swap('multi'); else if (play.page === 'home') G.menu.turnTo('multi'); say(why); };
-const named = () => { const n = set.names[0].trim(); if (!n) { say(tr('Write your name first.')); $('meN').focus(); } return n; };
+const named = () => { const n = G.words.myName(); if (!n) { say(tr('Write your name first.')); $('meN').focus(); } return n; };
 const enter = async (get, month) => { const n = named(); if (!n) return; say(''); G.audio.start(); $('start').disabled = true; try { const c = await get(n); G.friends.play(true); if (month) { mark0(''); G.menu.openMonth(c, G.menu.swap); } else N.open(c); } catch (e) { say(e.message); } $('start').disabled = false; };
 const sendSums = () => { for (const q of play.R.net.sums) if (!q.sent) q.sent = N.send({ t:'cpu', i:q.i, rival:q.rival, score:q.score }); };   // each once. The server does not tell what it has before the hole is finished here
 let off = false;                    // the line is down, and the player knows

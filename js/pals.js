@@ -35,7 +35,7 @@ const card = () => {                 // under the card when an online game is ov
   const R = play.R, over = R?.net && play.cardMode === 'over'; put('cardPals', over && N.on ? list('', asks()) + list(tr('Play together again?'), meet(R.field.filter(f => f.net).map(f => ({ id:f.rival - 100, name:f.name })), R.net.code)) : '');
 };
 
-F.name = () => set.names[0].trim(); F.busy = () => !!play.R; F.wide = () => !play.R && (play.page === 'lobby' || play.page === 'room');
+F.name = G.words.myName; F.busy = () => !!play.R; F.wide = () => !play.R && (play.page === 'lobby' || play.page === 'room');
 F.changed = () => { if (play.phase === 'menu' && !play.R) { if (play.page === 'home' || play.page === 'multi') calm(); else if (play.page === 'friends') { if (!document.querySelector('#palL .sure')) page(); } else if (play.page === 'room') room(); else if (play.page === 'lobby' && !document.querySelector('#lobL .sure')) G.lobby.page(); } card(); };
 F.called = c => { if (play.R) toast(tr`${c.name} invites you to a game`, 0, 4000); };   // in the middle of a round. The invitation itself waits on the first page
 const act = async (b, f) => { const loud = m => play.R ? toast(G.trAny(m), 1, 4000) : say(m); if (!play.R) say(''); b.disabled = true; try { await f(); } catch (e) { loud(e.message); } b.disabled = false; F.changed(); };
