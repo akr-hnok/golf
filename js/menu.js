@@ -60,7 +60,7 @@ const going = () => (N.on ? N.mine() : []).map(g => { const s = N.games[g.code];
 const goText = q => !q || !q.done && !q.begun ? tr('Open') : q.done ? tr('Results') : tr('Go on');
 const mineList = () => {
   const mine = going(), list = allMine ? mine : mine.slice(0, FEW), head = `<h3>${tr('Your games')}</h3>`;
-  $('netMine').innerHTML = mine.length ? head + '<ul>' + list.map(({ g, s, q }) => `<li><div><strong>${esc(s ? describe(s.cfg, 1) : N.nice(g.code))}</strong><span>${q ? q.text : G.stats.day(g.at)}</span></div><button type="button" data-code="${esc(g.code)}">${goText(q)}</button></li>`).join('') + '</ul>' + (list.length < mine.length ? `<button type="button" id="netAll">${tr`Show all ${mine.length}`}</button>` : '') : ''; if ($('netAll')) $('netAll').onclick = e => { e.stopPropagation(); allMine = true; mineList(); };
+  $('netMine').innerHTML = mine.length ? head + '<ul>' + list.map(({ g, s, q }, k) => `<li><div><strong>${esc(s ? describe(s.cfg, 1) : N.nice(g.code))}</strong><span>${q ? q.text : G.stats.day(g.at)}</span></div><button type="button" data-code="${esc(g.code)}"${k || q?.done ? '' : ' class="main"'}>${goText(q)}</button></li>`).join('') + '</ul>' + (list.length < mine.length ? `<button type="button" id="netAll">${tr`Show all ${mine.length}`}</button>` : '') : ''; if ($('netAll')) $('netAll').onclick = e => { e.stopPropagation(); allMine = true; mineList(); };
   $('monthMine').innerHTML = L.all().length ? (mine.length ? '' : head) + '<ul>' + L.all().map(c => { const s = L.find(c); return `<li><div><strong>${tr('Monthly tour')}: ${esc(listed(s.members.slice(0, 3).map(p => p.name)))}${s.members.length > 3 ? tr` and ${s.members.length - 3} more` : ''}</strong><span>${monthLook(s)}</span></div><button type="button" data-code="${c}">${tr`Open`}</button></li>`; }).join('') + '</ul>' : '';
 };
 const tourNext = t => tr`${t.open ? tr('Resume') : tr('Tee off')} at ${G.COURSES[t.list[t.k]].name}`;
@@ -106,7 +106,7 @@ const opts = () => {
 const segs = () => {
   if (play.phase === 'menu') draw();
   seg('lang', ['English', 'Svenska'], +(G.lang === 'sv'), i => { const l = i ? 'sv' : 'en'; if (l === G.lang) return; set.lang = l; keep(); location.reload(); });   // the texts are read when the page loads
-  seg('units', [tr('Yards'), tr('Metres')], +(set.units === 'm'), i => set.units = i ? 'm' : 'yd'); seg('sound', [tr('Sound off'), tr('Sound on')], set.sound, i => { if (+G.audio.on !== i) G.audio.toggle(); set.sound = i; }); seg('again', [tr('Replays off'), tr('Replay great shots')], set.again, i => set.again = i); seg('qual', [tr('Fast'), tr('Balanced'), tr('Finest')], set.qual, i => { set.qual = i; G.start.pace.reset(i); G.start.sharp(); });
+  seg('units', [tr('Yards'), tr('Metres')], +(set.units === 'm'), i => set.units = i ? 'm' : 'yd'); seg('sound', [tr('Off'), tr('On')], set.sound, i => { if (+G.audio.on !== i) G.audio.toggle(); set.sound = i; }); seg('again', [tr('Off'), tr('Great shots')], set.again, i => set.again = i); seg('qual', [tr('Fast'), tr('Balanced'), tr('Finest')], set.qual, i => { set.qual = i; G.start.pace.reset(i); G.start.sharp(); }); $('qualN').textContent = [tr('For phones and older computers. It runs smoothly and saves the battery.'), tr('Finer grass, shadows and trees, for most computers.'), tr('Everything at its best, for a fast graphics card.')][set.qual];
 };
 const rows = () => {                // friends on this device: two people, and up to two more who can be computer players
   set.kinds[0] = set.kinds[1] = 'human'; if (set.kinds[2] === 'off') set.kinds[3] = 'off';

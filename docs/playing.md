@@ -1,6 +1,6 @@
 # How to play
 
-New to the game? Press Learn to play on the first page, or under Settings: three short lessons.
+New to the game? Press Learn to play on the first page, or under How to play: three short lessons.
 
 1. **Aim** with the left and right arrows, or drag the view. An arrow on the grass shows the direction, but not where the ball will land.
 2. **Pick a club** with the up and down arrows. The distance shown is the carry from your lie.
@@ -48,7 +48,7 @@ You can also tap three times instead of holding: start, power, snap.
 
 Any player can be a person or one of the computer's six players. Play 18 holes, either nine, or a single hole.
 
-**Start menu.** Choose Single player or Multiplayer at the top, who plays, the course, and then the level, length, tees and light of the round. Each choice is remembered, and Back, or the browser's own Back button, takes you one page back. Under Continue are at most three ways to go on: an unfinished round, an online game you haven't finished, a tour or an away match, and Play again, which starts a new round with the same choices as the last one. Only the button at the end of each row does something. Settings, such as yards or metres and sound, has its own page.
+**Start menu.** Choose Single player or Multiplayer at the top, who plays, the course, and then the level, length, tees and light of the round. Each choice is remembered, and Back, or the browser's own Back button, takes you one page back. Under Continue are at most three ways to go on: an unfinished round, an online game you haven't finished, a tour or an away match, and Play again, which starts a new round with the same choices as the last one. Only the button at the end of each row does something. How to play explains the swing, the clubs and the games, and Settings has language, yards or metres, sound, replays and graphics.
 
 **Games.** Strokes counts every shot. In **match play**, for two, each hole is won, lost or halved, and the match ends when the lead is larger than the holes left, for example 3 & 2. In **skins**, for two to four, you take a hole's skin by winning it outright, and a tied hole carries its skin over to the next. In both, a player who can no longer win or halve a hole picks up. Unfinished holes don't count in the statistics, but your matches and skins do.
 
