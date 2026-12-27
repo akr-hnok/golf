@@ -8,7 +8,7 @@ const key = () => ({ id:F.id(), token:F.token() }), known = g => G.COURSES[g.cfg
 const row = (g, k) => `<li><div><strong>${esc(describe(g.cfg, 1))}</strong><span>${esc(listed(g.players.slice(0, 3).map(p => p.name)))}${g.players.length > 3 ? tr` and ${g.players.length - 3} more` : ''}. ${g.closed ? day(g.ends) : tr`Open until ${until(g.ends)}`}</span></div><button type="button" data-k="${k}">${tr('Open')}</button></li>`;
 const page = () => {
   const a = list, none = a && !a.mine.length && !a.open.length; $('olN').textContent = !N.on ? tr('There is no connection to the server right now.') : failed ? G.trAny(failed) : !a ? tr('Loading...') : none ? tr('No games yet. An online game comes here when you have finished a hole in it.') : tr('Choose a game to see how it was played. Games are kept for a year.');
-  const part = (h, l) => l.length ? `<h3>${h}</h3><ul>${l.map(g => row(g, a.all.indexOf(g))).join('')}</ul>` : ''; $('olL').innerHTML = !N.on || !a ? '' : part(tr('Games you have played'), a.mine) + part(tr('Open games that are over'), a.open);
+  const part = (h, l) => l.length ? `<h3>${h}</h3><ul>${l.map(g => row(g, a.all.indexOf(g))).join('')}</ul>` : ''; $('olL').innerHTML = !N.on || !a ? '' : part(tr('Still being played'), a.mine.filter(g => !g.closed)) + part(tr('Games you have played'), a.mine.filter(g => g.closed)) + part(tr('Open games that are over'), a.open);
 };
 const load = async () => {
   const k = ++turn; failed = ''; if (!F.on()) list = { mine:[], open:[], all:[] }; else try { const a = await N.post('api/old', key()); if (k !== turn) return; const mine = (a.mine || []).filter(known), open = (a.open || []).filter(known); list = { mine, open, all:[...mine, ...open] }; } catch (e) { if (k !== turn) return; list = null; failed = e.message; }
@@ -20,7 +20,7 @@ const choose = async g => {
 const wanted = i => { const ids = game.has?.[i] || [], p = game.players[who - 1]; return p ? ids.includes(p.id) : ids.length > 0; }, holes = () => game.cfg.holes.map((_, i) => i).filter(wanted);
 const gamePage = () => {             // the card, and what there is to see
   const g = game; if (!g) return; const c = g.cfg, par = i => G.COURSES[c.course].holes[c.holes[i]]?.par || 0, over = p => p.scores.reduce((a, s, i) => a + s - par(i), 0), all = [...g.players].sort((a, b) => b.scores.length - a.scores.length || over(a) - over(b)), has = holes();
-  $('ogN').textContent = [describe(c, 1), g.closed ? day(g.ends) : tr`Open until ${until(g.ends)}`, g.you != null && stand(g).text].filter(Boolean).join('. ') + '.'; $('ogB').innerHTML = G.cards.sheet({ course:c.course, tee:c.tee, holes:c.holes, mode:0, level:c.level, players:all }, all);
+  $('ogN').textContent = [describe(c, 1), (g.closed || g.you == null) && day(g.ends), g.you != null && stand(g).text].filter(Boolean).join('. ') + '.'; $('ogB').innerHTML = G.cards.sheet({ course:c.course, tee:c.tee, holes:c.holes, mode:0, level:c.level, players:all }, all);
   $('ogW').hidden = !has.length && !who; seg('ogWho', [tr('Everyone'), ...g.players.map(p => esc(p.name))], who, i => { who = i; draw(); }); $('ogH').innerHTML = has.length ? `<h3>${tr('Watch')}</h3><div class="holesB">${c.holes.map((h, i) => `<button type="button" data-i="${i}"${has.includes(i) ? '' : ' disabled'}>${h + 1}</button>`).join('')}</div>` : '';
   $('ogS').textContent = !g.has ? tr('Loading...') : !Object.keys(g.has).length ? tr('No shots were saved from this game.') : !has.length ? tr('There are no shots by this player.') : tr('Press a hole. When it is over, the next one follows.');
 };

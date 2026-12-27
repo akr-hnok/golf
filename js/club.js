@@ -8,7 +8,7 @@ C.sums = d => {                      // everything that needs par. kinds: holes 
     const c = G.COURSES[i]; if (!c || c.gone) continue; let n = 0, over = 0; const holes = [];
     for (const [h, a] of Object.entries(q.holes)) { const par = c.holes[h]?.par; if (!par) continue; const k = a.slice(1).reduce((x, v) => x + v, 0); if (!k) continue; n += k; over += a[0] - par * k; holes.push({ h:+h, par, n:k, avg:a[0] / k, over:a[0] / k - par }); a.forEach((v, s) => { if (s) kinds[s === 1 ? 0 : s - par < -1 ? 1 : s - par > 1 ? 5 : s - par + 3] += v; }); }
     const sure = holes.filter(h => h.n >= C.FEW).sort((a, b) => b.over - a.over || a.h - b.h), many = sure.length > 5;
-    courses.push({ i:+i, n:q.n, avg:n ? over / n * 18 : null, best:q.best && { ...q.best, over:q.best.t - c.holes.reduce((x, h) => x + h.par, 0) }, hard:many ? sure.slice(0, 3) : [], easy:many ? sure.slice(-3).reverse() : [] });
+    courses.push({ i:+i, n:q.n, avg:n >= 18 ? over / n * 18 : null, best:q.best && { ...q.best, over:q.best.t - c.holes.reduce((x, h) => x + h.par, 0) }, hard:many ? sure.slice(0, 3) : [], easy:many ? sure.slice(-3).reverse() : [] });
   }
   return { kinds, courses:courses.sort((a, b) => b.n - a.n || a.i - b.i) };
 };

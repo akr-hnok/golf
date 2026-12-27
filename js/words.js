@@ -35,6 +35,7 @@ const modeOf = (s, w) => w === 'solo' ? [0, s.foeMode, 3, 4, 5][s.solo] : w === 
 const LENGTHS = [...ROUNDS.map(q => q[0]), tr('2 rounds'), tr('4 rounds')], roundOf = (s, w) => w === 'net' || s.round < 4 ? s.round : 0;   // several rounds: online, or in a tournament
 const rivalOf = k => /^cpu/.test(k) ? G.RIVALS[+k.slice(3) || 0] : null, days = n => Array.from({ length:18 * n }, (_, i) => i % 18);
 const holesOf = (s, w) => { const k = roundOf(s, w), q = ROUNDS[k]; return modeOf(s, w) === 5 ? days(1) : modeOf(s, w) === 4 ? days(4) : modeOf(s, w) === 3 ? days(EVENTS[s.days]) : k > 3 ? days(k === 4 ? 2 : 4) : k === 3 ? [s.one] : Array.from({ length:q[2] - q[1] }, (_, i) => q[1] + i); };
+const myName = () => { const n = set.names[0].trim(); return /^(Player|Spelare) \d$/.test(n) ? '' : n; };   // empty until the player has written one, as others should not have to meet Player 1
 const nameOf = (s, i) => s.names[i].trim() || tr('Player ') + (i + 1);
 const whoOf = (s, w) => {
   const m = modeOf(s, w), k = kindsOf(s, w), all = k.map((q, i) => rivalOf(q)?.name || (q === 'human' ? nameOf(s, i) : '')).filter(Boolean), game = m > 3 ? ', ' + (m === 4 ? TOUR : TEAM) : m ? ', ' + MODES[m][0].toLowerCase() : '';
@@ -48,6 +49,6 @@ const games = (id, k, cur, put) => {  // only the games that fit who is playing.
 
 G.words = {
   $, COURSES, D, EVENTS, FOES, LENGTHS, LEVELS, MATES, MODES, SIDES, TEAM, THERE, TOUR, V, clubs, course, days, done, esc, farOf, games, holesOf,
-  kindsOf, many, modeOf, nameOf, near, parOf, rel, rivalOf, roundOf, save, set, store, toPar, toast, whoOf
+  kindsOf, many, modeOf, myName, nameOf, near, parOf, rel, rivalOf, roundOf, save, set, store, toPar, toast, whoOf
 };
 }

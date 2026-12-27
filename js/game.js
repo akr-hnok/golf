@@ -22,7 +22,7 @@ const begin = resume => {
   if (!resume && !play.R.i && !play.R.lesson) { play.R.id ||= B.id(); N.played('start', play.R); }
   N.playing(play.R);
   G.menu.halt(); G.menu.unwind(() => G.online.mark0(N.code));
-  body.className = 'intro'; play.phase = 'load'; play.P = null; hud0(); const n = play.R.holes[play.R.i], work = play.moving = loading(n); cover(n);
+  $('bMenu').textContent = play.R.lesson ? tr('Leave the lesson') : tr('Save and leave'); body.className = 'intro'; play.phase = 'load'; play.P = null; hud0(); const n = play.R.holes[play.R.i], work = play.moving = loading(n); cover(n);
   setTimeout(async () => {
     if (play.moving !== work) return; if (!G.has(play.R.course || 0)) { $('hlP').textContent = tr('Getting the course'); try { await G.need(play.R.course || 0); } catch { if (play.moving === work) { const c = G.COURSES[play.R.course || 0].name; G.menu.menu(); G.online.say(tr`${c} could not be loaded. Check the connection and try again.`); } return; } if (play.moving !== work) return; }
     play.shot = play.reel = null; $('bAgain').hidden = $('bTv').hidden = true;
