@@ -34,29 +34,47 @@ R.cuts = (s, h, tall) => {
 R.time = s => {
   s.end = (s.f.length / 3 - 1) / HZ; s.land ||= s.end; s.ts = 0; for (let i = 0, was = null; i < s.take.length; i++) { const e = s.take[i]; s.ts += was && was.ph === e.ph ? Math.max(0, e.a.t - was.a.t) : e.a.t; e.T = s.ts; was = e; } return s;
 };
-// A shot as a short text, to send to friends: numbers only, thousandths, half as many pictures. unpack checks everything, as it comes from someone else's computer.
-const EV = ['bounce', 'splash', 'leaves', 'wood', 'pin', 'lip', 'cup'], RE = ['swing', 'yes', 'oh'], LOOK = ['turn', 'arms', 'hips', 'sway', 'wide', 'dip', 'fin', 'arch', 'hold', 'wag', 'pace', 'waits', 'bob', 'let'], K = v => Math.round(v * 1000), SURFS = () => Object.keys(G.SURF), MAX = 14000;
-R.pack = s => {
-  const back = [], down = [], m = s.move; let T = -1;
-  s.take.forEach((e, i) => { const n = s.take[i + 1]; if (e.T - T < .03 && n && n.ph === e.ph) return; T = e.T; if (e.ph === 'back') back.push(K(e.a.t), K(e.a.u), K(e.a.v)); else down.push(K(e.a.t)); });
-  for (let k = 2; k < 40; k *= 2) {
-    const f = [], n = s.f.length / 3, was = [0, 0, 0]; for (let i = 0; i < n; i = i === n - 1 ? n : Math.min(n - 1, i + k)) for (let c = 0; c < 3; c++) { const v = K(s.f[i * 3 + c]); f.push(v - was[c]); was[c] = v; }   // each place as the way from the one before
-    const d = JSON.stringify([[K(s.x), K(s.z), K(s.dir), s.club, SURFS().indexOf(s.surf), K(s.power), K(s.err), +!!s.small, +!!s.holed], ['u', 'v', 'dur', 'rate'].map(q => K(m[q])), s.peg ? [K(s.peg.x), K(s.peg.y), K(s.peg.z)] : [], LOOK.map(q => K(s.look[q])), s.look.re.flatMap(e => [RE.indexOf(e.kind), K(e.at), K(e.amt ?? 1)]), back, down, s.ev.filter(e => EV.includes(e.type)).slice(-60).flatMap(e => [EV.indexOf(e.type), K(e.q), K(e.v || 0), K(e.x), K(e.y), K(e.z)]), k, f]);
-    if (d.length <= MAX) return d;
+// ---- A shot in few bytes ---- To send to friends and to save. One list of whole numbers, small ones in one byte, so most are the way from the one before.
+// The flight is only the places that are needed: between two of them runs a smooth curve, from the speed at the first to the speed at the last, at most OFF metres from where the ball was.
+// In order: FORM, the shot (x, z, dir, club, surf, power, err, 1 small + 2 holed), move, peg (0, or 1 and x, y, z), look, re, the swing back, the swing down, the flight, ev. Before each list comes how long it is.
+const FORM = 1, EV = ['bounce', 'splash', 'leaves', 'wood', 'pin', 'lip', 'cup'], RE = ['swing', 'yes', 'oh'], LOOK = ['turn', 'arms', 'hips', 'sway', 'wide', 'dip', 'fin', 'arch', 'hold', 'wag', 'pace', 'waits', 'bob', 'let'], MOVE = ['u', 'v', 'dur', 'rate'], SURFS = () => Object.keys(G.SURF), MAX = 4000;
+const K = v => Math.round(v * 1000), U = v => v / 1000, P = .005, Q = P / 8, LONG = 600, OFF = .02;   // P: how exact a place is, Q: a speed, in metres a picture. LONG: pictures in one curve
+const curve = (a, b, m, n, u, L) => { const v = u * u, w = v * u; return (2 * w - 3 * v + 1) * a + (3 * v - 2 * w) * b + ((w - 2 * v + u) * m + (w - v) * n) * L; };
+const bytes = a => { const o = []; for (let v of a) { v = v < 0 ? -v * 2 - 1 : v * 2; while (v > 127) { o.push(v % 128 + 128); v = Math.floor(v / 128); } o.push(v); } return Uint8Array.from(o); };
+const numbers = b => { const o = []; let v = 0, m = 1; for (const c of b) { v += c % 128 * m; if (c > 127) { if ((m *= 128) > 2 ** 35) return null; continue; } o.push(v % 2 ? -(v + 1) / 2 : v / 2); v = 0; m = 1; } return m === 1 ? o : null; };   // null: cut off, or a number that is too big
+R.text = b => btoa(String.fromCharCode(...b)); R.bytes = t => { try { return Uint8Array.from(atob(t), c => c.charCodeAt(0)); } catch { return null; } };
+const flight = (f, off) => {        // how many pictures, the first place, how many curves, and for each its length, how far its end is from straight on, and the two speeds
+  const n = f.length / 3, o = [], g = (i, c) => Math.round(f[i * 3 + c] / P), sp = (i, j, c) => Math.round((f[j * 3 + c] - f[i * 3 + c]) / (j - i) / Q);
+  const fit = (i, L) => { const m = [0, 1, 2].map(c => [g(i, c) * P, g(i + L, c) * P, sp(i, i + 1, c), sp(i + L - 1, i + L, c)]); for (let t = 1; t < L; t++) { let e = 0; for (let c = 0; c < 3; c++) e += (curve(m[c][0], m[c][1], m[c][2] * Q, m[c][3] * Q, t / L, L) - f[(i + t) * 3 + c]) ** 2; if (e > off * off) return null; } return m; };
+  let i = 0, many = 0; while (i < n - 1) {
+    const top = Math.min(n - 1 - i, LONG); let L = 1, no = top + 1; for (let t = 2; t < no; t = Math.min(t * 2, top)) { if (!fit(i, t)) no = t; else { L = t; if (t === top) break; } } while (no - L > 1) { const t = L + no >> 1; if (fit(i, t)) L = t; else no = t; }
+    const m = fit(i, L); o.push(L); m.forEach(([, , a, b], c) => o.push(g(i + L, c) - g(i, c) - Math.round(a * Q * L / P), a, b - a)); i += L; many++;
   }
+  return [n, g(0, 0), g(0, 1), g(0, 2), many, ...o];
+};
+R.pack = s => {                     // the bytes. null: this shot can't be sent
+  const back = [], down = [], lie = [K(s.x), K(s.z)], ev = s.ev.filter(e => EV.includes(e.type)).slice(-60), re = s.look.re.slice(0, 3).filter(e => RE.includes(e.kind)); let T = -1, a = [0, 0, 0], d = 0, q = 0;
+  s.take.forEach((e, i) => { const n = s.take[i + 1]; if (e.T - T < .03 && n && n.ph === e.ph) return; T = e.T; if (e.ph === 'back') { const b = [K(e.a.t), K(e.a.u), K(e.a.v)]; back.push(...b.map((v, c) => v - a[c])); a = b; } else { down.push(K(e.a.t) - d); d = K(e.a.t); } });
+  const o = [FORM, ...lie, K(s.dir), s.club, SURFS().indexOf(s.surf), K(s.power), K(s.err), +!!s.small + 2 * !!s.holed, ...MOVE.map(k => K(s.move[k])), ...s.peg ? [1, K(s.peg.x) - lie[0], K(s.peg.y), K(s.peg.z) - lie[1]] : [0], ...LOOK.map(k => K(s.look[k])), re.length, ...re.flatMap(e => [RE.indexOf(e.kind), K(e.at), K(e.amt ?? 1)]), back.length / 3, ...back, down.length, ...down];
+  const last = [ev.length, ...ev.flatMap(e => { const b = R.at(s, e.q), t = K(e.q) - q; q += t; return [EV.indexOf(e.type), t, K(e.v || 0), ...['x', 'y', 'z'].map(k => Math.round((e[k] - b[k]) * 100))]; })];
+  for (let off = OFF; off < 2; off *= 3) { const b = bytes([...o, ...flight(s.f, off), ...last]); if (b.length <= MAX) return b; }
   return null;
 };
 let guests = 0;
-R.unpack = (d, hole) => {           // null if anything is wrong with it. Values that are only too big are brought back to what the game itself can make
-  let q; try { q = JSON.parse(d); } catch { return null; } const nums = (a, n, min = 0) => Array.isArray(a) && a.length % n === 0 && a.length >= min * n && a.length <= 9000 && a.every(v => Number.isInteger(v) && Math.abs(v) < 5e6);
-  if (!Array.isArray(q) || q.length !== 10 || !nums(q[0], 9, 1) || !nums(q[1], 4, 1) || !nums(q[2], 3) || !nums(q[3], LOOK.length, 1) || !nums(q[4], 3) || !nums(q[5], 3, 1) || !nums(q[6], 1) || !nums(q[7], 6) || !Number.isInteger(q[8]) || q[8] < 1 || q[8] > 32 || !nums(q[9], 3, 2)) return null;
-  const [h, mv, peg, look, re, back, down, ev, k, df] = q, U = v => v / 1000, C = (v, a, b) => G.clamp(U(v), a, b), near = (x, y, z) => Math.abs(y) < 500 && (hole ? x > hole.x0 - 300 && x < hole.x0 + hole.w + 300 && z > hole.z0 - 300 && z < hole.z0 + hole.d + 300 : Math.abs(x) < 3000 && Math.abs(z) < 3000), by = (a, n, f) => Array.from({ length:a.length / n }, (_, i) => f(a.slice(i * n, i * n + n))), surf = SURFS()[h[4]]; if (!G.CLUBS[h[3]] || !surf || df.length / 3 * k > 60 * 90) return null;
-  const move = { u:C(mv[0], 0, 1.08), v:C(mv[1], -5, 5), dur:C(mv[2], .05, 2), rate:C(mv[3], .1, 4) }, f = [], p = [0, 0, 0];
-  by(df, 3, e => { const was = [...p]; for (let c = 0; c < 3; c++) p[c] += U(e[c]); if (!f.length) f.push(...p); else for (let i = 1; i <= k; i++) for (let c = 0; c < 3; c++) f.push(was[c] + (p[c] - was[c]) * i / k); });
-  for (let i = 0; i < f.length; i += 3) if (!near(f[i], f[i + 1], f[i + 2])) return null; if (!near(U(h[0]), 0, U(h[1])) || peg.length && !near(...peg.map(U))) return null;
-  const s = { x:U(h[0]), z:U(h[1]), dir:U(h[2]), club:h[3], surf, power:C(h[5], 0, 1.1), err:C(h[6], -1, 1), small:!!h[7], holed:!!h[8], move, peg:peg.length ? { x:U(peg[0]), y:U(peg[1]), z:U(peg[2]) } : null, look:{ ...Object.fromEntries(LOOK.map((n, i) => [n, C(look[i], -1, 4)])), id:'g' + ++guests, re:by(re, 3, e => ({ kind:RE[e[0]], at:C(e[1], 0, 90), amt:C(e[2], -1, 1) })).filter(e => e.kind).slice(0, 3) },
-    take:[...by(back, 3, e => ({ ph:'back', a:{ t:C(e[0], 0, 20), u:C(e[1], 0, 1.08), v:C(e[2], -5, 5) } })), ...down.map(t => ({ ph:'down', a:{ ...move, t:C(t, 0, 20) } }))], ev:by(ev, 6, e => ({ type:EV[e[0]], q:C(e[1], 0, 90), v:C(e[2], 0, 100), x:U(e[3]), y:U(e[4]), z:U(e[5]) })).filter(e => e.type && near(e.x, e.y, e.z)).slice(0, 60), f };
-  s.land = s.ev.find(e => ['bounce', 'splash', 'leaves'].includes(e.type))?.q || 0; return R.time(s);
+R.unpack = (b, hole) => {           // null if anything is wrong with it, as it comes from someone else's computer. Values that are only too big are brought back to what the game itself can make
+  const a = b && b.length <= MAX && numbers(b); if (!a) return null; let at = 0; const bad = () => { throw 0; }, I = () => at < a.length ? a[at++] : bad(), C = (v, lo, hi) => G.clamp(U(v), lo, hi), len = top => { const n = I(); return n >= 0 && n <= top ? n : bad(); }, list = (top, f) => Array.from({ length:len(top) }, f);
+  const near = (x, y, z) => Math.abs(y) < 500 && (hole ? x > hole.x0 - 300 && x < hole.x0 + hole.w + 300 && z > hole.z0 - 300 && z < hole.z0 + hole.d + 300 : Math.abs(x) < 3000 && Math.abs(z) < 3000);
+  try {
+    if (I() !== FORM) return null; const X = I(), Z = I(), dir = U(I()), club = I(), surf = SURFS()[I()], power = C(I(), 0, 1.1), err = C(I(), -1, 1), flags = len(3); if (!G.CLUBS[club] || !surf || !near(U(X), 0, U(Z))) return null;
+    const move = { u:C(I(), 0, 1.08), v:C(I(), -5, 5), dur:C(I(), .05, 2), rate:C(I(), .1, 4) }, peg = len(1) ? { x:U(X + I()), y:U(I()), z:U(Z + I()) } : null; if (peg && !near(peg.x, peg.y, peg.z)) return null;
+    const look = Object.fromEntries(LOOK.map(k => [k, C(I(), -1, 4)])); look.id = 'g' + ++guests; look.re = list(3, () => ({ kind:RE[I()] || bad(), at:C(I(), 0, 90), amt:C(I(), -1, 1) }));
+    let t = 0, u = 0, v = 0, d = 0, q = 0; const take = [...list(1000, () => ({ ph:'back', a:{ t:C(t += I(), 0, 20), u:C(u += I(), 0, 1.08), v:C(v += I(), -5, 5) } })), ...list(300, () => ({ ph:'down', a:{ ...move, t:C(d += I(), 0, 20) } }))]; if (!take.length) return null;
+    const n = len(60 * 90 + 2), p = [I(), I(), I()], f = p.map(w => w * P); if (n < 2 || !near(...f)) return null;
+    for (let many = len(n); many; many--) { const L = I(); if (L < 1 || L > LONG || f.length / 3 + L > n) return null; const m = p.map((w, c) => { const e = I(), k = I(), to = w + e + Math.round(k * Q * L / P); p[c] = to; return [w * P, to * P, k * Q, (k + I()) * Q]; }); for (let i = 1; i <= L; i++) { const w = m.map(([g, h, k, l]) => curve(g, h, k, l, i / L, L)); if (!near(...w)) return null; f.push(...w); } }
+    if (f.length !== n * 3) return null; const s = { x:U(X), z:U(Z), dir, club, surf, power, err, small:!!(flags & 1), holed:!!(flags & 2), move, peg, look, take, f };
+    s.ev = list(60, () => { const type = EV[I()] || bad(), w = C(q += I(), 0, 90), hard = C(I(), 0, 100), o = R.at(s, w), e = { type, q:w, v:hard, x:o.x + I() / 100, y:o.y + I() / 100, z:o.z + I() / 100 }; return near(e.x, e.y, e.z) ? e : bad(); }); if (at !== a.length) return null;
+    s.land = s.ev.find(e => ['bounce', 'splash', 'leaves'].includes(e.type))?.q || 0; return R.time(s);
+  } catch (e) { if (e) throw e; return null; }
 };
 R.rate = (s, q) => !s.small && q > -.12 && q < .05 ? .3 : s.holed && q > s.end - .5 && q < s.end ? .4 : 1;   // slow through the ball, and into the hole
 }

@@ -170,7 +170,7 @@ This makes every sound and checks that it is clean. How they sound is for your e
 node test/shot.js
 ```
 
-This packs shots the way they are sent to friends, and checks that they arrive intact.
+This packs shots the way they are sent to friends, checks that they are small and arrive intact, and that damaged ones are turned away. What the bytes mean is described in `js/replay.js`.
 
 ```bash
 node test/green.js
