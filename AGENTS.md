@@ -22,7 +22,7 @@ A 3D golf game for the browser, with real courses in and around Blekinge. It is 
 | Test | [The tests](docs/testing.md) |
 | Release, or work on the server's surroundings | [Hosting](docs/hosting.md) |
 | Know what the game does for the player | [How to play](docs/playing.md) |
-| Add or correct a course | [Building a course](tools/README.md), [The courses](docs/courses.md) |
+| Add or correct a course | [Research a new course](docs/new-course.md), then [building a course](tools/README.md) |
 
 ## Working rules
 

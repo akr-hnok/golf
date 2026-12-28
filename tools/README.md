@@ -1,5 +1,7 @@
 # Rebuild the course data
 
+For a course that is not in the game yet, begin with [research a new course](../docs/new-course.md).
+
 ## Every course except Nicklastorp
 
 `course.py` builds a course from a folder with two files: `config.py` (where it is, the scorecard, and points read by eye from the course guide) and `contours.csv` (points on the height contours). Run it in an empty work folder, with `tools` being the path to this folder.
