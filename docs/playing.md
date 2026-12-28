@@ -15,6 +15,8 @@ What a miss costs also depends on the shot. The same small miss bends more with 
 
 **Shape the shot** with the Shape button, or A and D for a draw (bends left) or a fade (bends right), and W and S for a higher or lower ball. A bent shot starts beside your line and comes back to it, so aim where you want it to land: a driver swings about 8 metres wide on the way. Low shots fly under branches and wind and roll more, high shots stop faster. All of them are harder to time. Every shot starts out straight, and chips, splashes and putts can't be shaped.
 
+**The hole.** A slow ball tips in over the edge. A faster one can swing round the edge and come out again, or hit the far side and hop over, so a putt that would stop half a metre past drops more often than one hit hard. For a Novice the hole catches from a little further out. The flagstick is taken out for shots from the green, so a putt never hits it. From more than 6 metres it stays in while you aim, so that you can see where the hole is. For all other shots it stays in, and the ball can hit it: square on it drops down close by, or even in, and at the side it goes off in a new direction.
+
 **Tap-ins.** A ball that stops within 30 cm of the hole is tapped in for you, and counts as one stroke. In a group, whoever has a tap-in finishes at once. The computer's players tap in too. The golfer does it in passing, with the weight on the front foot.
 
 **Distances.** Enlarge the map and tap any spot on it to see how far it is from your ball.
@@ -135,7 +137,7 @@ If you lose the connection in an online game, keep playing: your scores are sent
 
 **Scorecard.** Scores are marked as golfers do on paper: a circle for a birdie, two for an eagle, a filled one for a hole in one or an albatross, a square for a bogey and two for a double bogey or worse. The card also has the length from your tee and the stroke index of each hole.
 
-**Replay.** The Replay button, or P, shows the last shot again: the swing from the side, the ball flying off, and where it came down. Great shots, such as one holed from off the green or stopped by the flag, are replayed by themselves. Tap to skip. You can turn these off under Settings.
+**Replay.** The Replay button, or P, shows the last shot again: the swing from the side, the ball flying off, and where it came down. Great shots, such as one holed from off the green or stopped by the flag, are replayed by themselves. A ball that drops or lips out is shown slowly and from close by. Tap to skip. You can turn these off under Settings.
 
 **Rounds and statistics** in the menu keeps every round. Unfinished rounds stay there until you resume or delete them, right down to the shot you were on, so you can have several going. When you play alone, against the field or online, a shot counts from the moment the ball is hit: if the page closes while it is in the air, the same shot goes on when you resume. Finished ones have their scorecard, and add to your best scores, average, fairways hit, greens in regulation, putts, longest drive, and the count of birdies, pars and so on. Choose the player, course and level to look at. Players are told apart by name, and the computer's rounds don't count. A fairway counts when your first shot on a par 4 or 5 ends on the fairway or green, and a green in regulation when you are on it with two strokes left for par.
 

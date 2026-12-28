@@ -1,7 +1,7 @@
 // Ball flight, bounce and roll. SI units throughout.
 {
 const R = .02135, g = 9.81, K = .5 * 1.225 * Math.PI * R * R / .0459, rpm = Math.PI / 30;
-G.BALL_R = R; G.CUP_R = .054;
+G.BALL_R = R; G.CUP_R = .054; G.CUP_D = .11; G.POLE_R = .011;   // the hole is 108 mm wide, as in the rules of golf
 
 // name, ball speed m/s, launch angle, backspin rpm, hand-to-head club length m
 G.CLUBS = [
@@ -88,7 +88,7 @@ G.tempo = p => { const dur = .95 - .1 * G.smooth(.7, 1, p) - .3 * G.clamp((p - 1
 // err: -1 early (hook) .. 1 late (slice). dir: heading in radians, 0 is up the hole.
 G.launch = ({ x, z, dir, club, power, err = 0, curve = 0, height = 0, len = 1, surf = 'fairway', rnd = () => .5, hole }) => {
   const y = hole.hAt(x, z) + R, lie = G.SURF[surf], wob = () => (rnd() + rnd() + rnd() - 1.5) * 1.3;
-  const s = { x, y, z, y0:y, t:0, mode:'air', wx:0, wy:0, wz:0, ev:[], dry:{ x, z }, x0:x, z0:z, putt:!!club.putter };
+  const s = { x, y, z, y0:y, t:0, mode:'air', wx:0, wy:0, wz:0, ev:[], dry:{ x, z }, x0:x, z0:z, putt:!!club.putter, bare:surf === 'green' };   // bare: from the green the flagstick is taken out
   if (club.putter) {
     const d = club.range * power * (1 + wob() * .012), v = pace(d), a = dir + err * .02 + wob() * PUTT;
     return Object.assign(s, { mode:'roll', vx:Math.sin(a) * v, vz:-Math.cos(a) * v, vy:0 });
@@ -136,8 +136,41 @@ const bounce = (s, hole, h, rnd) => {   // rnd: none on even ground
   }
 };
 
+// The edge of the hole. A ball whose middle is inside it has nothing under it but the edge, so it tips in, swings round and out again, or hits the far side and drops or hops over. low: how deep it has been
+// EDGE: a little wider than the hole looks, so that as many putts drop as before the edge was worked out. WIDE: for a Novice it catches from further out, and a faster ball
+const FINE = 1 / 2400, C = G.CUP_R, EDGE = .058, WIDE = .0783, FAST = 2.19;
+const edge = (s, pin, h, e = .6) => { const dx = s.x - pin.x, dz = s.z - pin.z, r = Math.hypot(dx, dz) || 1e-6, nx = dx - dx / r * EDGE, nz = dz - dz / r * EDGE, ny = s.y - h, d = Math.hypot(nx, ny, nz) || 1e-6; if (ny <= 0 || d >= R) return;
+  const a = nx / d, b = ny / d, c = nz / d, vn = s.vx * a + s.vy * b + s.vz * c; s.x += a * (R - d); s.y += b * (R - d); s.z += c * (R - d); if (vn < 0) { const k = (vn < -.3 ? 1 + e : 1) * vn; s.vx -= k * a; s.vy -= k * b; s.vz -= k * c; } };
+// The flagstick: a ball that hits it square drops down beside it, and one that only touches it goes on with a new line
+const stick = (s, pin, x, z) => { const l = Math.hypot(x, z) || 1, a = x / l, b = z / l, vn = s.vx * a + s.vz * b; if (vn >= 0) return false; const k = 1.2 * vn, w = Math.hypot(s.vx, s.vz); s.vx = (s.vx - k * a) * .75; s.vz = (s.vz - k * b) * .75; if (w > .4) say(s, 'pin'); return true; };
+const over = (s, dt, hole) => {      // true while the hole has the ball
+  const pin = hole.pin; { const dx = s.x - pin.x, dz = s.z - pin.z, r = Math.hypot(dx, dz), to = -(dx * s.vx + dz * s.vz) / (r || 1); if (s.low == null) { if (r >= EDGE && r - EDGE >= to * dt) return false; s.low = 0; s.vy = 0; } }
+  for (let n = Math.ceil(dt / FINE), q = dt / n; n--;) {
+    s.vy -= g * q; s.x += s.vx * q; s.y += s.vy * q; s.z += s.vz * q; const dx = s.x - pin.x, dz = s.z - pin.z, r = Math.hypot(dx, dz), h = hole.hAt(s.x, s.z); s.low = Math.max(s.low, h + R - s.y);
+    if (!s.bare && r < G.POLE_R + R) { stick(s, pin, dx, dz); s.x = pin.x + dx / (r || 1) * (G.POLE_R + R); s.z = pin.z + dz / (r || 1) * (G.POLE_R + R); }
+    if (r < EDGE) { edge(s, pin, h); if (s.y <= h) { s.mode = 'cup'; say(s, 'cup'); return true; } }
+    else if (s.y <= h + R) { s.y = h + R; s.vy = 0; if (dx * s.vx + dz * s.vz >= 0) { if (s.low > .001) say(s, 'lip'); s.low = null; return false; } }
+  }
+  return true;
+};
+const caught = (s, dt, pin) => {     // Novice: is this one in? It is taken at the edge, or where it passes closest to the hole
+  const dx = pin.x - s.x, dz = pin.z - s.z, r = Math.hypot(dx, dz), v = Math.hypot(s.vx, s.vz); if (s.low != null || r > WIDE + v * dt || !v) return false; const to = (dx * s.vx + dz * s.vz) / v, b = Math.sqrt(Math.max(0, r * r - to * to));
+  if (to < 0 || b >= WIDE || v >= Math.max(FAST * Math.sqrt(1 - (b / WIDE) ** 2), .12) || r > EDGE + v * dt && to > v * dt) return false; s.mode = 'cup'; say(s, 'cup'); return true;
+};
+// The way down for a ball that is in: where it is, 120 times a second, until it lies still at the bottom, beside the flagstick unless that is out (bare). Only to look at. It also brings in a ball that the hole caught from a little further out
+G.fall = (hole, { x, y, z, vx, vy, vz }, bare) => {
+  const pin = hole.pin, h = hole.hAt(pin.x, pin.z), s = { x, y, z, vx, vy, vz }, out = [], wall = C - R, pole = G.POLE_R + R, v = Math.hypot(vx, vz), end = h - G.CUP_D + R; if (v > 1.2) { s.vx *= 1.2 / v; s.vz *= 1.2 / v; }
+  for (let i = 0; i <= 120 * 20; i++) {
+    if (i % 20 === 0) out.push(s.x, s.y, s.z); const q = FINE; s.vy -= g * q; s.x += s.vx * q; s.y += s.vy * q; s.z += s.vz * q; const dx = s.x - pin.x, dz = s.z - pin.z, r = Math.hypot(dx, dz) || 1e-6, a = dx / r, b = dz / r, vr = s.vx * a + s.vz * b;
+    if (s.y > h) { s.vx *= 1 - 6 * q; s.vz *= 1 - 6 * q; if (r > wall) { const k = Math.min(60 * q, 1) * (vr + .5); s.vx -= k * a; s.vz -= k * b; } if (r >= EDGE) { if (s.y < h + R) { s.y = h + R; s.vy = 0; } } else edge(s, pin, h, 0); s.vy = Math.min(s.vy, 0); continue; }
+    if (r > wall) { s.x -= a * (r - wall); s.z -= b * (r - wall); if (vr > 0) { s.vx -= 1.4 * vr * a; s.vz -= 1.4 * vr * b; } } else if (r < pole && !bare) { const k = Math.min(pole - r, .6 * q); s.x += a * k; s.z += b * k; if (vr < 0) { s.vx -= 1.3 * vr * a; s.vz -= 1.3 * vr * b; } }
+    if (s.y < end) { s.y = end; if (s.vy < 0) s.vy = s.vy < -.25 ? -.38 * s.vy : 0; s.vx *= .98; s.vz *= .98; }
+  }
+  return out;
+};
+
 G.step = (s, dt, hole, wind, rnd, easy) => {
-  s.t += dt; const pin = hole.pin, px = s.x, pz = s.z;
+  s.t += dt; const pin = hole.pin, px = s.x, py = s.y, pz = s.z;
   if (s.mode === 'air') {
     air(s, dt, wind);
     const h = hole.hAt(s.x, s.z), lv = hole.level(s.x, s.z);
@@ -147,8 +180,10 @@ G.step = (s, dt, hole, wind, rnd, easy) => {
       if (h < lv) { s.y = lv; say(s, 'splash', Math.hypot(s.vx, s.vy, s.vz)); s.mode = 'water'; return; }
       bounce(s, hole, h, easy ? null : rnd);
     }
-    if (s.y - pin.y < 2.2 && Math.hypot(s.x - pin.x, s.z - pin.z) < .035 && !s.hitPin) {
-      s.hitPin = 1; say(s, 'pin'); s.vx *= -.18; s.vz *= -.18; s.vy *= .4; s.bite = 0; s.wx *= .2; s.wy *= .2; s.wz *= .2;   // the stick takes the spin too
+    if (!s.bare && !s.hitPin && Math.abs(s.x - pin.x) + Math.abs(s.z - pin.z) < 1) {   // where on its way it came closest to the flagstick, as a fast ball is past it in one step
+      const dx = s.x - px, dz = s.z - pz, u = G.clamp(((pin.x - px) * dx + (pin.z - pz) * dz) / (dx * dx + dz * dz || 1)), x = px + dx * u - pin.x, z = pz + dz * u - pin.z, y = py + (s.y - py) * u;
+      if (y - pin.y < 2.25 && Math.hypot(x, z) < G.POLE_R + R) { const l = Math.hypot(dx, dz) || 1, b = (x * dz - z * dx) / l / (G.POLE_R + R), c = Math.sqrt(1 - b * b), nx = (b * dz - c * dx) / l, nz = (-b * dx - c * dz) / l;   // b: how far to the side it hits, from -1 to 1. nx, nz: from the stick to the ball as they meet
+        s.hitPin = stick(s, pin, nx, nz); s.x = pin.x + nx * (G.POLE_R + R); s.z = pin.z + nz * (G.POLE_R + R); s.y = y; s.vy *= .4; s.bite = 0; s.wx *= .2; s.wy *= .2; s.wz *= .2; }   // the stick takes the spin too
     }
     if (Math.hypot(s.x - pin.x, s.z - pin.z) < G.CUP_R && s.y - pin.y < R * 1.3 && Math.hypot(s.vx, s.vz) < 2.2) { s.mode = 'cup'; say(s, 'cup'); return; }
     for (const t of hole.treesAt(s.x, s.z)) {
@@ -161,6 +196,7 @@ G.step = (s, dt, hole, wind, rnd, easy) => {
       }
     }
   } else if (s.mode === 'roll') {
+    if (easy && caught(s, dt, pin) || over(s, dt, hole)) return;
     const [gx, gz] = hole.grad(s.x, s.z), S = G.SURF[hole.surf(s.x, s.z)], v = Math.hypot(s.vx, s.vz), pull = g * 5 / 7 * Math.hypot(gx, gz), slow = s.back ? BACK : 0;
     if (v < .035 && pull <= (S.roll + slow) * 1.05) { s.mode = 'rest'; return; }
     s.vx -= g * 5 / 7 * gx * dt; s.vz -= g * 5 / 7 * gz * dt;
@@ -172,18 +208,6 @@ G.step = (s, dt, hole, wind, rnd, easy) => {
     if (hole.out(s.x, s.z)) { s.mode = 'rest'; return; }
     if (h < lv - .02) { say(s, 'splash', 2); s.mode = 'water'; return; }
     if (s.t > 90) { s.mode = 'rest'; return; }
-    // The cup: how close the path passes and how fast decides drop or lip-out.
-    const cup = G.CUP_R * (easy ? 1.45 : 1), dx = s.x - px, dz = s.z - pz, l = Math.hypot(dx, dz);
-    if (l > 0 && !s.lip) {
-      const t = G.clamp(((pin.x - px) * dx + (pin.z - pz) * dz) / (l * l)), b = Math.hypot(px + dx * t - pin.x, pz + dz * t - pin.z);
-      if (b < cup && t < 1) {
-        const max = 1.75 * (easy ? 1.25 : 1) * Math.sqrt(1 - (b / cup) ** 2);
-        if (v < Math.max(max, .12)) { s.mode = 'cup'; say(s, 'cup'); return; }
-        s.lip = 1; say(s, 'lip');
-        const side = Math.sign((pin.x - s.x) * s.vz - (pin.z - s.z) * s.vx) || 1, a = -side * (b / cup) * Math.min(1.1, 1.6 / v), c = Math.cos(a), q = Math.sin(a), vx = s.vx;
-        s.vx = (vx * c - s.vz * q) * .8; s.vz = (vx * q + s.vz * c) * .8;
-      }
-    }
   }
 };
 G.sim = (s, hole, wind, rnd = () => .5, easy, dt = 1 / 120) => { while (s.mode === 'air' || s.mode === 'roll') G.step(s, dt, hole, wind, rnd, easy); return s; };

@@ -404,7 +404,7 @@ const MAT = .25, CUT = { fairway:.017, tee:.014, fringe:.013, green:.006 };
 const laySward = (x, z, dir) => {       // from the camera's feet to a little past the ball; the blades shorten with distance so no edge shows
   const h = S.hole, o = S.carpet, R = [0, 8, 10.5][S.quality], r = G.rng(7), m = new T.Matrix4(), q = new T.Quaternion(), turn = new T.Quaternion(), up = V(0, 1, 0), nv = V(), at = V(), sc = V(), sn = Math.sin(dir), cs = Math.cos(dir), cx = x - sn * 4.5, cz = z + cs * 4.5; let n = 0;
   for (let f = 1; f < R; f += MAT) for (let s = -f * .85 - .5; s < f * .85 + .5 && n < 3000; s += MAT) {
-    const a = f + (r() - .5) * .08, b = s + (r() - .5) * .08, px = cx + sn * a + cs * b, pz = cz - cs * a + sn * b, t = CUT[h.surf(px, pz)]; if (!t) continue;
+    const a = f + (r() - .5) * .08, b = s + (r() - .5) * .08, px = cx + sn * a + cs * b, pz = cz - cs * a + sn * b, t = CUT[h.surf(px, pz)]; if (!t || Math.hypot(px - h.pin.x, pz - h.pin.z) < G.CUP_R + MAT * .7) continue;   // none over the hole
     const [gx, gz] = h.grad(px, pz); q.setFromUnitVectors(up, nv.set(-gx, 1, -gz).normalize()).multiply(turn.setFromAxisAngle(up, r() * 6.28));
     m.compose(at.set(px, h.hAt(px, pz) - .001, pz), q, sc.set(1, t * G.smooth(R, R * .55, Math.hypot(a, b)), 1)).toArray(o.instanceMatrix.array, n++ * 16);
   }
@@ -473,13 +473,19 @@ S.growTufts = (x, z, dir) => {
 // ---- Flag, ball, markers, effects ----
 function makeProps() {
   const sc = S.sc, std = (c, o) => new T.MeshLambertMaterial({ color:L(c), ...o });
-  S.pin = new T.Group(); S.pole = new T.Mesh(new T.CylinderGeometry(.011, .011, 2.25, 8).translate(0, 1.125, 0), std('#f6f3e6')); S.pole.castShadow = true;
+  S.lift = 0;                        // 0: the flagstick is in the hole, 1: it has been taken out
+  S.pin = new T.Group(); S.pole = new T.Mesh(new T.CylinderGeometry(G.POLE_R, G.POLE_R, 2.25 + G.CUP_D, 8).translate(0, 1.125 - G.CUP_D / 2, 0), std('#f6f3e6')); S.pole.castShadow = true;
   S.flag = new T.Mesh(new T.PlaneGeometry(.55, .36, 10, 4).translate(.275, 0, 0), std('#d3122e', { side:T.DoubleSide })); S.flag.position.y = 2.04; S.flag.castShadow = true;
-  const cup = new T.Mesh(new T.CircleGeometry(G.CUP_R, 28).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color:0x0b0d08, polygonOffset:true, polygonOffsetFactor:-4, polygonOffsetUnits:-8 }));
-  const rim = new T.Mesh(new T.RingGeometry(G.CUP_R, G.CUP_R * 1.13, 28).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color:0xd8d8cc, polygonOffset:true, polygonOffsetFactor:-4, polygonOffsetUnits:-8 }));
-  S.cup = new T.Group(); S.cup.add(cup, rim); S.pin.add(S.pole, S.flag, S.cup); sc.add(S.pin);
+  // The hole goes down through the ground. First a disc marks where it is seen, behind whatever stands in front of it. There the ground is wiped out, then come the walls and the bottom, and last the ball and the flagstick, which may be down in it
+  const D = G.CUP_D, near = { polygonOffset:true, polygonOffsetFactor:-4, polygonOffsetUnits:-8 }, inside = { stencilWrite:true, stencilRef:1, stencilFunc:T.EqualStencilFunc }, disc = r => new T.CircleGeometry(r, 32).rotateX(-Math.PI / 2), part = (g, m, k) => { const o = new T.Mesh(g, m); o.renderOrder = k; return o; };
+  const wipe = new T.MeshBasicMaterial({ color:0x0b0d08, depthFunc:T.AlwaysDepth, ...inside }); wipe.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\ngl_Position.z=gl_Position.w*.99999;'); };
+  const wall = new T.CylinderGeometry(G.CUP_R, G.CUP_R, D, 32, 11, true).translate(0, -D / 2, 0), wp = wall.attributes.position, wc = new Float32Array(wp.count * 3), soil = L('#4a3a24'), liner = L('#e6e4da');   // earth at the top, then the white cup, darker further down and on the side towards the sun
+  for (let i = 0; i < wp.count; i++) { const d = -wp.getY(i) / D, k = d < .17 ? 1 - d : (1 - d * .8) * .95, c = (d < .17 ? soil : liner).clone().multiplyScalar(k * (.8 + .2 * wp.getX(i) / G.CUP_R)); wc.set([c.r, c.g, c.b], i * 3); } wall.setAttribute('color', new T.BufferAttribute(wc, 3));
+  S.cup = new T.Group(); S.cup.add(part(disc(G.CUP_R), new T.MeshBasicMaterial({ colorWrite:false, depthWrite:false, stencilWrite:true, stencilRef:1, stencilZPass:T.ReplaceStencilOp, ...near }), 1), part(disc(G.CUP_R * 1.01), wipe, 2),
+    S.cupWall = part(wall, new T.MeshBasicMaterial({ vertexColors:true, side:T.BackSide, ...inside }), 3), part(disc(G.CUP_R).translate(0, -D, 0), new T.MeshBasicMaterial({ color:0x3a3a36, ...inside }), 3),
+    part(new T.RingGeometry(G.CUP_R, G.CUP_R * 1.07, 32).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color:0xd8d8cc, ...near }), 1)); S.pole.renderOrder = 4; S.pin.add(S.pole, S.flag, S.cup); sc.add(S.pin);
   const dim = new T.CanvasTexture(canvas(256, 128, c => { c.fillStyle = '#fff'; c.fillRect(0, 0, 256, 128); for (let y = 0; y < 13; y++) for (let x = 0; x < 26; x++) { const X = x * 10 + (y % 2) * 5, Y = y * 10 + 4, g = c.createRadialGradient(X, Y, 0, X, Y, 4.4); g.addColorStop(0, '#a9adb3'); g.addColorStop(1, '#fff'); c.fillStyle = g; c.beginPath(); c.arc(X, Y, 4.4, 0, 7); c.fill(); } }));
-  S.ball = new T.Mesh(new T.SphereGeometry(G.BALL_R, 24, 16), new T.MeshPhongMaterial({ map:dim, shininess:50, specular:0x333333, emissive:0x2a2a2a })); S.ball.castShadow = true; sc.add(S.ball);
+  S.ball = new T.Mesh(new T.SphereGeometry(G.BALL_R, 24, 16), new T.MeshPhongMaterial({ map:dim, shininess:50, specular:0x333333, emissive:0x2a2a2a })); S.ball.castShadow = true; S.ball.renderOrder = 4; sc.add(S.ball);
   S.soft = new T.CanvasTexture(canvas(64, 64, c => { const g = c.createRadialGradient(32, 32, 0, 32, 32, 32); [[0, 1], [.35, .8], [.65, .3], [1, 0]].forEach(([a, o]) => g.addColorStop(a, `rgba(0,0,0,${o})`)); c.fillStyle = g; c.fillRect(0, 0, 64, 64); }));
   S.blob = new T.Mesh(new T.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map:S.soft, color:0, transparent:true, opacity:.4, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-3, polygonOffsetUnits:-6 })); sc.add(S.blob);
   S.peg = new T.Mesh(new T.CylinderGeometry(.006, .003, .05, 8).translate(0, -.025, 0), std('#f1e2c0')); sc.add(S.peg);
@@ -500,7 +506,7 @@ function makeProps() {
   S.pn = 90; const pg = new T.BufferGeometry(); pg.setAttribute('position', new T.BufferAttribute(new Float32Array(S.pn * 3).fill(-99), 3)); pg.setAttribute('color', new T.BufferAttribute(new Float32Array(S.pn * 3).fill(1), 3)); S.spray = new T.Points(pg, new T.PointsMaterial({ size:.06, vertexColors:true, transparent:true, opacity:.9 })); S.spray.frustumCulled = false; S.fx.add(S.spray); S.pv = new Float32Array(S.pn * 3);
 }
 function placePin(h) {
-  const p = h.pin; S.pin.position.set(p.x, p.y, p.z); const [a, b] = h.grad(p.x, p.z); S.cup.quaternion.setFromUnitVectors(V(0, 1, 0), V(-a, 1, -b).normalize()); S.cup.position.y = .004;
+  const p = h.pin; S.lift = 0; S.pin.position.set(p.x, p.y, p.z); const [a, b] = h.grad(p.x, p.z); S.cup.quaternion.setFromUnitVectors(V(0, 1, 0), V(-a, 1, -b).normalize()); S.cup.position.y = .004;
   for (const m of S.marks) m.material.color.copy(L(h.teeCol || '#d3122e'));
   for (const m of S.marks) m.position.set(m.userData.x, h.hAt(m.userData.x, -.35) + .06, -.35);
   S.beadL = []; const g = h.g, R = Math.max(g.rx, g.rz) + 1;
@@ -529,9 +535,9 @@ S.render = (dt, wind) => {
   U.uTime.value += dt; const h = S.hole, c = S.cam, t = U.uTime.value; if (!h) return;
   S.sky.position.copy(c.position); S.sky.position.y = 0;
   // ball, flag and pole keep a minimum size on screen so they can be followed
-  const b = S.ball.position, d = c.position.distanceTo(b), px = 2 * Math.tan(c.fov * Math.PI / 360) / (S.r.domElement.clientHeight || 600), k = Math.max(1, d * px * 2.1 / G.BALL_R); S.ball.scale.setScalar(k);
-  const gy = Math.max(h.level(b.x, b.z), h.hAt(b.x, b.z)); S.blob.visible = S.ball.visible; S.blob.position.set(b.x, gy + .006, b.z); S.blob.scale.setScalar(G.BALL_R * k * (1.9 + (b.y - gy) * .12)); S.blob.material.opacity = .75 / (1 + (b.y - gy) * .12);
-  const pd = c.position.distanceTo(S.pin.position), pk = Math.max(1, pd * px * .8 / .011); S.pole.scale.set(pk, 1, pk); const fk = Math.max(1, pd * px * 13 / .55); S.flag.scale.setScalar(Math.min(fk, 4)); S.pole.scale.y = 1 + (Math.min(fk, 4) - 1) * .12; S.flag.position.y = 2.04 * S.pole.scale.y;
+  const b = S.ball.position, d = c.position.distanceTo(b), px = 2 * Math.tan(c.fov * Math.PI / 360) / (S.r.domElement.clientHeight || 600), gy = Math.max(h.level(b.x, b.z), h.hAt(b.x, b.z)), k = 1 + Math.max(0, d * px * 2.1 / G.BALL_R - 1) * G.clamp((b.y - gy) / G.BALL_R); S.ball.scale.setScalar(k);   // no bigger than it is once it is down in the hole
+  S.blob.visible = S.ball.visible && Math.hypot(b.x - h.pin.x, b.z - h.pin.z) > G.CUP_R; S.blob.position.set(b.x, gy + .006, b.z); S.blob.scale.setScalar(G.BALL_R * k * (1.9 + (b.y - gy) * .12)); S.blob.material.opacity = .75 / (1 + (b.y - gy) * .12);
+  const pd = c.position.distanceTo(S.pin.position), pk = Math.max(1, pd * px * .8 / .011); S.pole.scale.set(pk, 1, pk); const fk = Math.max(1, pd * px * 13 / .55); S.flag.scale.setScalar(Math.min(fk, 4)); S.pole.scale.y = 1 + (Math.min(fk, 4) - 1) * .12; S.flag.position.y = 2.04 * S.pole.scale.y; S.pole.position.y = S.lift * S.lift * 1.4; S.flag.position.y += S.pole.position.y; S.pole.visible = S.flag.visible = S.lift < 1; S.cupWall.rotation.y = Math.atan2(U.uSun.value.z, -U.uSun.value.x);
   const sp = Math.hypot(wind.x, wind.z), blow = G.clamp(sp / 6, .12, 1); S.flag.rotation.y = Math.atan2(-wind.z, wind.x || 1e-6); const fp = S.flag.geometry.attributes.position;
   for (let i = 0; i < fp.count; i++) { const u = (i % 11) / 10; fp.setZ(i, Math.sin(u * 7 - t * (4 + sp)) * .05 * u * (.5 + blow)); fp.setX(i, u * .55 * (.35 + .65 * blow)); fp.setY(i, (.5 - Math.floor(i / 11) / 4) * .36 - u * u * .3 * (1 - blow)); } fp.needsUpdate = true; S.flag.geometry.computeVertexNormals();
   const f = S.focus || b; S.sun.target.position.copy(f); S.sun.position.copy(f).addScaledVector(U.uSun.value, 30);
