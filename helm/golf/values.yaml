@@ -7,6 +7,7 @@ name: ""               # what players see that the server is called. Empty: its 
 passwordSecret: ""     # a Secret with the key "password". Empty: open to all
 game: ""               # where the game itself is. Empty: its page on GitHub, https://osbe.github.io/golf
 allow: ""              # other addresses the game may be opened from, with commas between, or * for all
+push: false            # notifications of invitations. The server may then call out on port 443, but not to the home network
 tlsSecret: osbe-tls
 storage:
   className: local-path   # on the Pi itself: a slow network disk would stop the server while it saves

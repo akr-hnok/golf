@@ -33,3 +33,17 @@ addEventListener('fetch', e => {
   if (e.request.mode === 'navigate') { if (p === '' || p === 'index.html') e.respondWith(start(e.request)); return; }
   e.respondWith(file(e.request));
 });
+
+// ---- Notifications ---- someone invites the player. js/push.js turns them on and leaves the words here, in the player's language
+const EN = { lang:'en', call:'{} invites you to a game', open:'Press to see it.', hi:'Notifications are on', how:'This is how an invitation reaches you.', courses:[], at:'' };
+const words = async () => { try { const r = await caches.match(HOME + 'words.json', { cacheName:'golf-words' }); return r ? { ...EN, ...await r.json() } : EN; } catch { return EN; } };
+const pages = async () => (await clients.matchAll({ type:'window', includeUncontrolled:true })).filter(c => c.url.startsWith(HOME));
+const APPLE = /AppleWebKit(?!.*(Chrome|Chromium))/.test(navigator.userAgent);   // takes the permission away if a message is not shown
+addEventListener('push', e => e.waitUntil((async () => {
+  let m = {}; try { m = e.data.json() || {}; } catch {} const w = await words(), code = /^[A-Z0-9]{8}$/.test(m.c) ? m.c : '';
+  if (!m.hi && !APPLE && (await pages()).some(c => c.visibilityState === 'visible')) return;   // the game is on the screen, and shows the invitation itself
+  await registration.showNotification(m.hi ? w.hi : w.call.replace('{}', () => String(m.n || '?').slice(0, 20)), { body:m.hi ? w.how : [w.courses[m.g], w.open].filter(Boolean).join('. '), icon:HOME + 'icons/icon-192.png', lang:w.lang, tag:'golf-' + (code || 'hi'), data:code && code + w.at });
+})()));
+addEventListener('notificationclick', e => { e.notification.close(); e.waitUntil((async () => {
+  const to = e.notification.data, [c] = await pages(); if (!c) return clients.openWindow(HOME + (to ? '#' + to : '')); try { await c.focus(); } catch {} if (to) c.postMessage({ golf:'call', to });
+})()); });
