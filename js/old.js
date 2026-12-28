@@ -52,7 +52,7 @@ const show = k => {
 const next = () => { pause(false); if (film.at + 1 < film.list.length) return show(film.at + 1); const i = film.left.shift(); if (i == null) return stop(); hole(i); };
 const prev = () => { pause(false); if (film.at > 0) show(film.at - 1); };
 const pause = on => { play.still = on; $('tvStop').textContent = on ? tr('Go on') : tr('Pause'); $('tvStop').setAttribute('aria-pressed', on); };
-const stop = () => { const g = film?.g; film = null; pause(false); $('tvC').hidden = true; $('tvBack').textContent = tr('Back to the card'); play.reel = play.shot = null; S.path = []; S.focus = null; menu(); if (g) { turnTo('old'); turnTo('oldgame'); } };
+const stop = () => { const g = film?.g; film = null; pause(false); $('tvC').hidden = true; $('tvBack').textContent = tr('Back to the card'); play.reel = play.shot = null; S.path = []; S.focus = null; menu(); if (g) for (const p of ['multi', 'player', 'oldgame']) turnTo(p); };   // the way there, so that Back leads to the list and on
 $('tvPrev').onclick = prev; $('tvNext').onclick = next; $('tvStop').onclick = () => pause(!play.still);
 
 
