@@ -77,6 +77,7 @@ Plain JavaScript and [three.js](https://threejs.org), without a framework. The s
 - [What moves with what](docs/changing.md): what else to change when you change something
 - [The tests](docs/testing.md): what each one checks
 - [Hosting](docs/hosting.md): releases, servers and backup
+- [Research a new course](docs/new-course.md): from the name of a club to a course that can be played
 - [Building a course](tools/README.md) from open data
 
 The courses are unofficial models, not made by or with the clubs.

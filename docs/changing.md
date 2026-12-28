@@ -22,7 +22,7 @@ Find what you are changing, and do what stands beside it. Then run the tests nam
 | --- | --- | --- |
 | The files a course is built from, in `tools` | Build the course again, see [building a course](../tools/README.md), and then as for the file of the course | `node test/sim.js 1 1`, where the last number is the course |
 | The file of a course in `js` | `node tools/courses.js`, then `node tools/version.js` | `node test/courses.js` |
-| A new course | Put it last in `tools/courses.js`, as saved rounds know a course by its place. Its name in `server/visits.html`, in `test/courses.js` and in [the courses](courses.md). Its number among the `sim.js` runs in `.github/workflows/ci.yml` | `node test/courses.js`, `node test/sim.js 1 10` |
+| A new course | Everything in [research a new course](new-course.md), which lists the places that name it | `node test/courses.js`, `node test/sim.js 1 10` |
 
 ## The server
 
