@@ -172,8 +172,8 @@ const runReplay = dt => {
   if (r.q >= c.b) { if (!(c = r.cuts[++r.k])) return cut(); r.q = Math.max(r.q, c.a); r.fresh = true; while (r.ev < s.ev.length && s.ev[r.ev].q < r.q - .1) r.ev++; }
   if (r.q < 0) { const T = s.ts + r.q; let i = s.take.findIndex(e => e.T >= T); if (i < 0) i = s.take.length - 1; const b = s.take[i], a = s.take[i - 1], u = a && a.ph === b.ph && b.T > a.T ? clamp((T - a.T) / (b.T - a.T)) : 1, m = { ...b.a }; if (u < 1) for (const n in m) m[n] = lerp(a.a[n], b.a[n], u); Go.move(b.ph, m); S.setBall(...s.f.slice(0, 3)); return; }
   if (!r.hit) { r.hit = true; S.peg.visible = false; const was = [play.club, play.dir, play.surf, play.st]; play.club = G.CLUBS[s.club]; play.dir = s.dir; play.surf = s.surf; play.st = { x:s.f[0], y:s.f[1], z:s.f[2] }; strikeNoise(s.power, s.err); [play.club, play.dir, play.surf, play.st] = was; }
-  Go.move('thru', { ...s.move, t:r.q }); const b = G.reel.at(s, r.q); S.setBall(b.x, b.y, b.z); S.focus = c.swing ? V(s.x, s.f[1], s.z) : null;
-  const to = Math.min(s.f.length / 3 - 1, Math.floor(r.q * 60)), step = s.small ? 3 : 1; S.path = []; S.pathT = r.q; for (let i = Math.max(0, Math.floor((r.q - S.TRACE) * 60 / step) * step); i <= to; i += step) S.path.push({ x:s.f[i * 3], y:s.f[i * 3 + 1], z:s.f[i * 3 + 2], t:i / 60 }); S.path.push({ ...b, t:Math.min(r.q, s.end) });
+  Go.move('thru', { ...s.move, t:r.q }); const b = s.holed && r.q > s.end ? G.reel.sink(s, play.hole, r.q - s.end) : G.reel.at(s, r.q); S.setBall(b.x, b.y, b.z); S.focus = c.swing ? V(s.x, s.f[1], s.z) : null;
+  const to = Math.min(s.f.length / 3 - 1, Math.floor(r.q * 60)), step = s.small && G.reel.hot(s) == null ? 3 : 1; S.path = []; S.pathT = r.q; for (let i = Math.max(0, Math.floor((r.q - S.TRACE) * 60 / step) * step); i <= to; i += step) S.path.push({ x:s.f[i * 3], y:s.f[i * 3 + 1], z:s.f[i * 3 + 2], t:i / 60 }); S.path.push({ ...b, t:Math.min(r.q, s.end) });
   while (r.ev < s.ev.length && s.ev[r.ev].q <= r.q) { const e = s.ev[r.ev++]; noise(e); if (s.fans && (e.type === 'cup' || e.type === 'splash')) G.crowd.react(...s.fans); }
 };
 const filmReplay = dt => {
@@ -192,12 +192,14 @@ const events = () => { for (const e of play.st.ev.splice(0)) { play.shot.ev.push
   noise(e); if (e.type === 'splash') fans('oh', .9); else if (e.type === 'lip') sigh(); } };
 const noise = e => { const a = G.audio, s = play.hole.surf(e.x, e.z);
   if (e.type === 'bounce') { if (s === 'bunker') { a.play('sand', .5); S.burst(e, 'sand', .7); } else if (s === 'path') { if (e.v > .4) a.play('knock', clamp(e.v / 12)); } else if (s === 'rough' || s === 'deep' || s === 'woods') { if (e.v > .7) a.play('thud', clamp(e.v / 14)); } else if (e.v > .7) a.play('bounce', clamp(e.v / 18)); }
-  else if (e.type === 'splash') { a.play('splash'); S.burst(e, 'water', 1.6); S.ball.visible = false; } else if (e.type === 'leaves') a.play('leaves'); else if (e.type === 'wood') a.play('trunk'); else if (e.type === 'pin') { a.play('pin'); } else if (e.type === 'cup') { a.play('cup'); S.ball.visible = false; } };
+  else if (e.type === 'splash') { a.play('splash'); S.burst(e, 'water', 1.6); S.ball.visible = false; } else if (e.type === 'leaves') a.play('leaves'); else if (e.type === 'wood') a.play('trunk'); else if (e.type === 'pin') { a.play('pin'); } else if (e.type === 'cup') a.play('cup'); };
 
 const keys = {}; let aimV = 0;
 let clock = 0;
+// The flagstick is out for a shot from the green. From further away it stays in while the player aims, so that the hole can be seen, and is lifted out as the stroke begins
+const flag = dt => { const p = play.phase, out = p === 'replay' ? play.shot.surf === 'green' : play.surf === 'green' && (p === 'aim' ? dist(play.P.ball, play.hole.pin) < 6 : ['tap', 'ready', 'back', 'down', 'flight', 'rest'].includes(p)); S.lift = p === 'replay' ? +out : clamp(S.lift + (out ? dt : -dt) * 2.2); };
 const update = dt => {
-  G.teach.tick();   play.t += dt; clock = performance.now(); teeClap(); if (play.R?.mode === 3 && play.due.length) fieldTick(dt);
+  flag(dt); G.teach.tick(); play.t += dt; clock = performance.now(); teeClap(); if (play.R?.mode === 3 && play.due.length) fieldTick(dt);
   if (play.phase === 'aim') {
     Go.pose('idle', 0, 0, play.t);
     const k = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0);
@@ -223,10 +225,10 @@ const update = dt => {
     thru += dt; Go.move('thru', motion(thru)); body.classList.toggle('struck', play.phase === 'flight' && thru < 1.2 && !play.P.cpu && !!play.R.level && !play.club.putter);   // long enough to see where the snap was
     if (play.phase === 'flight') {
       play.acc += dt * (play.held && play.t > .8 ? 4 : 1); const h = 1 / 240;
-      while (play.acc > h && (play.st.mode === 'air' || play.st.mode === 'roll')) { G.step(play.st, h, play.hole, play.wind, die, play.R.level === 0); play.acc -= h; if (++play.shot.n % 4 === 0) { play.shot.f.push(play.st.x, play.st.y, play.st.z); missed(); } if (play.st.t * 240 % (play.st.putt ? 12 : 4) < 1) S.path.push({ x:play.st.x, y:play.st.y, z:play.st.z, t:play.st.t }); } S.pathT = play.st.t;
+      while (play.acc > h && (play.st.mode === 'air' || play.st.mode === 'roll')) { G.step(play.st, h, play.hole, play.wind, die, play.R.level === 0); play.acc -= h; if (++play.shot.n % 4 === 0) { play.shot.f.push(play.st.x, play.st.y, play.st.z); missed(); } if (play.st.t * 240 % (play.st.putt && play.st.low == null ? 12 : 4) < 1) S.path.push({ x:play.st.x, y:play.st.y, z:play.st.z, t:play.st.t }); } S.pathT = play.st.t;
       S.setBall(play.st.x, play.st.y, play.st.z); $('pinD').textContent = near(Math.hypot(play.st.x - play.hole.pin.x, play.st.z - play.hole.pin.z)); events(); if ((mapN = (mapN + 1) % 6) === 0) drawMap();
       if (play.st.mode !== 'air' && play.st.mode !== 'roll') result();
-    } else { S.pathT += dt; const t0 = performance.now(); while (S.plant && !S.plant.step() && performance.now() - t0 < 3); if (play.shot?.auto && play.t > 1.7) replay(); else if (play.t > (play.R.lesson ? 5 : 2.4) || play.t > 1.3 && !play.P.holed && tapFor(play.P)) next(); }
+    } else { S.pathT += dt; if (play.shot?.holed) { const b = G.reel.sink(play.shot, play.hole, play.t); S.setBall(b.x, b.y, b.z); } const t0 = performance.now(); while (S.plant && !S.plant.step() && performance.now() - t0 < 3); if (play.shot?.auto && play.t > 1.7) replay(); else if (play.t > (play.R.lesson ? 5 : 2.4) || play.t > 1.3 && !play.P.holed && tapFor(play.P)) next(); }
   }
 };
 let mapN = 0;

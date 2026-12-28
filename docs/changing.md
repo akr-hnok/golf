@@ -11,6 +11,7 @@ Find what you are changing, and do what stands beside it. Then run the tests nam
 | A text the player sees | Its Swedish in `js/sv.js`, and remove Swedish that is no longer used | `node test/swedish.js` |
 | Clubs, flight, bounce or roll: `js/physics.js`, `js/course.js` | The table of [how a ball rolls](developing.md#how-a-ball-flies-and-rolls), and the lessons in `js/teach.js` if they count on it | `node test/sim.js 3 1`, `node test/green.js` |
 | What `js/physics.js`, `js/course.js`, `js/site.js` or `js/rivals.js` needs from other files | The list of files for the computer's players in `js/field.js`. They play in a web worker, without the page | `node test/browser.js` |
+| The hole and the flagstick: `over`, `caught` and `stick` in `js/physics.js` | How often putts drop on each level. `EDGE` is a little wider than the hole looks to keep that as it was. `G.fall` is only for the eye | `node test/green.js`, and a round with putts on Novice and Pro |
 | How a shot is packed: `js/replay.js` | Shots saved from old games must still play, and an older game must understand new ones. The server saves them without looking inside, but limits their size | `node test/shot.js`, `node test/log.js` |
 | What is saved about a round: `js/book.js` | How rounds are sent to linked devices, `js/link.js`. Old rounds must still open, also on a device with an older game | `node test/link.js` |
 | Something fetched from another address, or a script inside the page | The browser rules in `tools/files.js` | `node test/browser.js` |
