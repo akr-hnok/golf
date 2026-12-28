@@ -26,7 +26,7 @@ const page = () => {
   $('palN').hidden = !!friends.length || !N.on; $('palN').textContent = tr('With friends you can invite each other to online games. Press Add as friend after a game together, or send your link. Friends see your name, your results and when you have the game open.');
   put('palL', list('', friends.map(f => row(name(f), f.busy ? tr('Playing now') : f.on ? tr('Has the game open') : tr('Does not have the game open'), button('bring', tr('Invite'), { who:f.id, name:f.name }, f.on ? 'class="main"' : '')))));
   $('palNew').hidden = !!own || !N.on; $('palShow').hidden = !own; if (own) { $('palC').textContent = F.nice(own.code); put('palQ', G.devices.qr(own.code)); }
-  bell(); $('palKeep').hidden = !friends.length || K.on(); $('palDel').hidden = !friends.length; if (!document.querySelector('#palDel.sure')) $('palDel').onblur();
+  bell(); $('palKeep').hidden = !friends.length || K.linked(); $('palDel').hidden = !friends.length; if (!document.querySelector('#palDel.sure')) $('palDel').onblur();
 };
 // others: the players in this game, { id, name }. Who is not a friend yet can become one
 const meet = (others, code) => F.now.code === code ? others.filter(p => ![1, 3].includes(F.now.here[p.id])).map(p => row(esc(p.name), '', F.now.here[p.id] ? button('', tr('Asked'), {}, 'disabled') : button('ask', tr('Add as friend'), { to:p.id, game:code }))) : [];
