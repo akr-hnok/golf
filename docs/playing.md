@@ -50,6 +50,18 @@ Any player can be a person or one of the computer's six players. Play 18 holes, 
 
 **Start menu.** Choose Single player or Multiplayer at the top, who plays, the course, and then the level, length, tees and light of the round. Each choice is remembered, and Back, or the browser's own Back button, takes you one page back. Under Continue are at most three ways to go on: an unfinished round, an online game you haven't finished, a tour or an away match, and Play again, which starts a new round with the same choices as the last one. Only the button at the end of each row does something. How to play explains the swing, the clubs and the games, and Settings has language, yards or metres, sound, replays and graphics.
 
+**Look around a course.** Press the eye beside a course, or Look around the course on the page of the round, to fly over it before you play. It begins with a flight from the tee to the green. Then look for yourself:
+
+| | On a phone | On a computer |
+| --- | --- | --- |
+| Move | Drag with one finger | Drag, or the arrow keys |
+| Closer or further away | Pinch | Scroll, or + and - |
+| Turn and tilt | Two fingers, or the arrows at the top right | Drag with the right button, or Q and E, Page Up and Page Down |
+| Along the hole | The slider | The slider, or Space to fly |
+| Measure | Tap the ground | Click the ground |
+
+The map button shows the hole from above. Measuring tells how far a spot is from the tee you have chosen, and to the flag. Play this hole and Play the course lead to the page of the round with that choice made.
+
 **Games.** Strokes counts every shot. In **match play**, for two, each hole is won, lost or halved, and the match ends when the lead is larger than the holes left, for example 3 & 2. In **skins**, for two to four, you take a hole's skin by winning it outright, and a tied hole carries its skin over to the next. In both, a player who can no longer win or halve a hole picks up. Unfinished holes don't count in the statistics, but your matches and skins do.
 
 **Tournament.** One to four people against all six computer players, over one, two or four rounds of 18 holes. They play the same holes as you, with the same pins, wind and rules, while you play yours, so you never wait for their shots. The leaderboard follows along, and the Card button shows all of it. A tie for first goes to a sudden-death playoff on the 18th. You can stop at any time and resume later.
