@@ -18,6 +18,9 @@ const hit = (r, k) => ({ ...r, players:[{ ...r.players[0], strokes:k }] }), both
   await pc.K.begin(); const c = await pc.K.code(); assert(pc.K.is(c.code)); await phone.K.use(pc.K.nice(c.code).toLowerCase()); await both(pc, phone);
   for (const d of [pc, phone]) { assert.deepEqual(d.B.all().map(r => r.id).sort(), ['r1', 'r2', 'r3']); assert.deepEqual(d.K.info().devices.map(p => p.name), ['Windows PC', 'iPhone']); } assert.equal(phone.prefs.name, 'Oskar', 'the choices come from the first one'); assert.equal(phone.B.open()[0].open.players[0].name, 'Åsa');
   const third = device('Android Mobile'); await assert.rejects(third.K.use(c.code), { status:404 }); await assert.rejects(phone.K.use('DABCDEFGH'), /already linked/);
+  // both have shown a code before one of them uses the other's: it moves over with its rounds, and its own link is gone. A code that is wrong changes nothing
+  { const A = device('Mac'), Z = device('iPad'); A.B.finish(round('a1', 18)); Z.B.finish(round('z1', 18)); const boxes = s.devices.all.size; for (const d of [A, Z]) { await d.K.begin(); await d.K.code(); assert(d.K.on() && !d.K.linked()); } await assert.rejects(Z.K.use('DABCDEFGH'), { status:404 }); assert(Z.K.on());
+    await Z.K.use((await A.K.code()).code); await both(A, Z); for (const d of [A, Z]) { assert(d.K.linked()); assert.equal(d.K.info().devices.length, 2); assert.deepEqual(d.B.all().map(r => r.id).sort(), ['a1', 'z1']); } assert.equal(s.devices.all.size, boxes + 1, 'the empty link is gone'); await A.K.erase(); }
   // a round goes on where the other one stopped, whichever way
   phone.K.took = ids => phone.took.push(...ids); pc.K.took = ids => pc.took.push(...ids);
   pc.B.save(hit(round('r1', 3), 2)); await both(pc, phone); assert.equal(phone.B.get('r1').open.players[0].strokes, 2); assert.deepEqual(phone.took, ['r1']); phone.B.save(round('r1', 4)); await both(phone, pc); assert.equal(pc.B.get('r1').open.i, 4); assert.deepEqual(pc.took, ['r1']);

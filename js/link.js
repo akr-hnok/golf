@@ -2,6 +2,7 @@
 // Every round is sent whole when it has changed, and what is further on wins, by the same rule here, on the server (server/devices.js) and on the other devices. So it does not matter in which order things arrive.
 // The places in online games and monthly tours go along too: the key to each, as an item of its own that never changes. The server knows how those games stand, so the key is all another device needs.
 // The key to the player's friends (js/friends.js) goes the same way.
+// A device that has shown a code nobody used is alone in its link. It counts as not linked, and can still use a code from another device (K.linked).
 // If two devices joined the same game before they were linked, each keeps its own place. When a device is removed, every place gets a new key. A round in a monthly tour therefore says whose it is, and is an ordinary tournament on a device with another place.
 {
 const KEY = G.net.box('golf-link'), B = G.book, N = G.net, L = G.league, F = G.friends, read = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
@@ -9,7 +10,7 @@ const K = G.link = { changed() {}, took() {}, prefs:null, note:'', lost:[] };   
 let me = read();                     // { key, v, since, sent:{ id: at }, pre:{ at, json }, you, devices, recover, last: when it last went well }
 const keep = () => { try { me ? localStorage.setItem(KEY, JSON.stringify(me)) : localStorage.removeItem(KEY); } catch {} };
 const V = N.v; if (me && me.v !== V) { me.v = V; me.since = 0; keep(); }   // a new version may know rounds that the one before could not read: look at them all again
-K.on = () => !!me; K.info = () => me; K.is = c => /^D[A-Z0-9]{8}$/.test(c); K.nice = c => (c.length === 9 ? [c.slice(0, 1), c.slice(1, 5), c.slice(5)] : c.match(/.{1,4}/g)).join('-');
+K.on = () => !!me; K.linked = () => !!me && me.devices?.length > 1; K.info = () => me; K.is = c => /^D[A-Z0-9]{8}$/.test(c); K.nice = c => (c.length === 9 ? [c.slice(0, 1), c.slice(1, 5), c.slice(5)] : c.match(/.{1,4}/g)).join('-');
 const NAME = () => { const u = navigator.userAgent; return /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) || /Mac/.test(u) && navigator.maxTouchPoints > 1 ? 'iPad' : /Android/.test(u) ? /Mobile/.test(u) ? 'Android phone' : 'Android tablet' : /CrOS/.test(u) ? 'Chromebook' : /Windows/.test(u) ? 'Windows PC' : /Mac/.test(u) ? 'Mac' : /Linux/.test(u) ? 'Linux PC' : 'Device'; };
 
 // ---- What goes out and what comes in ----
@@ -60,11 +61,14 @@ const take = items => {
 
 // ---- The server ----
 const call = (what, b) => N.post('api/devices' + (what ? '/' + what : ''), b, document.visibilityState === 'hidden'), seen = a => { for (const k of ['you', 'devices', 'recover']) if (k in a) me[k] = a[k]; };
-const enter = (a, at) => { me = { key:a.key, v:V, since:0, sent:{}, pre:{ at, json:K.prefs ? JSON.stringify(K.prefs.get()) : '' }, last:0 }; seen(a); K.note = ''; keep(); return K.sync(); };
+const enter = (a, at, more) => { me = { ...more, key:a.key, v:V, since:0, sent:{}, pre:{ at, json:K.prefs ? JSON.stringify(K.prefs.get()) : '' }, last:0 }; seen(a); K.note = ''; keep(); return K.sync(); };
 const forget = () => { me = null; K.note = ''; keep(); K.changed(); };
 const mine = async (what, b) => { const key = me.key; try { const a = await call(what, { key, ...b }); if (me?.key === key) { seen(a); keep(); } return a; } catch (e) { if (e.status === 403 && me?.key === key) forget(); throw e; } };
 K.begin = async () => { if (!me) await enter(await call('', { name:NAME() }), Date.now()); };
-K.use = async code => { if (me) throw new Error('This device is already linked. Unlink it first, and then use the code.'); await enter(await call('use', { code, name:NAME() }), 0); };   // the choices made on the other device count, not the ones here
+K.use = async code => {              // the choices made on the other device count, not the ones here
+  if (K.linked()) throw new Error('This device is already linked. Unlink it first, and then use the code.'); if (me) await K.sync(); const a = await call('use', { code, name:NAME() }), was = me, { other, turn, renew } = was || {};
+  await enter(a, 0, was && { other, turn, renew }); if (was) await call('remove', { key:was.key, device:was.you }).catch(() => {});   // it was alone in a link of its own, and leaves that only when it is in the new one
+};
 K.code = () => mine('code'); K.recover = () => mine('recover'); K.remove = async id => { const self = id === me.you, more = me.devices.length > 1; if (self) await K.sync(); await mine('remove', { device:id }); if (!me) return;
   if (self) { if (more) for (const [q, p] of seats()) if (me.sent[q] === 1) side(p).forget(p.code); return forget(); }   // the places stay on the other devices
   me.renew = 1; K.lost = []; keep(); if (busy) await busy; await K.sync(); const now = [...places().values()]; K.lost = K.lost.filter(q => !now.some(p => p.code === q.code && p.you === q.you && p.token !== q.token)); K.changed(); }   // not lost if another device of the player changed it

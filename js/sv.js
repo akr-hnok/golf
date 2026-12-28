@@ -237,7 +237,7 @@ G.SV = {
   "Copy link": "Kopiera länk",
   "Copy this link": "Kopiera den här länken",
   "Link this device to the one that showed you the code? Your rounds on both are put together, and nothing is lost.": "Länka den här enheten till den som visade koden? Dina ronder på båda läggs ihop, och inget går förlorat.",
-  "This device is already linked.": "Den här enheten är redan länkad.",
+  "That code is from this device. Write it on the other one.": "Koden kommer från den här enheten. Skriv den på den andra.",
   "Clubhouse": "Klubbhuset",
   "Your devices": "Dina enheter",
   "The away match": "Bortamatchen",
