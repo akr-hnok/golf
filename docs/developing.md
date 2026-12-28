@@ -47,6 +47,7 @@ Each browser works out its own shots and sends the finished ones, so nothing is 
 - `js/net.js`: the connection to the multiplayer server
 - `js/link.js`: linked devices: what to send, and what to take from the others
 - `js/friends.js`: the player on this server, friends and invitations: what the player does, and what the server says
+- `js/push.js`: notifications on this device: turns them on and off in the browser, and tells the server where to send them. `sw.js` shows them
 - `js/club.js`: the clubhouse: compares everyone's scores with par, and tells the server your name if you want it shown
 - `js/qr.js`: draws the QR code for linking a device
 - `js/league.js`: monthly tours: what to send, what the server said last, and who leads
@@ -56,6 +57,7 @@ Each browser works out its own shots and sends the finished ones, so nothing is 
 - `server/visits.js`: counts visits, and `server/visits.html` shows them to the owner
 - `server/devices.js`: the rounds of linked devices, in one file for each player, and the codes that link them
 - `server/friends.js`: the players on this server: who they are, who is friends with whom, invitations to online games, and who has the game open, in one file
+- `server/push.js`: seals, signs and sends notifications, only to the push services it knows
 - `server/shots.js`: every shot in the online games, one file for each game
 - `server/archive.js`: games that are over, and who may watch them
 - `server/records.js`: what goes into a player's results when an online game or a month is over
@@ -224,6 +226,12 @@ node test/friends.js
 This checks how two become friends, who may invite whom, what each one sees, and that linked devices share one list.
 
 ```bash
+node test/push.js
+```
+
+This checks that notifications are sealed as the standard says, reach the right browsers once, and go to nothing but known push services. A pretend service takes them, so nothing is sent.
+
+```bash
 node test/players.js
 ```
 
@@ -268,6 +276,8 @@ The chart in `helm/golf` runs the server without admin rights, with files it can
 **A name and a password.** Anyone can run a server, and players add it under Multiplayer, Server. `NAME` is what they see that it is called. With `PASSWORD` only those who know it can play there. Choose a long one: wrong guesses are limited for each address, but not in total. In the chart they are `name` and `passwordSecret`, a Secret with the key `password`.
 
 A server needs https, as a page with https may not talk to one without. The game may be opened from its page on GitHub, `osbe.github.io`, and from the address in `GAME`. To let in the game from other addresses, list them in `ALLOW`, or write `*` for all. No cookies are used, so another page can't act as a player.
+
+With `PUSH=1` (`push: true` in the chart) players can turn on notifications of invitations. It is off by default, as it is the only thing that makes the server call out: over https, to the push services of Google, Mozilla, Apple and Microsoft. The chart then opens port 443 to the internet for the server, but still not to the home network or the cluster. The server makes its own key the first time and saves it in `push.json` in the data folder. If that file is lost, everyone gets notifications again after opening the game once.
 
 The game and the server agree on a number for how they talk, `PROTO` in `js/net.js` and `server/server.js`. Raise both when an older game or server would no longer understand, and players are told that the versions don't match.
 

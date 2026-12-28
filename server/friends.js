@@ -2,14 +2,14 @@
 // Two become friends by asking someone from a game they both are in, or with a link that one of them sends. Friends see each other's name and record and whether the game is open, and can invite.
 // show: 1 when others on the server may see the player's record too, 0 when not. Without a choice they may if the server has a password (shown), as only invited people get in then.
 // Whoever has the game open is in the list of who is here, for those who may see them, and can be invited by them. blocks: ids of players who can't invite this one, ask to be friends or see where they are.
-// file: { people:[{ id, hash: of the key, name, as: the same with a number after it when someone else had it first, at, show, rec: see records.js, friends:[ids], link:{ code, end } or null, calls:[{ from, code, at, no }] }] }. calls: invitations. no: turned down
+// file: { people:[{ id, hash: of the key, name, as: the same with a number after it when someone else had it first, at, show, rec: see records.js, friends:[ids], link:{ code, end } or null, calls:[{ from, code, at, no }], push:[{ e, k, a }] }] }. calls: invitations. no: turned down. push: the browsers that want a notification of an invitation, see push.js
 // A game's player gets two more things: pal, the id of who plays there (a member of a tour gets it too, and off: up to which month a record that was deleted should not come back, or 1 in a game), and asks:{ id of who asks: 0, 1 when the answer was no, and 2 more when the one who asked has taken it back }. They go when the game does, and are never sent to anyone as they are.
 const fs = require('fs'), crypto = require('crypto'), records = require('./records.js');
-const HOUR = 3600e3, DAY = 24 * HOUR, LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', KEY = /^[\w-]{24}$/, LINK = /^F[A-Z0-9]{8}$/, OPEN = 40e3, HERE = 50, STRANGE = 5, BLOCKS = 200, WEEK = 7 * DAY;   // OPEN: heard from this lately means that the game is open. HERE: the most players and games in the list. STRANGE: the most invitations at once from players who are not friends
+const HOUR = 3600e3, DAY = 24 * HOUR, LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', KEY = /^[\w-]{24}$/, LINK = /^F[A-Z0-9]{8}$/, OPEN = 40e3, HERE = 50, STRANGE = 5, BLOCKS = 200, BELLS = 5, WEEK = 7 * DAY;   // OPEN: heard from this lately means that the game is open. HERE: the most players and games in the list. STRANGE: the most invitations at once from players who are not friends. BELLS: the most browsers of one player that get notifications
 const hash = s => crypto.createHash('sha256').update(s).digest('base64url'), letters = n => [...crypto.randomBytes(n)].map(b => LETTERS[b & 31]).join(''), str = v => typeof v === 'string' ? v : '';
 class No extends Error { constructor(status, m) { super(m); this.status = status; } }
 
-module.exports = ({ file, max, cleanName, games, tours, shown = false, same, noted, gone = () => {}, older = () => [], now = Date.now }) => {   // games: code -> the online games. tours: from tours.js. noted(game or tour): it has changed and should be saved. gone(game, player): the one who played there has deleted their record. older(): games that are gone from games but can still be watched, see archive.js
+module.exports = ({ file, max, cleanName, games, tours, shown = false, same, noted, gone = () => {}, older = () => [], push = null, now = Date.now }) => {   // games: code -> the online games. tours: from tours.js. noted(game or tour): it has changed and should be saved. gone(game, player): the one who played there has deleted their record. older(): games that are gone from games but can still be watched, see archive.js. push: from push.js, when this server sends notifications
   const all = new Map(), seen = new Map(), busy = new Set(), links = new Map(), makers = new WeakMap(); let dirty = false, saved = 0;   // seen: id -> when we last heard from them, only in memory. busy: ids of those with a round on the screen. links: code -> person. makers: person -> the address they came from, never saved
   try { for (const p of JSON.parse(fs.readFileSync(file, 'utf8')).people) { all.set(p.id, p); if (p.link) links.set(p.link.code, p); } } catch (e) { if (e.code !== 'ENOENT') { console.error('Skipped the friends', e.message); try { fs.copyFileSync(file, file + '.bad'); } catch {} } }
   // Two players can have the same name. The second one is shown as "Anna 2"
@@ -39,6 +39,8 @@ module.exports = ({ file, max, cleanName, games, tours, shown = false, same, not
   const record = (p, f) => { const r = structuredClone(f.rec || records.blank()); for (const g of [...waiting(f, p), ...months(f)]) g(r); return { id:f.id, name:f.as, mine:p === f, friend:p.friends.includes(f.id), games:r.g, won:r.w, tours:r.t, toursWon:r.tw, courses:r.c, last:r.last, vs:p !== f && r.vs[p.id] ? [r.vs[p.id][1], r.vs[p.id][0], r.vs[p.id][2]] : null }; };   // vs: as the one who asks sees it: won, lost, level
 
   const alive = (p, c) => { const g = games.get(c.code); return g && now() < g.ends && all.has(c.from) && !p.blocks?.includes(c.from) && g.players.some(q => q.pal === c.from) ? g : null; };   // an invitation counts while the one who sent it is still in a game that is open
+  // A notification to every browser where p has turned them on. One that no longer wants them is forgotten
+  const ring = (p, o, topic, end, to = p.push || []) => { if (push) for (const s of to) push.send(s, o, topic, Math.min(3 * DAY, end - now()) / 1000).then(ok => { if (!ok && p.push?.some(q => q.e === s.e)) { p.push = p.push.filter(q => q.e !== s.e); dirty = true; } }); };
   // What a player gets to see. here: how it stands with each player of the game on the screen: 1 a friend, 2 asked, 3 has asked
   const here = f => now() - (seen.get(f.id) || 0) < OPEN;
   // Who has the game open now, friends first, and the games that anyone can join. Only for someone with a place here, as a player who is blocked could otherwise look without saying who they are
@@ -55,8 +57,8 @@ module.exports = ({ file, max, cleanName, games, tours, shown = false, same, not
     if (mine && p) for (const r of mine.g.players) { const f = r !== mine.q && all.get(r.pal); if (f && sees(p, f)) o.who[r.id] = f.id; }
     if (!p) return o; if (now0 - p.at > HOUR) { p.at = now0; dirty = true; } seen.set(p.id, now0);
     const were = p.calls.length; p.calls = p.calls.filter(c => alive(p, c)); if (p.calls.length !== were) dirty = true; if (p.link && p.link.end < now0) { unlink(p); dirty = true; }
-    o.me = { name:p.as, show:open(p), blocks:(p.blocks || []).map(id => all.get(id)).filter(Boolean).map(f => ({ id:f.id, name:f.as })), link:p.link && { ...p.link } };
-    o.friends = p.friends.map(id => all.get(id)).filter(Boolean).map(f => { const c = mine && f.calls.find(c => c.from === p.id && c.code === code); return { id:f.id, name:f.as, on:here(f), busy:here(f) && busy.has(f.id), in:!!mine && mine.g.players.some(q => q.pal === f.id), call:c ? c.no ? 2 : 1 : 0 }; }).sort((a, b) => b.on - a.on || a.name.localeCompare(b.name, 'sv'));   // call: 1 invited to the game on the screen, 2 said no
+    o.me = { name:p.as, ...(push ? { push:push.key } : {}), show:open(p), blocks:(p.blocks || []).map(id => all.get(id)).filter(Boolean).map(f => ({ id:f.id, name:f.as })), link:p.link && { ...p.link } };
+    o.friends = p.friends.map(id => all.get(id)).filter(Boolean).map(f => { const c = mine && f.calls.find(c => c.from === p.id && c.code === code); return { id:f.id, name:f.as, on:here(f), busy:here(f) && busy.has(f.id), in:!!mine && mine.g.players.some(q => q.pal === f.id), call:c ? c.no ? 2 : 1 : 0, bell:!!push && !!f.push?.length }; }).sort((a, b) => b.on - a.on || a.name.localeCompare(b.name, 'sv'));   // call: 1 invited to the game on the screen, 2 said no. bell: gets a notification
     for (const c of p.calls) { const g = games.get(c.code); if (!c.no && g.players.length < max.players && !g.players.some(q => q.pal === p.id) && !o.calls.some(q => q.code === c.code)) o.calls.push({ id:c.from, name:all.get(c.from).as, code:c.code, cfg:g.cfg, n:g.players.length }); }
     return o;
   };
@@ -87,10 +89,15 @@ module.exports = ({ file, max, cleanName, games, tours, shown = false, same, not
     } else if (what === 'invite') {
       const s = seats.find(s => s.g.code === b.game); if (!s || now() >= s.g.ends) throw new No(409, 'That game is over.'); const pal = !!from && p.friends.includes(from.id), has = from?.calls.some(c => c.from === p.id && c.code === s.g.code); if (!pal && !(from && from !== p && open(from) && !shuts(from, p) && here(from))) throw new No(404, 'That player is not here to be invited now.');
       if (!pal && !has && from.calls.filter(c => !from.friends.includes(c.from) && !c.no && alive(from, c)).length >= STRANGE) throw new No(429, 'That player has many invitations already.');
-      if (guard.call()) throw new No(429, 'Too many invitations. Try again later.'); s.q.pal = p.id; noted(s.g); if (!has) { from.calls = [...from.calls.filter(c => alive(from, c)), { from:p.id, code:s.g.code, at:now(), no:0 }].slice(-10); dirty = true; }
+      if (guard.call()) throw new No(429, 'Too many invitations. Try again later.'); s.q.pal = p.id; noted(s.g); if (!has) { from.calls = [...from.calls.filter(c => alive(from, c)), { from:p.id, code:s.g.code, at:now(), no:0 }].slice(-10); dirty = true; ring(from, { n:p.as, c:s.g.code, g:s.g.cfg.course }, s.g.code, s.g.ends); }
     } else if (what === 'remove') { if (from && p.friends.includes(from.id)) remove(p, from); }
     else if (what === 'block') { if (!from || from === p) throw new No(404, 'That player is no longer there.'); remove(p, from); p.blocks = [...(p.blocks || []).filter(id => id !== from.id), from.id].slice(-BLOCKS); }
     else if (what === 'unblock') { p.blocks = (p.blocks || []).filter(id => id !== b.who); dirty = true; }
+    else if (what === 'push') {        // this browser wants notifications, or not any more: off is its address then. One browser belongs to one player
+      if (!push) throw new No(404, 'This server does not send notifications.'); const s = b.off ? null : push.clean(b.sub); if (!b.off && !s) throw new No(400, 'Notifications do not work in this browser.'); const e = s ? s.e : str(b.off), had = p.push?.some(q => q.e === e);
+      if (s && !had && guard.call()) throw new No(429, 'Too many questions. Try again later.'); for (const q of s ? all.values() : [p]) if (q.push?.some(r => r.e === e)) { q.push = q.push.filter(r => r.e !== e); dirty = true; }
+      if (s) { p.push = [...(p.push || []), s].slice(-BELLS); dirty = true; if (!had && b.hi) ring(p, { hi:1 }, 'hi', now() + HOUR / 60, [s]); }   // hi: the first one, so that the player sees that it works
+    }
     else if (what === 'show') { p.show = b.show ? 1 : 0; dirty = true; }
     else if (what === 'alone') for (const id of [...p.friends]) { if (all.has(id)) remove(p, all.get(id)); }
     else if (what === 'delete') {      // what has been played so far must not come back in a new record
@@ -99,15 +106,15 @@ module.exports = ({ file, max, cleanName, games, tours, shown = false, same, not
     else if (what === 'merge') {       // two devices that each had friends were linked: the other list goes into this one. The same question twice is fine
       const o = who(b.old); if (o && o !== p) { const no = p.blocks = [...new Set([...(p.blocks || []), ...(o.blocks || [])])].filter(id => id !== p.id && id !== o.id), shut = f => no.includes(f.id) || shuts(f, p) || shuts(f, o);   // a block by either, or of either, holds for both
         for (const f of all.values()) if (shuts(f, o) && f !== p) f.blocks = [...new Set(f.blocks.map(id => id === o.id ? p.id : id))]; for (const id of [...p.friends]) if (all.has(id) && shut(all.get(id))) part(p, all.get(id));
-        for (const id of o.friends) { const f = all.get(id); if (f && f !== p && !shut(f) && !p.friends.includes(id) && p.friends.length < max.pals) { p.friends.push(id); f.friends.push(p.id); } } for (const g of [...games.values(), ...older()]) for (const q of g.players) if (q.pal === o.id) { q.pal = p.id; noted(g); } for (const g of tours.all.values()) for (const q of g.members) if (q.pal === o.id) { q.pal = p.id; noted(g); } if (o.show === 0) p.show = 0;
+        for (const id of o.friends) { const f = all.get(id); if (f && f !== p && !shut(f) && !p.friends.includes(id) && p.friends.length < max.pals) { p.friends.push(id); f.friends.push(p.id); } } for (const g of [...games.values(), ...older()]) for (const q of g.players) if (q.pal === o.id) { q.pal = p.id; noted(g); } for (const g of tours.all.values()) for (const q of g.members) if (q.pal === o.id) { q.pal = p.id; noted(g); } if (o.show === 0) p.show = 0; if (o.push?.length) p.push = [...o.push, ...(p.push || [])].slice(-BELLS);
         for (const q of all.values()) if (q.rec?.vs[o.id]) { if (q !== p && q !== o) q.rec.vs[p.id] = q.rec.vs[o.id].map((n, i) => n + (q.rec.vs[p.id]?.[i] || 0)); delete q.rec.vs[o.id]; } if (o.rec) { p.rec = records.merge(p.rec, o.rec); delete p.rec.vs[p.id]; } drop(o); if (o.name === p.name) called(p, p.name); }
     }
     return view(p, seats, code);
   };
-  // A device was removed, so the key and the link that it knew must stop working. The same question twice is fine, as the first answer may have been lost
+  // A device was removed, so the key and the link that it knew must stop working, and its notifications. The others ask for theirs again by themselves. The same question twice is fine, as the first answer may have been lost
   const rekey = (id, b, guard) => {
     if (guard.blocked()) throw new No(429, 'Too many wrong codes. Try again in ten minutes.'); const p = who({ id, token:b?.token }) || who({ id, token:b?.next }); if (!p) { guard.miss(); throw new No(403, 'Your friends are no longer on the server.'); }
-    if (!KEY.test(str(b.next))) throw new No(400, 'Bad request'); const h = hash(b.next); if (p.hash !== h) { p.hash = h; unlink(p); dirty = true; } return { ok:true };
+    if (!KEY.test(str(b.next))) throw new No(400, 'Bad request'); const h = hash(b.next); if (p.hash !== h) { p.hash = h; delete p.push; unlink(p); dirty = true; } return { ok:true };
   };
   const sweep = () => { for (const p of all.values()) if (now() - p.at > (p.friends.length || p.rec ? 365 : 30) * DAY) drop(p); settle(); };
   const apart = (p, id) => { const f = id && all.get(id); return !!p.blocks?.includes(id) || !!f && shuts(f, p); };   // one of them has blocked the other
