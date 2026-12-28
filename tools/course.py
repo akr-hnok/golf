@@ -158,6 +158,8 @@ for q in S['green'] if globals().get('RAISE') else []:   # built-up greens
         for c in range(max(0,int(col(x0))),min(nc,int(col(x1))+2)):t=max(0,1-q.distance(Point(c*5-HX+2.5,HY-2.5-r*5))/18);gr[r,c]+=RAISE*t*t*(3-2*t)
 np.save('ground.npy',gr);print('ground',gr.min(),gr.max());Eo=gr[::3,::3]
 # ---- trees: tops in the canopy map ----
+# CLEAR: { hole: half width, m }, no trees between its tees and the first point of its line, where the photo shows an opening too narrow for the canopy map
+lane=prep(unary_union([Polygon()]+[LineString([t,(H[n-1]['via']+[cen(gr_of[n])])[0]]).intersection(Point(t).buffer(130)).buffer(w) for n,w in globals().get('CLEAR',{}).items() for t in [q[:2] for q in H[n-1]['tees'].values()]]))
 pb=prep(unary_union([Polygon(p).buffer(0) for k in S for p in S[k]]).buffer(3.5));R_=np.random.default_rng(3)
 sm=np.array(Image.fromarray(np.clip(chm*9,0,255).astype('u1')).filter(ImageFilter.GaussianBlur(1.2))).astype(float)/9+R_.random(chm.shape)*1.5;tk=np.zeros(sm.shape,bool);trees=[]
 for i in np.argsort(-sm,axis=None):
@@ -165,17 +167,28 @@ for i in np.argsort(-sm,axis=None):
     if h<4.2:break
     if tk[a,c]:continue
     x,y=c+.5-HX,HY-a-.5;q=max(3,min(6,int(1.5+h*.24)));tk[max(0,a-q):a+q+1,max(0,c-q):c+q+1]=True
-    if pb.contains(Point(x,y)) or gr[min(nr-1,a//5),min(nc-1,c//5)]<.1:continue
+    if pb.contains(Point(x,y)) or lane.contains(Point(x,y)) or gr[min(nr-1,a//5),min(nc-1,c//5)]<.1:continue
     trees.append((x,y,min(h*1.08,25)))
 print('trees',len(trees),'mean height',round(float(np.mean([t[2] for t in trees])),1));tr=np.array([(round((x+HX)*10),round((y+HY)*10),round(h*100)) for x,y,h in trees],dtype='<u2')
 # ---- houses ----
 hs=[]
+def boxes(q):                          # a house with wings is cut at a corner, along or across, until each part fills its box
+    R=q.minimum_rotated_rectangle
+    if q.area<50 or q.area>R.area*.8:return [q]
+    c=list(R.exterior.coords);best=(q.area/R.area+.03,None)
+    for i in(0,1):
+        L=math.dist(c[i],c[i+1]);u=((c[i+1][0]-c[i][0])/L,(c[i+1][1]-c[i][1])/L)
+        for x,y in q.exterior.coords:
+            cut=Polygon([(x+u[0]*a*400-u[1]*b,y+u[1]*a*400+u[0]*b) for a,b in((-1,0),(1,0),(1,400),(-1,400))]);k=[g for s in(q.intersection(cut),q.difference(cut)) for g in getattr(s,'geoms',[s]) if g.geom_type=='Polygon' and g.area>8]
+            if len(k)>1:best=max(best,(sum(g.area for g in k)/sum(g.minimum_rotated_rectangle.area for g in k),k),key=lambda z:z[0])
+    return [b for g in best[1] for b in boxes(g)] if best[1] else [q]
 for q in json.load(open('o_bld.json')):
     q=wkt.loads(q['wkt']);q=q if q.geom_type=='Polygon' else q.geoms[0];q=Polygon([((x-LO)*kx,(y-LA)*ky) for x,y,*_ in q.exterior.coords])
     if q.area<35 or abs(q.centroid.x)>HX or abs(q.centroid.y)>HY:continue
-    c=list(q.minimum_rotated_rectangle.exterior.coords);a,b=math.dist(c[0],c[1]),math.dist(c[1],c[2]);t=math.atan2(c[1][1]-c[0][1],c[1][0]-c[0][0])
-    if a<b:a,b,t=b,a,t+math.pi/2
-    hs.append([round(q.centroid.x,1),round(q.centroid.y,1),round(a,1),round(b,1),round(t,2)])
+    for q in boxes(q):
+        c=list(q.minimum_rotated_rectangle.exterior.coords);a,b=math.dist(c[0],c[1]),math.dist(c[1],c[2]);t=math.atan2(c[1][1]-c[0][1],c[1][0]-c[0][0])
+        if a<b:a,b,t=b,a,t+math.pi/2
+        hs.append([round(q.centroid.x,1),round(q.centroid.y,1),round(a,1),round(b,1),round(t,2)])
 b64=lambda a:base64.b64encode(a.tobytes()).decode();rd=lambda L:[[round(v,1) for q in p for v in q[:2]] for p in L]
 o=dict(holes=H,**{k:rd(S[k]) for k in S},ditch=rd(DI),rock=rd(ROCK),path=rd(PATH),house=hs)
 s=f'// {NAME}. Built by tools/course.py: do not edit by hand.\n// Metres east and north of {LA} N, {LO} E. Shapes are flat lists of x,y.\n// Map shapes (c) OpenStreetMap contributors, ODbL. Ground: height contours (c) Lantmateriet, CC BY 4.0, with detail from Copernicus DEM GLO-30. Trees: Meta/WRI canopy height map, CC BY 4.0.\nG.{VAR} = {{\n'

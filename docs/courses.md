@@ -8,6 +8,7 @@
 - **Karlshamn, Gamla** and **Karlshamn, Nya**: models of the two real courses of Karlshamns Golfklubb. Both par 72.
 - **Olofström**: a model of the real course of Boa Golfklubb. Par 71.
 - **Möre**: a neighbour in Småland, just north-east of Blekinge: a model of the real course of Möre Golfklubb, along the river Bruatorpsån. Par 72. It is not part of the tours.
+- **Araslöv, Norra** and **Araslöv, Södra**: neighbours in Skåne, just north-west of Kristianstad: models of the two real courses of Araslövs Golfklubb. Both par 72. Södra is as it became when it was rebuilt in 2024 and 2025, and its 17th green lies in a pond. They are not part of the tours.
 
 ![The tee of the 4th at Nicklastorp, with the lake on the left](nicklastorp-4.jpg)
 
@@ -34,6 +35,7 @@ Sölvesborg, Ronneby, the two at Karlshamn and Olofström use the same sources a
 - Möre uses the same sources, with about 10,000 trees. Its card, lines of play and out of bounds come from the club's course guide of 2025, as OpenStreetMap still has an older order of the holes. Bunkers that are grass in the aerial photo are left out. The river's height is set by eye, and the greens are raised a metre, since the guide calls them large and built up. There are four tees, so the orange are the same as the red.
 - Ronneby's card has no lengths from the orange tees, so they are the same as the red.
 - Karlshamn, Nya has the hole order of 2026. The club changes it for 2027.
+- The two at Araslöv use the same sources, with about 9,000 and 10,000 trees. The cards come from the club's course guide of 2026. OpenStreetMap only has the boundary and the ponds, some of them from before Södra was rebuilt, so every green, fairway, bunker and most tees and ponds are traced by eye from the aerial photo, which shows Södra after the rebuilding. A few greens lie in the shade of trees there, so their edges are less certain: the 1st, 10th and 12th on Norra, and the 2nd and 15th on Södra. Norra has four tees, so its orange are the same as the red. Södra has six, and the one called 60 is left out. On Södra's 1st, the fairway of the 16th is out of bounds, by the local rules. A few tees could not be made out in the photo and lie at the card's length, and some narrow openings in the wood in front of the tees are cleared by hand. The stone walls, the electric fences and the power line are left out, and so is the rule to play a shot that hits the line again.
 - Out of bounds is the club's boundary, or the paved roads where the club's rules say so, on the holes where the guide shows it.
 
 To rebuild a course file from the sources, see [tools/README.md](../tools/README.md).

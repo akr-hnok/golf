@@ -8,7 +8,7 @@ A 3D golf game for the browser, on models of real courses in the south of Sweden
 
 ## What is in it
 
-- **Nine courses** built from open map data. Eight are in Blekinge: Nicklastorp, Trummenäs, Carlskrona, Sölvesborg, Ronneby, both courses at Karlshamn, and Olofström. Möre is a neighbour in Småland.
+- **Eleven courses** built from open map data. Eight are in Blekinge: Nicklastorp, Trummenäs, Carlskrona, Sölvesborg, Ronneby, both courses at Karlshamn, and Olofström. The neighbours are Möre in Småland and the two courses at Araslöv in Skåne.
 - **A swing in one or two presses.** Hold for power and let go. On Amateur and Professional, press again to hit the ball straight. You can also draw, fade, and hit it high or low.
 - **Three levels**, with short lessons for each. They show what is new on the level, and tell you what went wrong and by how many metres.
 - **Six computer players**, each with their own strengths and their own swing.

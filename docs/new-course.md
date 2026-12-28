@@ -20,7 +20,7 @@ Find the course on [OpenStreetMap](https://www.openstreetmap.org), and see what 
 | --- | --- | --- |
 | Nearly everything | Mostly settings | Möre |
 | Some holes, or an older layout | Trace what is missing or wrong | Sölvesborg, Ronneby |
-| Only the boundary | Trace every green, fairway, bunker and pond | Olofström |
+| Only the boundary | Trace every green, fairway, bunker and pond | Olofström, Araslöv |
 
 Look for a sign that the course is being rebuilt or has a temporary layout. The club's news usually tells.
 

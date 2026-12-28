@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="version" content="134">
+<meta name="version" content="135">
 <meta name="theme-color" content="#0d3a29">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <title>Blekinge Golf</title>
-<meta name="claude:search" content="A 3D golf game for one to four players on nine 18-hole courses: detailed models of real courses in Blekinge, Sweden, from Sölvesborg to Karlskrona, and Möre in Småland. Hold to swing, release for power and tap for snap, then watch the ball fly with real spin, wind and roll. Leaderboard-green panels over a realistic landscape. A golf simulator in the spirit of Leader Board on the Commodore 64.">
+<meta name="claude:search" content="A 3D golf game for one to four players on eleven 18-hole courses: detailed models of real courses in Blekinge, Sweden, from Sölvesborg to Karlskrona, Möre in Småland, and the two at Araslöv in Skåne. Hold to swing, release for power and tap for snap, then watch the ball fly with real spin, wind and roll. Leaderboard-green panels over a realistic landscape. A golf simulator in the spirit of Leader Board on the Commodore 64.">
 <link rel="stylesheet" href="css/fonts.css?v=d295868a">
 <link rel="stylesheet" href="css/style.css?v=484397df">
 <!-- Fetched when they are needed, see G.file in js/util.js. The marks after v= come from tools/version.js -->
@@ -27,6 +27,8 @@
 <link rel="later" href="js/karlshamnnya.js?v=5d954891">
 <link rel="later" href="js/olofstrom.js?v=973514fb">
 <link rel="later" href="js/more.js?v=47da7a7e">
+<link rel="later" href="js/araslovnorra.js?v=17329c6c">
+<link rel="later" href="js/araslovsodra.js?v=2928ee76">
 </head>
 <body class="menu">
 <!-- Shown while the game loads: the ball flies as far as the loading has come. -->
@@ -217,7 +219,7 @@
   <h3>About the game</h3>
   <p id="ver" class="note"></p>
   <p id="counted" class="note" hidden>The server counts visits and rounds, without saving who you are. Your browser notes the day of your last visit, to tell if you are new.</p>
-  <p id="credits">The courses are modelled on the real ones of Nicklastorp Golfklubb, Trummenäs Golfklubb, Carlskrona Golfklubb, Sölvesborgs Golfklubb, Ronneby Golfklubb, Karlshamns Golfklubb, Boa Golfklubb in Olofström and Möre Golfklubb in Småland, not made by or with the clubs. Map shapes © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL). Ground heights from contours © Lantmäteriet (CC BY 4.0), and Copernicus DEM GLO-30 (© DLR and Airbus, provided by the EU and ESA) and Mapzen Terrain Tiles. Trees from the Meta and WRI canopy height map (CC BY 4.0).</p></dialog>
+  <p id="credits">The courses are modelled on the real ones of Nicklastorp Golfklubb, Trummenäs Golfklubb, Carlskrona Golfklubb, Sölvesborgs Golfklubb, Ronneby Golfklubb, Karlshamns Golfklubb, Boa Golfklubb in Olofström, Möre Golfklubb in Småland and Araslövs Golfklubb in Skåne, not made by or with the clubs. Map shapes © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL). Ground heights from contours © Lantmäteriet (CC BY 4.0), and Copernicus DEM GLO-30 (© DLR and Airbus, provided by the EU and ESA) and Mapzen Terrain Tiles. Trees from the Meta and WRI canopy height map (CC BY 4.0).</p></dialog>
 <dialog id="how" aria-labelledby="howT"><header><button type="button" id="howGo" class="back" aria-label="Back to the menu">‹</button><h2 id="howT" tabindex="-1" autofocus>How to play</h2></header>
   <div id="howL"><p class="note">Three short lessons for each level, and what sets the levels apart.</p><button type="button" id="bTeach2">Learn to play</button></div>
   <dl><dt>Swing</dt><dd>Hold Space or the Swing button. Let go at the power you want. Tap again as the marker crosses the snap line: early hooks, late slices. A short backswing comes down slowly and is easy to time. Swinging past full, into the red, adds up to 10% but comes down fast, and a bad snap costs more. The closer to the line, the straighter the ball. A miss costs more with a long club or from long grass than with a wedge from the fairway. A quick tap also works in place of holding: tap to start, tap for power, tap for snap. Putts have no snap.</dd>
@@ -236,12 +238,12 @@
 
 <script src="js/three.js?v=697d7d5d"></script>
 <script src="js/util.js?v=41492338"></script>
-<script src="js/sv.js?v=331445f0"></script>
+<script src="js/sv.js?v=4749a187"></script>
 <script src="js/lang.js?v=648dc06b"></script>
 <script src="js/course.js?v=180a6298"></script>
 <script src="js/rivals.js?v=46cc7ff4"></script>
 <script src="js/physics.js?v=5827a903"></script>
-<script src="js/courses.js?v=eca49bfb"></script>
+<script src="js/courses.js?v=f8340de2"></script>
 <script src="js/site.js?v=3b3d0463"></script>
 <script src="js/replay.js?v=505f5b3b"></script>
 <script src="js/scene.js?v=916effec"></script>
@@ -265,7 +267,7 @@
 <script src="js/cards.js?v=98168c90"></script>
 <script src="js/game.js?v=31b1d5f2"></script>
 <script src="js/online.js?v=8991d2df"></script>
-<script src="js/menu.js?v=01167cc5"></script>
+<script src="js/menu.js?v=114e90da"></script>
 <script src="js/stats.js?v=5613e780"></script>
 <script src="js/devices.js?v=8e94c715"></script>
 <script src="js/players.js?v=1d1342eb"></script>
