@@ -7,7 +7,7 @@ How to go from the name of a golf club to a course that can be played. Each step
 Only use what may be used:
 
 - **Open data**, with the credit it asks for: OpenStreetMap, Overture, Copernicus, the tree map and Lantmäteriet's map. All are credited in the [README](../README.md#data-credits). A new source needs a new line there.
-- **Facts from the club**: pars, lengths, indexes, the order of the holes, local rules. The club's drawings and photos, and those of guide sites such as Caddee, belong to them. Look at them to understand a hole, but never put them in the repository. Leave a site alone if its rules or `robots.txt` say no.
+- **Facts from the club**: pars, lengths, indexes, the order of the holes, local rules. The club's texts, drawings and photos, and those of guide sites such as Caddee, belong to whoever made them. Look at them to understand a hole, but never put them in the repository, and don't copy the texts. That goes for a member's photos too, unless they say yes. Leave a site alone if its rules or `robots.txt` say no.
 - **The aerial photo** is for tracing shapes by eye. Check the terms before you use it for anything else, and don't put the photo in the repository.
 
 Say who you are to the servers with a plain name such as `golf-course-survey/1.0`, without personal details, and fetch a few pictures at a time.
@@ -29,6 +29,19 @@ Look for a sign that the course is being rebuilt or has a temporary layout. The 
 ## 2. The card and the holes
 
 Use the club's own scorecard and course guide, the newest there is. Other sites often disagree with each other, and may have old lengths. Note for each hole: par, index, the length from each tee, and what the guide shows of out of bounds, ditches, walls and water. Read the local rules too, as they say what the boundary is. At Karlshamn it is a paved road.
+
+**Read the descriptions of the holes.** Most clubs have a course guide on their website, as pages or a PDF, often with a text for each hole. Look under words like "banguide", "banan" and "hål för hål". The text tells what no map does:
+
+| The guide says | Use it for |
+| --- | --- |
+| "Uphill", "elevated green", "two tiers" | Checking the heights in step 5, and `RAISE` for greens that are built up |
+| "The big oak on the right", "keep left of the trees" | Trees that matter. Find them in the photo |
+| "Hidden ditch", "water short of the green" | Water and ditches that the map lacks |
+| "200 metres to the bunker" | Checking that the bunker is in the right place |
+| "Dogleg", "aim at the left bunker" | Where the line of play bends |
+| Heights printed in a drawing | How far a spot lies above or below the green, `SPOT`, see step 4 |
+
+Write down what you find for each hole in your own words, with where it came from and the year. You need the list again in step 8. A text can be older than the course, so when it disagrees with the photo, find out which is newest.
 
 Then match every hole to its place on the ground, with the guide beside the photo. **Don't trust the hole numbers on the map.** Möre had an older order, and Sölvesborg's 14th was a hole that is no longer played.
 
@@ -64,6 +77,14 @@ Begin with the whole course, and then go close to each hole. It also lists the n
 - shapes that are wrong: put their numbers in `DROP`. Twelve of Möre's bunkers were grass or ponds in the photo
 - something new since the map was drawn: trace it, and give the hole its line in `LINES`
 - small ponds and ditches, which the map often lacks
+
+**Straight from a drawing.** If the course guide has a drawing of each hole seen from above, details can be read off it, in the picture's own points. `tools/trummenas/config.py` does it:
+
+- `GUIDE` ties each drawing to the map: where it shows the middle of the green, the back tee and then some bunkers
+- `WALL`, `DITCH` and `OOB` are lines read off the drawing: the number of the hole, and the points
+- `SPOT` is a height: the number of the hole, the point, and how many metres above the green it lies. Below is a minus
+
+Drawings are seldom exact, so expect a few metres' error, and use the photo where it shows the same thing.
 
 A line of play begins at the back tee, bends where the fairway does, and ends in the middle of the green.
 
@@ -129,7 +150,18 @@ Then raise both versions, see [hosting](hosting.md#release-a-new-version).
 
 Fly over every hole in the game, with the eye beside the course, and hold it against the photo. Look at the water above all: low land that is flooded, a river without water, ponds with steps in them. All three have happened.
 
-Then ask a member. The big oak on Nicklastorp's 4th, the bunker that is gone on its 7th and Sölvesborg's new 14th were all found by someone who had played there, and none of them was on the map. Good questions:
+**Compare with photos from the ground.** Look for them on the club's website and its pages on social media, and ask members for their own. Drone photos are the best, as they show a whole hole. For each photo:
+
+1. Find out which hole it shows, from where, and when it was taken. The guide, the bunkers and the edge of the woods help.
+2. Fly to the same spot in the game, and turn and tilt until the view is the same.
+3. Compare what is hard to see from above: how steep the ground is, how high the green lies over the fairway, how deep the bunkers are, how tall and dense the trees are, and what they hide.
+4. Correct what is clearly wrong, and check the place in the aerial photo first. One photo can fool you: a long lens makes hills steeper and brings trees closer.
+
+To judge a height, use something you know in the same photo, at the same distance. A flagstick is a little over 2 metres, and a person less than 2. That is roughly how a single big tree gets its height, and the aerial photo gives its width and place.
+
+Go through your list from the course guide in the same way: is every ditch, tree and slope it mentions there?
+
+**Then ask a member.** The big oak on Nicklastorp's 4th, the bunker that is gone on its 7th and Sölvesborg's new 14th were all found by someone who had played there, and none of them was on the map. Good questions:
 
 - Is any hole, green, tee or bunker new or gone?
 - Which trees are in the way?
