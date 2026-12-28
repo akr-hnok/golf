@@ -103,7 +103,7 @@ for i in order:
     x,y=c+.5-760,640-r-.5;R=max(3,min(6,int(1.5+h*.24)));tk[max(0,r-R):r+R+1,max(0,c-R):c+R+1]=True
     if pb.contains(Point(x,y)):continue
     trees.append((x,y,min(h*1.08,25)))
-BIG=[[-395.5,340,18,9.5]]             # single trees that matter: x, y, height, half the width. The oak right of the 4th fairway, from a member and Ortofoto (c) Lantmateriet. It takes the place of what the canopy map has there
+BIG=[[-395.5,340,18,9.5],[-191.5,229.5,13,8]]             # single trees that matter: x, y, height, half the width. The oak right of the 4th fairway, and the tree in the bend of the 8th, from a member and Ortofoto (c) Lantmateriet. They take the place of what the canopy map has there
 trees=[t for t in trees if all(math.dist(t[:2],b[:2])>=b[3] for b in BIG)]
 print('\ntrees',len(trees),'mean h',np.mean([t[2] for t in trees]))
 tr=np.array([(round((x+800)*10),round((y+700)*10),round(h*100)) for x,y,h in trees],dtype='<u2')
