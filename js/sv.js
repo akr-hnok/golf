@@ -422,6 +422,7 @@ G.SV = {
   "The keys to your places are changed when the connection is back.": "Nycklarna till dina platser byts när anslutningen är tillbaka.",
   "Delete everything from the server": "Radera allt från servern",
   "Deleted from the server, and your devices are no longer linked. Each keeps the rounds it has.": "Raderat från servern, och dina enheter är inte längre länkade. Var och en behåller ronderna den har.",
+  "Version ": "Version ",
   "Getting the new version": "Hämtar den nya versionen",
   "Getting the new version...": "Hämtar den nya versionen...",
   "The course could not be loaded. Check the connection and reload.": "Banan gick inte att hämta. Kontrollera anslutningen och ladda om.",
