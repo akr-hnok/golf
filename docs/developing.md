@@ -70,6 +70,7 @@ Each browser works out its own shots and sends the finished ones, so nothing is 
   - `js/tour.js`: tournaments, the Blekinge Tour, the away match and monthly tours
   - `js/cards.js`: the scorecard
   - `js/game.js`: turns, the swing, the replay, keys and touches
+  - `js/explore.js`: flying over a course before it is played
   - `js/online.js`: the page of an online game, and friends' shots and scores
   - `js/menu.js`: the menu pages, the first page and the course behind them
   - `js/stats.js`: your rounds, the clubhouse, and installing the game

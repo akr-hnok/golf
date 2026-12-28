@@ -35,7 +35,7 @@ const begin = resume => {
 };
 // What you see while a hole loads: which one it is, and a ball on its way to the flag.
 const cover = n => {
-  const h = G.COURSES[play.R.course || 0].holes[n], m = farOf(play.R, n); $('hlN').textContent = n + 1; $('hlT').textContent = tr`Loading hole ${n + 1}`; $('hlP').textContent = [tr`Par ${h.par}`, m && D(m), h.idx && tr`index ${h.idx}`].filter(Boolean).join(', ');
+  const r = play.R || set, h = G.COURSES[r.course || 0].holes[n], m = farOf(r, n); $('hlN').textContent = n + 1; $('hlT').textContent = tr`Loading hole ${n + 1}`; $('hlP').textContent = [tr`Par ${h.par}`, m && D(m), h.idx && tr`index ${h.idx}`].filter(Boolean).join(', ');
   $('hlRun').style.setProperty('--at', 0); $('hole').className = 'on';
 };
 const uncover = () => { $('hole').className = ''; };

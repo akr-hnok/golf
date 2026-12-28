@@ -22,7 +22,7 @@ play.carry = null;                   // where a drive on a par 4 or 5 first came
 const film = dt => {
   if (body.dataset.phase !== play.phase) body.dataset.phase = play.phase;   // the style sheet shows what this phase needs
   if (play.phase === 'menu' || play.phase === 'intro') {
-    const g = play.hole.pin; if (play.phase === 'menu') { const a = play.t * .025 + 2.3, r = 62; cam.p.set(g.x + Math.sin(a) * r, g.y + 30 + 3 * Math.sin(play.t * .05), g.z + Math.cos(a) * r); cam.l.set(g.x + Math.sin(a + 1.75) * 12, g.y + 2, g.z + Math.cos(a + 1.75) * 12); }
+    const g = play.hole.pin; if (play.page === 'explore' && G.explore.film(dt)) { /* the player looks around, see explore.js */ } else if (play.phase === 'menu') { const a = play.t * .025 + 2.3, r = 62; cam.p.set(g.x + Math.sin(a) * r, g.y + 30 + 3 * Math.sin(play.t * .05), g.z + Math.cos(a) * r); cam.l.set(g.x + Math.sin(a + 1.75) * 12, g.y + 2, g.z + Math.cos(a + 1.75) * 12); }
     else { const k = clamp(play.t / 5.2), e = k * k * (3 - 2 * k); behind();
       { const l = play.hole.line(), len = l.map((p, i) => i ? Math.hypot(p[0] - l[i - 1][0], p[1] - l[i - 1][1]) : 0), all = len.reduce((x, y) => x + y); let s = clamp(1 - e) * (all - 22), i = 1; while (i < l.length - 1 && s > len[i]) s -= len[i++]; const f = s / len[i]; cam.p.set(lerp(l[i - 1][0], l[i][0], f), 0, lerp(l[i - 1][1], l[i][1], f)); }
       cam.p.y = Math.max(play.hole.level(cam.p.x, cam.p.z), play.hole.hAt(cam.p.x, cam.p.z)) + lerp(8, 1.8, smooth(.6, 1, e)) + Math.sin(e * Math.PI) * 22;
@@ -48,7 +48,7 @@ const film = dt => {
     cam.p.lerp(cam.tp, 1 - Math.exp(-dt * kp)); cam.l.lerp(cam.tl, 1 - Math.exp(-dt * kl));
     const f = Math.max(play.hole.level(cam.p.x, cam.p.z), play.hole.hAt(cam.p.x, cam.p.z)) + .6; if (cam.p.y < f) cam.p.y = f;
   }
-  S.cam.position.copy(cam.p); S.cam.up.set(0, 1, 0); S.cam.lookAt(cam.l);
+  S.cam.position.copy(cam.p); S.cam.up.set(0, 1, 0); S.cam.lookAt(cam.l); if (play.page === 'explore') { S.cam.updateMatrixWorld(); G.explore.label(); }
   if (play.carry) { const e = $('carry'), v = V(play.carry.x, play.carry.y + .5, play.carry.z).project((S.cam.updateMatrixWorld(), S.cam)), a = clamp(play.carry.t / .15) * (1 - smooth(1.2, 2.2, play.carry.t)) * smooth(1, .7, Math.abs(v.x)) * smooth(-.75, -.45, v.y); play.carry.t += dt;
     if (play.carry.t > 2.2 || !['flight', 'rest'].includes(play.phase)) play.carry = null; e.hidden = !play.carry || v.z > 1 || Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.1; e.style.opacity = a; e.style.left = (v.x + 1) * 50 + '%'; e.style.top = (1 - v.y) * 50 + '%'; }
 };

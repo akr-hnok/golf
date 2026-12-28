@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="version" content="127">
+<meta name="version" content="128">
 <meta name="theme-color" content="#0d3a29">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -15,7 +15,7 @@
 <title>Blekinge Golf</title>
 <meta name="claude:search" content="A 3D golf game for one to four players on nine 18-hole courses: detailed models of real courses in Blekinge, Sweden, from Sölvesborg to Karlskrona, and Möre in Småland. Hold to swing, release for power and tap for snap, then watch the ball fly with real spin, wind and roll. Leaderboard-green panels over a realistic landscape. A golf simulator in the spirit of Leader Board on the Commodore 64.">
 <link rel="stylesheet" href="css/fonts.css?v=d295868a">
-<link rel="stylesheet" href="css/style.css?v=3f58cb73">
+<link rel="stylesheet" href="css/style.css?v=696d0e6e">
 <!-- Fetched when they are needed, see G.file in js/util.js. The marks after v= come from tools/version.js -->
 <link rel="later" href="js/clips.js?v=03bf1a49">
 <link rel="later" href="js/nicklastorp.js?v=76b99622">
@@ -98,6 +98,16 @@
   <section id="teach" role="status" hidden><strong id="teachT"></strong><span id="teachS"></span><div><button id="teachOn" hidden></button><button id="teachGo" hidden>To the menu</button></div></section>
 </div>
 
+<div id="fly" hidden>
+  <section id="flyTo"><button type="button" id="flyBack" class="back" aria-label="Back">‹</button><div><strong id="flyC"></strong><span id="flyI"></span></div></section>
+  <div id="flySpot" hidden><i></i><div><strong id="flyT"></strong><span id="flyP"></span></div></div>
+  <nav aria-label="View"><button type="button" id="flyL" aria-label="Turn left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5 4 9l4 4M4 9h9a6 6 0 0 1 0 12h-2"/></svg></button><button type="button" id="flyR" aria-label="Turn right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5l4 4-4 4M20 9h-9a6 6 0 0 0 0 12h2"/></svg></button><button type="button" id="flyTop" aria-label="From above"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg></button></nav>
+  <section id="flyBar"><p id="flyN"></p>
+    <div id="flyRow"><button type="button" id="flyGo" aria-pressed="false" aria-label="Fly along the hole"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="go1" d="M8 5v14l11-7Z"/><path class="go2" d="M7 5h4v14H7ZM14 5h4v14h-4Z"/></svg></button><span>Tee</span><input type="range" id="flyAt" min="0" max="1000" value="0" aria-label="Along the hole"><span>Green</span></div>
+    <div id="flyPick"><button type="button" id="flyPrev" aria-label="Previous hole">‹</button><select id="flyH" aria-label="Hole"></select><button type="button" id="flyNext" aria-label="Next hole">›</button></div>
+    <div id="flyDo"><button type="button" id="flyAll">Play the course</button><button type="button" id="flyOne">Play this hole</button></div></section>
+</div>
+
 <main id="menu">
   <form id="setup" novalidate>
     <header id="top"><button type="button" id="back" class="back" aria-label="Back" hidden>‹</button><h1 id="pageT" tabindex="-1">Blekinge Golf</h1><span id="stepN"></span></header>
@@ -172,7 +182,7 @@
     <section data-page="course" hidden><div class="picks" id="course" role="group" aria-label="Course"></div></section>
 
     <section data-page="round" hidden>
-      <p class="note" id="whoN"></p><div id="opts" role="group" aria-label="The round"></div>
+      <p class="note" id="whoN"></p><button type="button" id="bLook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12c3-4.6 6.2-6.5 9.5-6.5s6.5 1.9 9.5 6.5c-3 4.6-6.200 6.5-9.5 6.5s-6.5-1.9-9.5-6.5Z"/><circle cx="12" cy="12" r="3"/></svg>Look around the course</button><div id="opts" role="group" aria-label="The round"></div>
       <fieldset id="p-level" hidden aria-label="Level"><div class="seg" id="level"></div><p id="levelNote"></p><button type="button" id="levelGo">Lessons for this level</button></fieldset>
       <fieldset id="p-round" hidden aria-label="Length"><div class="seg" id="round"></div><label id="pick" hidden>Hole <select id="oneHole"></select></label></fieldset>
       <fieldset id="p-tee" hidden aria-label="Tees"><div class="seg" id="tee"></div></fieldset>
@@ -224,7 +234,7 @@
 
 <script src="js/three.js?v=697d7d5d"></script>
 <script src="js/util.js?v=41492338"></script>
-<script src="js/sv.js?v=a3a67862"></script>
+<script src="js/sv.js?v=e17d945b"></script>
 <script src="js/lang.js?v=648dc06b"></script>
 <script src="js/course.js?v=180a6298"></script>
 <script src="js/rivals.js?v=46cc7ff4"></script>
@@ -248,12 +258,12 @@
 <script src="js/link.js?v=02830d38"></script>
 <script src="js/club.js?v=16add73f"></script>
 <script src="js/words.js?v=ac4b06b5"></script>
-<script src="js/view.js?v=248a54fd"></script>
+<script src="js/view.js?v=6ae86a6e"></script>
 <script src="js/tour.js?v=7653d732"></script>
 <script src="js/cards.js?v=98168c90"></script>
-<script src="js/game.js?v=a790f2b6"></script>
+<script src="js/game.js?v=3d2f3e53"></script>
 <script src="js/online.js?v=d8384902"></script>
-<script src="js/menu.js?v=f0f9e4a4"></script>
+<script src="js/menu.js?v=8e5f0662"></script>
 <script src="js/stats.js?v=c024e2a6"></script>
 <script src="js/devices.js?v=53b55367"></script>
 <script src="js/players.js?v=1d1342eb"></script>
@@ -262,6 +272,7 @@
 <script src="js/old.js?v=583c5cb9"></script>
 <script src="js/servers.js?v=2178ce94"></script>
 <script src="js/teach.js?v=c9d42ea3"></script>
+<script src="js/explore.js?v=944eca79"></script>
 <script src="js/start.js?v=9143f777"></script>
 </body>
 </html>
