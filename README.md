@@ -56,7 +56,7 @@ NAME="Our server" PASSWORD="a long password" DATA="$HOME/golf-data" node server/
 
 It listens on port 8000. Put it behind a web server with https and set `PROXY=1`, as the game can't reach a server without https. Then give your friends the address and the password. The address opens the game, which offers to connect.
 
-There is also an image, `ghcr.io/osbe/golf`, and a Helm chart, `oci://ghcr.io/osbe/charts/golf`. [Hosting](docs/developing.md#hosting) tells more, and all the settings are at the top of `server/server.js`.
+There is also an image, `ghcr.io/osbe/golf`, and a Helm chart, `oci://ghcr.io/osbe/charts/golf`. [Hosting](docs/hosting.md) tells more, and all the settings are at the top of `server/server.js`.
 
 ## How it is built
 
@@ -73,7 +73,10 @@ Plain JavaScript and [three.js](https://threejs.org), without a framework. The s
 
 - [How to play](docs/playing.md): controls, levels, games and tours
 - [The courses](docs/courses.md): what they are built from, and how real they are
-- [How it is built](docs/developing.md): how the code fits together, tests, releases, hosting and backup
+- [How it is built](docs/developing.md): how the code fits together, and what each file does
+- [What moves with what](docs/changing.md): what else to change when you change something
+- [The tests](docs/testing.md): what each one checks
+- [Hosting](docs/hosting.md): releases, servers and backup
 - [Building a course](tools/README.md) from open data
 
 The courses are unofficial models, not made by or with the clubs.
