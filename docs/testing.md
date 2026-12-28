@@ -18,7 +18,7 @@ These need `npm ci --prefix server` first, but no browser.
 node test/sim.js 3 1
 ```
 
-This prints the club distances and plays every hole three times with the computer player. The last number is the course, from 1 (Nicklastorp) to 9 (Möre). "bad 0" on the last line means that every tee and bunker is where it should be.
+This prints the club distances and plays every hole three times with the computer player. The last number is the course, from 1 (Nicklastorp) to 11 (Araslöv, Södra). "bad 0" on the last line means that every tee and bunker is where it should be.
 
 ```bash
 node test/pace.js

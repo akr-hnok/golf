@@ -37,7 +37,7 @@ Each browser works out its own shots and sends the finished ones, so nothing is 
 - `js/nicklastorp.js`: the Nicklastorp data, built by the scripts in `tools`
 - `js/trummenas.js`: the Trummenäs data, built the same way
 - `js/carlskrona.js`: the Carlskrona data, built the same way
-- `js/solvesborg.js`, `js/ronneby.js`, `js/karlshamngamla.js`, `js/karlshamnnya.js`, `js/olofstrom.js` and `js/more.js`: the data for the other courses, built the same way
+- `js/solvesborg.js`, `js/ronneby.js`, `js/karlshamngamla.js`, `js/karlshamnnya.js`, `js/olofstrom.js`, `js/more.js`, `js/araslovnorra.js` and `js/araslovsodra.js`: the data for the other courses, built the same way
 - `js/rivals.js`: the computer's six players and what they are good at
 - `js/physics.js`: clubs, ball flight, bounce, roll, and the computer player
 - `js/crowd.js`: the gallery at a tournament: where people stand, and what they do
