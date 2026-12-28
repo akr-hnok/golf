@@ -1,0 +1,141 @@
+# The tests
+
+GitHub runs all of these on every push. The list is in `.github/workflows/ci.yml`. A test passes when its last line ends with "bad 0" or "ok".
+
+## In a real browser
+
+```bash
+npm ci --prefix server && npm ci --prefix test && node test/browser.js
+```
+
+This plays the real game in the installed Google Chrome, in a minute or two: from the menu to the tee, a swing, a reload in the middle of a hole, a putt that drops, the next hole, a phone, a start without a connection, an online game between two browsers, every page of the menu, the lessons, and the game in Swedish. Add a comma-separated list of parts to run only those. Any error in the page fails it. Give it a folder to get pictures. GitHub runs all the tests here on every push, and also starts the finished container (`test/image.sh`).
+
+## One part at a time
+
+These need `npm ci --prefix server` first, but no browser.
+
+```bash
+node test/sim.js 3 1
+```
+
+This prints the club distances and plays every hole three times with the computer player. The last number is the course, from 1 (Nicklastorp) to 9 (Möre). "bad 0" on the last line means that every tee and bunker is where it should be.
+
+```bash
+node test/pace.js
+```
+
+This tries the control of the picture's sharpness on make-believe computers, fast, slow and uneven.
+
+```bash
+node test/sound.js
+```
+
+This makes every sound and checks that it is clean. How they sound is for your ears: open `test/sounds.html`.
+
+```bash
+node test/shot.js
+```
+
+This packs shots the way they are sent to friends, checks that they are small and arrive intact, and that damaged ones are turned away. What the bytes mean is described in `js/replay.js`.
+
+```bash
+node test/log.js
+```
+
+This checks the shots that the server saves: that they come back as they were, also after a power cut, that they don't take more room than they may, and who can see an old game.
+
+```bash
+node test/green.js
+```
+
+This checks that putts go as far as the meter says, and that long shots don't run away on the greens.
+
+```bash
+node test/tour.js
+```
+
+This checks the points and the order of a Blekinge Tour.
+
+```bash
+node test/net.js
+```
+
+This plays short games against the multiplayer server, checks its limits, and that no score is told too early.
+
+```bash
+node test/month.js
+```
+
+This plays a monthly tour against the server, over a change of month and with a lost connection.
+
+```bash
+node test/visits.js
+```
+
+This checks that visits are counted without anything that tells who it was, and that only the owner's link shows them.
+
+```bash
+node test/link.js
+```
+
+This links pretend devices through a real server, moves rounds between them, and tries wrong codes and bad data.
+
+```bash
+node test/friends.js
+```
+
+This checks how two become friends, who may invite whom, what each one sees, and that linked devices share one list.
+
+```bash
+node test/push.js
+```
+
+This checks that notifications are sealed as the standard says, reach the right browsers once, and go to nothing but known push services. A pretend service takes them, so nothing is sent.
+
+```bash
+node test/players.js
+```
+
+This checks what counts in a player's results and when, and who may see them.
+
+```bash
+node test/here.js
+```
+
+This checks who is in the list of who is here and for whom, open games, invitations from players who aren't friends, and blocking.
+
+```bash
+node test/servers.js
+```
+
+This tries a server with a password, the game opened from other addresses, and the player's own list of servers.
+
+```bash
+node test/club.js
+```
+
+This checks what the clubhouse counts, and that names only show when they should.
+
+```bash
+node test/version.js && node test/courses.js
+```
+
+These check that every file has the right mark, that the server has a new version if it has changed, and that the short list of courses is up to date.
+
+```bash
+node test/swedish.js
+```
+
+This lists texts without Swedish, and Swedish that is no longer used.
+
+```bash
+node test/backup.js
+```
+
+This tries the nightly backup, `server/backup.sh`.
+
+```bash
+node test/docs.js
+```
+
+This checks that every link and file named in the guides is there, and that the guides name every file of the game, the server and the tests.
