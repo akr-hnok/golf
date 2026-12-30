@@ -51,7 +51,7 @@ Rounds saved in the folder `rounds` are left out of git, as the repository is pu
 
 ## What you see
 
-Each hole begins with all of it from high above the player, and its number, par, index and length in the middle of the picture. Then the camera comes down behind the player, a little to the right, and the tee shot is filmed from there until the ball comes down. So are the other shots, but putts are seen from the front. A longer shot is caught by a camera in a tower, which zooms in as the ball falls, as on television. There is one tower by the green, and one on each side of the fairway where long shots come down. They stand in the same places for all of the hole, and the one that sees the ball best is used. If none of them does, a camera on the ground takes over. A chip or a pitch close to the green is filmed from the tower from beginning to end, if the player can be seen from there.
+Each hole begins with all of it from high above the player, and its number, par, index and length in the middle of the picture. Then the camera comes down behind the player, a little to the right, and the tee shot is filmed from there until the ball comes down. The camera is wide for the swing and then zooms in after the ball, but stays wide if you have chosen a line after it. So are the other shots, but putts are seen from the front. A longer shot is caught by a camera in a tower, which is zoomed in on the ball in the air and opens up as it comes down, as on television. There is one tower by the green, and one on each side of the fairway where long shots come down. They stand in the same places for all of the hole, and the one that sees the ball best is used. If none of them does, a camera on the ground takes over. A chip or a pitch close to the green is filmed from the tower from beginning to end, if the player can be seen from there.
 
 A shot that cost a penalty ends with a sign that says why. Nothing is in slow motion.
 
@@ -68,7 +68,7 @@ A game has to draw 60 pictures a second. A film doesn't, so it draws the same co
 - **Clouds and leaves** are finer, and conifers have real branches. Sand, water, turf and leaves fly in thousands of grains.
 - **Motion blur** is as in a camera whose shutter is open for half of the time. Each picture is the mean of 4 samples or more, and up to 24 when a club or the camera moves fast.
 - **Colours** are set at the end, as for a real film. The greens are calmer than in the game.
-- **The ball** shines a little when it is high up, so that it can be followed against the clouds without a line after it.
+- **The ball** shines a little when it is high up, so that it can be followed against the clouds. It is as large as it really is, also far away, and the cameras zoom in to show it.
 
 The game itself looks as before. With two graphics cards on Linux, the one from Nvidia is used.
 
