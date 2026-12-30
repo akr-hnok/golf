@@ -19,7 +19,9 @@ A page opens in your browser with the rounds you have saved. Open one of them, o
 The tool names the file itself after the date, the course and the player, such as `rounds/2026-07-04-ronneby-anna.json`. If you change one of them, the file gets a new name and its films follow, but not while the round is being filmed. You can also name a file yourself, with `node tools/film.js my-round.json`. Such a name is never changed.
 
 1. **Scorecard.** Choose the course and tee, and write your score, putts and penalties. The score says how many balls there are to place on each hole: a 5 with one penalty is four shots, and the last one ends in the hole. Holes without a score are not in the film.
-2. **Balls on the map.** Drag the flag to where it was. Click where each shot ended, and choose the club you hit it with. A club is suggested, so often you only have to click. After a shot that cost a penalty, tick **Penalty** and click where you dropped, or say that you played again from the same place. As many penalties must be marked as the card says, or the hole is left out of the film. Drag a ball to move it. Use the mouse wheel to come closer.
+2. **Balls on the map.** All balls and clubs are suggested from what the card says. The pale ones are suggestions. Drag the flag to where it was first, as the putts follow it, and then the balls that are wrong, beginning with the first. The suggestions after a ball that you move are worked out again from there, but a ball that you have placed never moves. You can also click where a shot ended, and click on a pale ball to say that it is right. When all is well, choose **Looks right**. A hole with pale balls is not in the film before that.
+
+   The card doesn't say which shot cost a penalty. Tick **Penalty** on that one, place its ball, and click where you dropped, or say that you played again from the same place. As many penalties must be marked as the card says, or the hole is left out of the film. Use the mouse wheel to come closer.
 3. **The film.** Make a quick, small one first to see that all is well, and then the real one.
 
 You can also make the film without the page, for example over night:
@@ -78,7 +80,7 @@ The game itself looks as before. With two graphics cards on Linux, the one from 
 ## How it works
 
 - `tools/film.js`: the commands, a small server for this computer only, and ffmpeg
-- `tools/film/round.js`: what is in the file of a round
+- `tools/film/round.js`: what is in the file of a round, and the balls and clubs that are suggested
 - `tools/film/shots.js`: finds the shots
 - `tools/film/cameras.js`: finds places for the cameras, where the ball can be seen and trees are not in the way
 - `tools/film/look.js`: how the film is drawn, on top of the game's own `js/scene.js`. It changes some of the shaders there, and stops with an error if they no longer fit
