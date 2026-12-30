@@ -5,6 +5,11 @@ const go = (o, dir, f, r) => [o.x + Math.sin(dir) * f + Math.cos(dir) * r, o.z -
 const on = (h, [x, z], up) => ({ x, y:ground(h, x, z) + up, z }), to = (a, b) => { const x = b.x - a.x, z = b.z - a.z; return { yaw:Math.atan2(x, -z), pitch:Math.atan2(b.y - a.y, Math.hypot(x, z)) }; };
 const leaf = (h, x, y, z, more = 0) => { for (const t of h.treesAt(x, z)) { const u = (y - t.y) / t.h; if (u > -.1 && u < 1.05 && Math.hypot(x - t.x, z - t.z) < (u < .2 ? .5 : t.r) + more) return true; } return false; };   // under its crown a tree is only a trunk
 
+const HALF = (f, wide) => Math.atan(Math.tan(f / 2) * (wide ? WIDE : 1)), HZ = 60;
+const calm = raw => {                // evens out a list of [yaw, pitch, log of how wide], so that a camera neither shakes nor lags. The answer gives them at any place in the list
+  const n = raw.length - 1, W = 30, g = Array.from({ length:W * 2 + 1 }, (_, i) => Math.exp(-(((i - W) / 14) ** 2) / 2)), sum = g.reduce((x, y) => x + y), even = raw.map((_, i) => [0, 1, 2].map(k => g.reduce((t, w, j) => t + w * raw[clamp(i + j - W, 0, n)][k], 0) / sum)); return u => { const k = clamp(u, 0, n), i = Math.min(n - 1, Math.floor(k)); return [0, 1, 2].map(m => lerp(even[i][m], even[i + 1][m], k - i)); };
+};
+
 K.sees = (h, a, b, more = .2) => {   // nothing between the camera and what it films
   const d = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z), n = Math.max(4, Math.ceil(d)); for (let k = 0; k < n; k++) { const u = k / n, x = lerp(a.x, b.x, u), y = lerp(a.y, b.y, u), z = lerp(a.z, b.z, u); if (y < ground(h, x, z) + .02 || leaf(h, x, y, z, more)) return false; } return true;
 };
@@ -21,10 +26,19 @@ const ring = (h, c, a0, turns, sizes, ups) => turns.flatMap(o => sizes.flatMap((
 // Behind the player and a little to the right, looking where the ball goes. Every shot but putts, and chips that the tower takes, is filmed from here until the ball comes down
 K.behind = (h, s) => {
   const list = [-5.4, -6.4, -4.6, -7.6, -9].flatMap((f, i) => [1.2, .8, 1.8, 2.6, .3, -1.6, -2.4].flatMap((r, j) => [2, 2.6, 3.4].map((up, k) => [on(h, go(s, s.dir, f, r), up), i * .05 + j * .06 + k * .06]))), me = G.reel.at(s, 0), body = go(s, s.dir, 0, -.6), pts = [{ x:me.x, y:me.y + .1, z:me.z }, ...[.8, 1.6].map(u => on(h, body, u)), ...ball(s, .1, Math.min(4, s.land), 7)];
-  const look = p => { const t = to(p, on(h, go(s, s.dir, 14, 0), 0)); return { yaw:lerp(s.dir, s.dir + wrap(t.yaw - s.dir), .6), pitch:clamp(t.pitch + .06, -.22, .1) }; }, w = best(h, list, pts, look); return { ...w, look:look(w.p) };
+  const look = p => { const t = to(p, on(h, go(s, s.dir, 14, 0), 0)); return { yaw:lerp(s.dir, s.dir + wrap(t.yaw - s.dir), .6), pitch:Math.min(clamp(t.pitch + .06, -.22, .1), to(p, me).pitch + FOV / 2 * .82) }; }, w = best(h, list, pts, look);   // the ball on the ground is always in the picture
+  return { ...w, look:look(w.p) };
 };
+// The ball is as large as it really is, so a camera must come closer to show it: how wide it may see to have a ball d metres away so many points large, where the picture is 1080 high
+K.lens = (d, large = 5.5) => clamp(1080 / large * 2 * G.BALL_R / d, .045, FOV); const off = (p, b) => Math.hypot(b.x - p.x, b.y - p.y, b.z - p.z);
 // Follows the ball, but turns no more than it must, so that the player stays in the picture for a while
 K.follow = (p, base, b) => { const t = to(p, b), x = wrap(t.yaw - base.yaw), y = t.pitch - base.pitch, mx = FOV * WIDE / 2 * .45, my = FOV / 2 * .5; return { yaw:base.yaw + x - clamp(x, -mx, mx), pitch:base.pitch + y - clamp(y, -my, my) }; };
+
+// The same, but comes closer after the ball when it is on its way. Worked out at once for the time up to b, and evened out. It stands still until the ball is hit. The answer gives the camera at the time q
+K.chase = (s, p, base, b) => {
+  const n = Math.max(2, Math.ceil(b * HZ)), raw = [], side = (v, m) => v - clamp(v, -m, m); for (let i = 0; i <= n; i++) { const q = i / HZ, e = G.reel.at(s, q), t = to(p, e), z = smooth(.3, 1.7, q), f = lerp(Math.log(FOV), Math.log(K.lens(off(p, e), 4.5)), z), v = Math.exp(f), k = lerp(.45, .12, z); raw.push([side(wrap(t.yaw - base.yaw), HALF(v, true) * k), side(t.pitch - base.pitch, HALF(v) * (k + .05)), f]); }
+  const even = calm(raw); return q => { const go = smooth(0, .4, q), [y, r, f] = even(q * HZ).map((x, i) => i < 2 ? x * go : x), v = q < 0 ? FOV : Math.exp(f), t = to(p, G.reel.at(s, Math.max(0, q))), dy = wrap(t.yaw - base.yaw) - y, dp = t.pitch - base.pitch - r, k = smooth(0, .3, q); return { yaw:base.yaw + y + side(dy, HALF(v, true) * .7) * k, pitch:base.pitch + r + side(dp, HALF(v) * .7) * k, fov:v }; };
+};
 
 // The start of a hole: all of it from high above the player, then down behind the player. The answer gives the camera for u from 0 to 1
 K.open = (h, end) => {
@@ -54,14 +68,12 @@ K.fairway = h => {
 };
 // How fast a camera at p must turn to follow the ball, in radians a second. No tower is used that a ball flies right past
 K.turn = (s, p, a, b) => { let most = 0, was = null; for (let q = a; q <= Math.min(b, s.end); q += .1) { const v = to(p, G.reel.at(s, q)); if (was) most = Math.max(most, Math.hypot(wrap(v.yaw - was.yaw), v.pitch - was.pitch) / .1); was = v; } return most; };
-// The one who holds the camera in the tower: keeps the ball, the place where it ends and a flag close by in the picture, so it comes closer as the ball falls. Worked out for the whole cut at once and evened out, so it neither shakes nor lags. Beside the fairway the ball itself matters more, and is kept nearer the middle. chip: the player is in the picture too, until the ball is on its way. The answer gives the camera at the time q
-const HALF = (f, wide) => Math.atan(Math.tan(f / 2) * (wide ? WIDE : 1));
+// The one who holds the camera in the tower: keeps the ball, the place where it ends and a flag close by in the picture, so it opens up as the ball falls. High in the air only the ball matters, as the camera must be close to show it. On the ground it may be smaller. Worked out for the whole cut at once and evened out, so it neither shakes nor lags. Beside the fairway the ball itself matters more, and is kept nearer the middle. chip: the player is in the picture too, until the ball is on its way. The answer gives the camera at the time q
 K.operate = (h, s, p, a, b, green, chip) => {
-  const HZ = 60, n = Math.max(2, Math.ceil((b - a) * HZ)), E = G.reel.at(s, s.end), D = Math.hypot(E.x - p.x, E.y - p.y, E.z - p.z), base = to(p, E).yaw, flag = G.dist(E, h.pin) < 14, stay = [E, ...(flag ? [{ ...h.pin, y:h.pin.y + .1 }, { ...h.pin, y:h.pin.y + 1.6 }] : [])].map(q => to(p, q)), least = clamp(2 * Math.atan((flag ? 2.4 : green ? 4 : 8) / D), .07, .6), room = green ? [.86, .84] : [.42, .5], at = q => to(p, G.reel.at(s, q)), raw = [], who = chip ? [0, 1.9].map(u => to(p, on(h, go(s, s.dir, 0, -.6), u))) : [];
+  const n = Math.max(2, Math.ceil((b - a) * HZ)), E = G.reel.at(s, s.end), D = Math.hypot(E.x - p.x, E.y - p.y, E.z - p.z), base = to(p, E).yaw, flag = G.dist(E, h.pin) < 14, stay = [E, ...(flag ? [{ ...h.pin, y:h.pin.y + .1 }, { ...h.pin, y:h.pin.y + 1.6 }] : [])].map(q => to(p, q)), least = clamp(2 * Math.atan((flag ? 2.4 : green ? 4 : 8) / D), .07, .6), room = green ? [.86, .84] : [.42, .5], at = q => to(p, G.reel.at(s, q)), raw = [], who = chip ? [0, 1.9].map(u => to(p, on(h, go(s, s.dir, 0, -.6), u))) : [];
   const fit = l => { const ys = l.map(v => wrap(v.yaw - base)), ps = l.map(v => v.pitch), Y = [Math.min(...ys), Math.max(...ys)], P = [Math.min(...ps), Math.max(...ps)]; return [(Y[0] + Y[1]) / 2, (P[0] + P[1]) / 2, Math.log(clamp(Math.max((P[1] - P[0]) / .68, (Y[1] - Y[0]) / .68 / WIDE), least, FOV))]; };
-  for (let i = 0; i <= n; i++) { const q = a + i / HZ, l = [at(q), ...stay], v = fit(l), k = chip ? 1 - smooth(.4, 2.6, q) : 0; raw.push(k ? fit([...l, ...who]).map((x, j) => lerp(v[j], x, k)) : v); }
-  const W = 30, g = Array.from({ length:W * 2 + 1 }, (_, i) => Math.exp(-(((i - W) / 14) ** 2) / 2)), sum = g.reduce((x, y) => x + y), even = raw.map((_, i) => [0, 1, 2].map(k => g.reduce((t, w, j) => t + w * raw[clamp(i + j - W, 0, n)][k], 0) / sum));
-  return q => { const k = clamp((q - a) * HZ, 0, n), i = Math.min(n - 1, Math.floor(k)), [y, r, f] = [0, 1, 2].map(m => lerp(even[i][m], even[i + 1][m], k - i)), fov = Math.exp(f), e = at(q), dy = wrap(e.yaw - base) - y, dp = e.pitch - r, my = HALF(fov, true) * room[0], mp = HALF(fov) * room[1]; return { yaw:base + y + dy - clamp(dy, -my, my), pitch:r + dp - clamp(dp, -mp, mp), fov }; };
+  for (let i = 0; i <= n; i++) { const q = a + i / HZ, t = at(q), l = [t, ...stay], v = fit(l), near = Math.log(K.lens(off(p, G.reel.at(s, q)), lerp(5.5, 3, smooth(s.land - .8, s.land + .6, q)))), z = smooth(0, .5, v[2] - near), k = chip ? 1 - smooth(.4, 2.6, q) : 0; v[0] = lerp(v[0], wrap(t.yaw - base), z); v[1] = lerp(v[1], t.pitch, z); v[2] = Math.min(v[2], near); raw.push(k ? fit([...l, ...who]).map((x, j) => lerp(v[j], x, k)) : v); }
+  const even = calm(raw); return q => { const [y, r, f] = even((q - a) * HZ), fov = Math.exp(f), e = at(q), dy = wrap(e.yaw - base) - y, dp = e.pitch - r, my = HALF(fov, true) * room[0], mp = HALF(fov) * room[1]; return { yaw:base + y + dy - clamp(dy, -my, my), pitch:r + dp - clamp(dp, -mp, mp), fov }; };
 };
 
 // The cuts of a shot, with the times of js/replay.js
@@ -83,7 +95,7 @@ K.cuts = (s, h, old = G.reel.cuts) => {
         high = best(h, calm, [...ball(s, arrive, s.end, 9), ...ball(s, s.end, s.end, 2)], p => to(p, E), 8);
       }
       if (Math.hypot(c.p.x - h.pin.x, c.p.z - h.pin.z) < 1.3 && G.reel.hot(s) != null) continue;   // the look down into the hole
-      if (!there) { const d0 = Math.hypot(c.p.x - E.x, c.p.z - E.z), pts = [...ball(s, arrive, s.end, 9), ...ball(s, s.end, s.end, 2)], look = p => to(p, E), way = p => Math.sign(wrap(to(E, p).yaw - s.dir)) === side ? 0 : .08; there = best(h, [[c.p, 0], ...ring(h, E, a0 + .7 * side, putt ? TURNS.slice(0, 9) : TURNS, [[d0, .1], [d0 * .75, .14], [d0 * 1.4, .16]], s.small ? [[.75, 0], [1.5, .08]] : [[1.7, 0], [2.8, .05], [4.5, .12], [7, .22]])].map(([p, q]) => [p, q + way(p)]), pts, look, s.small ? 5 : 8); if (high && high.cost <= there.cost) there = high; } c.p = there.p; if (there === high) { c.tower = true; c.green = there.p === h.tower?.p; }
+      if (!there) { const d0 = Math.hypot(c.p.x - E.x, c.p.z - E.z), pts = [...ball(s, arrive, s.end, 9), ...ball(s, s.end, s.end, 2)], look = p => to(p, E), way = p => Math.sign(wrap(to(E, p).yaw - s.dir)) === side ? 0 : .08; there = best(h, [[c.p, 0], ...ring(h, E, a0 + .7 * side, putt ? TURNS.slice(0, 9) : TURNS, [[d0, .1], [d0 * .75, .14], [d0 * 1.4, .16]], s.small ? [[.75, 0], [1.5, .08]] : [[1.7, 0], [2.8, .05], [4.5, .12], [7, .22]])].map(([p, q]) => [p, q + way(p) + (putt ? 0 : Math.min(1.5, Math.max(0, K.turn(s, p, arrive, s.end) - 1.2) * .3))]), pts, look, s.small ? 5 : 8); if (high && high.cost <= there.cost) there = high; } c.p = there.p; if (there === high) { c.tower = true; c.green = there.p === h.tower?.p; }
     } else c.p = best(h, [[c.p, 0], ...[-6.5, -5, -8.5].flatMap((f, i) => [1.6, -2.4, 3.5, -4.5, 0].flatMap((r, j) => [2.6, 1.9, 4, 6.5].map((up, k) => [on(h, go(s, s.dir, f, r), up), .05 + i * .05 + j * .04 + k * .05])))], ball(s, c.a, c.b, 9), p => to(p, G.reel.at(s, (c.a + c.b) / 2)), 9).p;
   }
   const hot = G.reel.hot(s), j = hot == null ? -1 : cuts.findIndex(c => c.a <= hot && c.b > hot); if (j > 0) {   // the look down into the hole is at full speed here, so it begins earlier and stays longer
@@ -92,6 +104,7 @@ K.cuts = (s, h, old = G.reel.cuts) => {
   const i = cuts.findIndex(c => c.tower); if (i >= 0 && cuts[i].chip) { for (const e of cuts) if (e.chip) e.at = K.operate(h, s, e.p, e.a, e.b, true, e === cuts[0]); } else if (i > 0) {   // the tower has the ball for up to three and a half seconds in the air, if the cut before is not too short then
     const c = cuts[i], was = cuts[i - 1], from = Math.max(was.behind ? 1.8 : was.swing ? was.b : was.a + 1, s.land - 3.5); if (from < c.a) { c.a = from; was.b = Math.min(was.b, from); } for (const e of cuts) if (e.tower) e.at = K.operate(h, s, e.p, e.a, e.b, e.green);
   }
+  for (const c of cuts) if (c.behind) c.behind.at = K.chase(s, c.p, c.behind.look, c.b); else if (!putt && !c.at && !c.swing && !(Math.hypot(c.p.x - h.pin.x, c.p.z - h.pin.z) < 1.3 && G.reel.hot(s) != null)) c.at = K.operate(h, s, c.p, c.a, c.b, green);   // the cameras on the ground too, but not the one that looks down into the hole
   return cuts;
 };
 // How well the cuts of a shot see, for the test: the part of the time that the ball is in view, and how much of the picture trees close by fill

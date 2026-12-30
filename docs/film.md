@@ -22,7 +22,7 @@ The tool names the file itself after the date, the course and the player, such a
 2. **Balls on the map.** All balls and clubs are suggested from what the card says. The pale ones are suggestions. Drag the flag to where it was first, as the putts follow it, and then the balls that are wrong, beginning with the first. The suggestions after a ball that you move are worked out again from there, but a ball that you have placed never moves. You can also click where a shot ended, and click on a pale ball to say that it is right. When all is well, choose **Looks right**. A hole with pale balls is not in the film before that.
 
    The card doesn't say which shot cost a penalty. Tick **Penalty** on that one, place its ball, and click where you dropped, or say that you played again from the same place. As many penalties must be marked as the card says, or the hole is left out of the film. Use the mouse wheel to come closer.
-3. **The film.** Make a quick, small one first to see that all is well. Then choose the size, the pictures a second and the detail, and make the real one. The page remembers what you chose. When the film is ready you can watch it on the page. If a large one doesn't run smoothly there, open its file in a video player.
+3. **The film.** Make a quick, small one first to see that all is well. Then choose the size, the pictures a second, the detail and whether a line follows the ball on tee shots, and make the real one. The page remembers what you chose. When the film is ready you can watch it on the page. If a large one doesn't run smoothly there, open its file in a video player.
 
 You can also make the film without the page, for example over night:
 
@@ -37,12 +37,13 @@ This films the round you changed last. To film another one, write its file befor
 | `--size 3840x2160` | The size of the picture |
 | `--fps 60` | Pictures a second: 24, 25, 30, 50 or 60 |
 | `--fine 2` | How finely each picture is drawn, 1 to 4. 2 makes it from at least 4 samples, 3 from 9 and 4 from 16. Higher gives smoother edges and shadows, and takes longer. If the browser gives up, take a smaller `--size` |
+| `--tracer none` | `tee` draws a thin line after the ball on tee shots, as on television. It is gone when the camera changes |
 | `--crf 14` | How little the video is packed: 0 is without any loss, and higher is smaller |
 | `--holes 1,4-6` | Only these holes |
 | `--out film.mp4` | The name of the film. Without it, it lies beside the round. The name says the size and the pictures a second if they are not the usual ones, such as `-1920x1080-30.mp4` |
 | `--small` | A quick one in 1280 x 720 |
 
-What stands in the table is what you get without options. Size, pictures a second and detail (`--fine`) can also be chosen on the page. Set `CHROME` or `FFMPEG` if those programs are somewhere unusual, and `SOFT=1` to draw without the graphics card.
+What stands in the table is what you get without options. Size, pictures a second, detail (`--fine`) and the line after the ball (`--tracer`) can also be chosen on the page. Set `CHROME` or `FFMPEG` if those programs are somewhere unusual, and `SOFT=1` to draw without the graphics card.
 
 Each hole is filmed to a file of its own in a folder beside the round, whose name ends in `.parts`. If you stop the tool, or change one hole, only what is missing is filmed the next time. If you change a score, the holes after it are filmed again too, as the picture shows how you stand. When a film of the whole round is ready, older versions of its holes in the same size and quality are deleted. You can delete the folder when you need no more films of the round.
 
@@ -50,7 +51,7 @@ Rounds saved in the folder `rounds` are left out of git, as the repository is pu
 
 ## What you see
 
-Each hole begins with all of it from high above the player, and its number, par, index and length in the middle of the picture. Then the camera comes down behind the player, a little to the right, and the tee shot is filmed from there until the ball comes down. So are the other shots, but putts are seen from the front. A longer shot is caught by a camera in a tower, which zooms in as the ball falls, as on television. There is one tower by the green, and one on each side of the fairway where long shots come down. They stand in the same places for all of the hole, and the one that sees the ball best is used. If none of them does, a camera on the ground takes over. A chip or a pitch close to the green is filmed from the tower from beginning to end, if the player can be seen from there.
+Each hole begins with all of it from high above the player, and its number, par, index and length in the middle of the picture. Then the camera comes down behind the player, a little to the right, and the tee shot is filmed from there until the ball comes down. The camera is wide for the swing and then zooms in after the ball, but stays wide if you have chosen a line after it. So are the other shots, but putts are seen from the front. A longer shot is caught by a camera in a tower, which is zoomed in on the ball in the air and opens up as it comes down, as on television. There is one tower by the green, and one on each side of the fairway where long shots come down. They stand in the same places for all of the hole, and the one that sees the ball best is used. If none of them does, a camera on the ground takes over. A chip or a pitch close to the green is filmed from the tower from beginning to end, if the player can be seen from there.
 
 A shot that cost a penalty ends with a sign that says why. Nothing is in slow motion.
 
@@ -67,6 +68,7 @@ A game has to draw 60 pictures a second. A film doesn't, so it draws the same co
 - **Clouds and leaves** are finer, and conifers have real branches. Sand, water, turf and leaves fly in thousands of grains.
 - **Motion blur** is as in a camera whose shutter is open for half of the time. Each picture is the mean of 4 samples or more, and up to 24 when a club or the camera moves fast.
 - **Colours** are set at the end, as for a real film. The greens are calmer than in the game.
+- **The ball** shines a little when it is high up, so that it can be followed against the clouds. It is as large as it really is, also far away, and the cameras zoom in to show it.
 
 The game itself looks as before. With two graphics cards on Linux, the one from Nvidia is used.
 
