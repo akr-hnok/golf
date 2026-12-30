@@ -51,6 +51,12 @@ node test/green.js
 This checks that putts go as far as the meter says, and that long shots don't run away on the greens.
 
 ```bash
+node test/film.js
+```
+
+This puts balls on a few holes of every course, as in [a film of a real round](film.md), and checks that the shots go from each to the next and that the last one drops. It does not make a film, as that needs ffmpeg and takes long.
+
+```bash
 node test/tour.js
 ```
 

@@ -15,6 +15,7 @@ Find what you are changing, and do what stands beside it. Then run the tests nam
 | How a shot is packed: `js/replay.js` | Shots saved from old games must still play, and an older game must understand new ones. The server saves them without looking inside, but limits their size | `node test/shot.js`, `node test/log.js` |
 | What is saved about a round: `js/book.js` | How rounds are sent to linked devices, `js/link.js`. Old rounds must still open, also on a device with an older game | `node test/link.js` |
 | Something fetched from another address, or a script inside the page | The browser rules in `tools/files.js` | `node test/browser.js` |
+| Replays, the camera, the swing or the sounds: `js/replay.js`, `js/view.js`, `js/golfer.js`, `js/audio.js`, and replays in `js/game.js` | `tools/film/screen.js` uses them to make [films of real rounds](film.md) | `node test/film.js`, and a film with `--small` |
 | Keys, touches or a page in the menu | [How to play](playing.md) | `node test/browser.js` |
 
 ## Courses

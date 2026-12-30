@@ -1,0 +1,61 @@
+# A film of a real round
+
+A tool for the console that turns a round you have played on one of the courses into a film. You write the scorecard, show on a map where each ball lay, and get a video file. It is not a part of the game, and nothing leaves your computer.
+
+## What you need
+
+- Node 22 or newer, Google Chrome, and [ffmpeg](https://ffmpeg.org).
+- A computer with a graphics card. It works without one, but very slowly.
+- Once: `npm ci --prefix test`
+
+## Make one
+
+```bash
+node tools/film.js rounds/my-round.json
+```
+
+A page opens in your browser. Everything you do there is saved in the file at once, so you can stop and go on another day with the same command.
+
+1. **Scorecard.** Choose the course and tee, and write your score, putts and penalties. The score says how many balls there are to place on each hole: a 5 with one penalty is four shots, and the last one ends in the hole. Holes without a score are not in the film.
+2. **Balls on the map.** Drag the flag to where it was. Click where each shot ended, and choose the club you hit it with. A club is suggested, so often you only have to click. After a shot that cost a penalty, tick **Penalty** and click where you dropped, or say that you played again from the same place. Drag a ball to move it. Use the mouse wheel to come closer.
+3. **The film.** Make a quick, small one first to see that all is well, and then the real one.
+
+You can also make the film without the page, for example over night:
+
+```bash
+node tools/film.js rounds/my-round.json make
+```
+
+| Option | |
+| --- | --- |
+| `--size 3840x2160` | The size of the picture |
+| `--fps 60` | Pictures a second: 24, 25, 30, 50 or 60 |
+| `--fine 2` | Draws the picture so many times larger and makes it smaller again, for smooth edges. 1 to 4. If the browser gives up, take a lower one |
+| `--crf 14` | How little the video is packed: 0 is without any loss, and higher is smaller |
+| `--holes 1,4-6` | Only these holes |
+| `--out film.mp4` | The name of the film. Without it, it lies beside the round |
+| `--small` | A quick one in 1280 x 720 |
+
+What stands in the table is what you get without options. Set `CHROME` or `FFMPEG` if those programs are somewhere unusual, and `SOFT=1` to draw without the graphics card.
+
+Each hole is filmed to a file of its own in a folder beside the round, whose name ends in `.parts`. If you stop the tool, or change one hole, only what is missing is filmed the next time. You can delete the folder when the film is ready.
+
+Rounds saved in the folder `rounds` are left out of git, as the repository is public and a round has your name in it.
+
+## What is real and what is not
+
+- Every ball starts and ends where you put it. How it got there is worked out: the tool looks for a swing with your club that ends in the right place, with the flight, bounce and roll of the game, and stays out of the trees if it can.
+- When no swing ends exactly there, the end of the flight is moved the last bit. That is mostly a few centimetres.
+- A shot that went much too short for its club becomes a topped one, low along the ground.
+- There is no wind in the shots, and the tees are where the game has them.
+- Hybrids, a 7 wood and a 2 iron are hit with the game's closest club, but have their own name in the film.
+
+## How it works
+
+- `tools/film.js`: the commands, a small server for this computer only, and ffmpeg
+- `tools/film/round.js`: what is in the file of a round
+- `tools/film/shots.js`: finds the shots
+- `tools/film/page.html`, `tools/film/page.js` and `tools/film/page.css`: the page with the scorecard and the map
+- `tools/film/screen.js`: runs inside the real game in a hidden browser, on a clock of its own. It draws one picture at a time and sends it, unpacked, to ffmpeg, so the film runs evenly however slow the computer is. Afterwards it makes the sound
+
+Places are saved in the course's own metres, so a round still fits if the map of the course gets better.

@@ -79,6 +79,7 @@ Plain JavaScript and [three.js](https://threejs.org), without a framework. The s
 - [Hosting](docs/hosting.md): releases, servers and backup
 - [Research a new course](docs/new-course.md): from the name of a club to a course that can be played
 - [Building a course](tools/README.md) from open data
+- [A film of a real round](docs/film.md), from your scorecard and where the balls lay
 
 The courses are unofficial models, not made by or with the clubs.
 
