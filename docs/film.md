@@ -22,6 +22,8 @@ The tool names the file itself after the date, the course and the player, such a
 2. **Balls on the map.** All balls and clubs are suggested from what the card says. The pale ones are suggestions. Drag the flag to where it was first, as the putts follow it, and then the balls that are wrong, beginning with the first. The suggestions after a ball that you move are worked out again from there, but a ball that you have placed never moves. You can also click where a shot ended, and click on a pale ball to say that it is right. When all is well, choose **Looks right**. A hole with pale balls is not in the film before that.
 
    The card doesn't say which shot cost a penalty. Place its ball where it went. In water or out of bounds it gets its penalty by itself, otherwise tick **Penalty** in the list. Then click where you dropped, or choose **I hit again from the same place**. The yellow dot is the drop, and can be dragged. As many penalties must be marked as the card says, or the hole is left out of the film. If the card has too few, the page offers to add them. The score stays the same, so there is one shot less to place for each. Use the mouse wheel to come closer.
+
+   Beside the club you can choose how the ball flew. **Draw**, **Fade**, **Low** and **High** are meant, and **Hook**, **Slice** and **Topped** are missed. The ball still ends where you put it, so a hook starts to the right of there and curls back. The map shows the way it takes. **Usual flight** is as straight as the trees allow. Putts and chips have no shape.
 3. **The film.** **Quick preview** makes a small one with little detail, to see that all is well. Then choose the size, the pictures a second, the detail and whether a line follows the ball on tee shots, and make the real one. The page remembers what you chose. When the film is ready you can watch it on the page. If a large one doesn't run smoothly there, open its file in a video player.
 
 You can also make the film without the page, for example over night:
@@ -76,7 +78,8 @@ The game itself looks as before. With two graphics cards on Linux, the one from 
 
 - Every ball starts and ends where you put it. How it got there is worked out: the tool looks for a swing with your club that ends in the right place, with the flight, bounce and roll of the game, and stays out of the trees if it can.
 - When no swing ends exactly there, the end of the flight is moved the last bit. That is mostly a few centimetres.
-- A shot that went much too short for its club becomes a topped one, low along the ground.
+- A shot that went much too short for its club becomes a topped one, low along the ground, unless you have chosen another shape for it.
+- If the ball can't get there with the shape you chose, it flies as usual, and the page says so. The player is right-handed, so a draw and a hook bend to the left.
 - There is no wind in the shots, and the tees are where the game has them.
 - Hybrids, a 7 wood and a 2 iron are hit with the game's closest club, but have their own name in the film.
 
