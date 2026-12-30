@@ -45,33 +45,45 @@ K.tower = h => {
   if (h.tower) return h.tower; const g = h.main, l = h.line(), [x0, z0] = l.at(-2) || [0, 0], a = Math.atan2(g.x - x0, -(g.z - z0)), R = Math.max(g.x1 - g.x0, g.z1 - g.z0) / 2, pts = [on(h, [h.pin.x, h.pin.z], .1), ...[0, 1, 2, 3, 4, 5].map(i => on(h, [g.x + Math.sin(i * 1.05) * R * .7, g.z - Math.cos(i * 1.05) * R * .7], .1)), ...[[-25, 9], [-50, 18], [-75, 24]].map(([f, up]) => on(h, go(g, a, f, 0), up))], c = { x:g.x, y:h.hAt(g.x, g.z), z:g.z };
   const list = [.6, -.6, .9, -.9, .35, -.35, 1.25, -1.25, 1.6, -1.6, 0, 2, -2].flatMap((o, i) => [[R + 20, 0], [R + 14, .05], [R + 28, .06], [R + 38, .15]].flatMap(([d, q]) => [[8, 0], [10.5, .05], [6, .08]].map(([up, r]) => [on(h, [c.x + Math.sin(a + o) * d, c.z - Math.cos(a + o) * d], up), i * .03 + q + r]))).filter(([p]) => h.level(p.x, p.z) < h.hAt(p.x, p.z)); return h.tower = best(h, list, pts, p => to(p, c), 16);
 };
-// The one who holds the camera in the tower: keeps the ball, the place where it ends and a flag close by in the picture, so it comes closer as the ball falls. Worked out for the whole cut at once and evened out, so it neither shakes nor lags. The answer gives the camera at the time q
+// The towers beside the fairway: one on each side of every place where long shots come down, about 190 m from the tee and then every 140 m, but not where the tower by the green takes over
+K.fairway = h => {
+  if (h.towers) return h.towers; const l = h.line(), len = l.map((p, i) => i ? Math.hypot(p[0] - l[i - 1][0], p[1] - l[i - 1][1]) : 0), all = len.reduce((a, b) => a + b), at = d => { let i = 1; while (i < l.length - 1 && d > len[i]) d -= len[i++]; const f = d / (len[i] || 1), [a, b] = [l[i - 1], l[i]]; return { x:lerp(a[0], b[0], f), z:lerp(a[1], b[1], f), dir:Math.atan2(b[0] - a[0], a[1] - b[1]) }; }; h.towers = [];
+  for (let d = 190; d < all - 70; d += 140) for (const side of [1, -1]) {
+    const m = at(d), pts = [-60, -35, -10, 15, 40].flatMap(f => [-9, 9].map(r => { const q = at(clamp(d + f, 1, all)); return on(h, go(q, q.dir, 0, r), .1); })), list = [30, 24, 38, 46].flatMap((r, i) => [15, 0, 35, -20].flatMap((f, j) => [[7, 0], [9.5, .05], [12, .1]].map(([up, q]) => [on(h, go(m, m.dir, f, r * side), up), i * .05 + j * .04 + q]))).filter(([p]) => h.level(p.x, p.z) < h.hAt(p.x, p.z)), w = best(h, list, pts, p => to(p, { x:m.x, y:h.hAt(m.x, m.z), z:m.z }), 16); if (w) h.towers.push(w);
+  } return h.towers;
+};
+// How fast a camera at p must turn to follow the ball, in radians a second. No tower is used that a ball flies right past
+K.turn = (s, p, a, b) => { let most = 0, was = null; for (let q = a; q <= Math.min(b, s.end); q += .1) { const v = to(p, G.reel.at(s, q)); if (was) most = Math.max(most, Math.hypot(wrap(v.yaw - was.yaw), v.pitch - was.pitch) / .1); was = v; } return most; };
+// The one who holds the camera in the tower: keeps the ball, the place where it ends and a flag close by in the picture, so it comes closer as the ball falls. Worked out for the whole cut at once and evened out, so it neither shakes nor lags. Beside the fairway the ball itself matters more, and is kept nearer the middle. The answer gives the camera at the time q
 const HALF = (f, wide) => Math.atan(Math.tan(f / 2) * (wide ? WIDE : 1));
-K.operate = (h, s, p, a, b) => {
-  const HZ = 60, n = Math.max(2, Math.ceil((b - a) * HZ)), E = G.reel.at(s, s.end), D = Math.hypot(E.x - p.x, E.y - p.y, E.z - p.z), base = to(p, E).yaw, flag = G.dist(E, h.pin) < 14, stay = [E, ...(flag ? [{ ...h.pin, y:h.pin.y + .1 }, { ...h.pin, y:h.pin.y + 1.6 }] : [])].map(q => to(p, q)), least = clamp(2 * Math.atan(2.4 / D), .07, .5), at = q => to(p, G.reel.at(s, q)), raw = [];
+K.operate = (h, s, p, a, b, green) => {
+  const HZ = 60, n = Math.max(2, Math.ceil((b - a) * HZ)), E = G.reel.at(s, s.end), D = Math.hypot(E.x - p.x, E.y - p.y, E.z - p.z), base = to(p, E).yaw, flag = G.dist(E, h.pin) < 14, stay = [E, ...(flag ? [{ ...h.pin, y:h.pin.y + .1 }, { ...h.pin, y:h.pin.y + 1.6 }] : [])].map(q => to(p, q)), least = clamp(2 * Math.atan((flag ? 2.4 : green ? 4 : 8) / D), .07, .6), room = green ? [.86, .84] : [.42, .5], at = q => to(p, G.reel.at(s, q)), raw = [];
   for (let i = 0; i <= n; i++) { const e = at(a + i / HZ), l = [e, ...stay], ys = l.map(v => wrap(v.yaw - base)), ps = l.map(v => v.pitch), Y = [Math.min(...ys), Math.max(...ys)], P = [Math.min(...ps), Math.max(...ps)]; raw.push([(Y[0] + Y[1]) / 2, (P[0] + P[1]) / 2, Math.log(clamp(Math.max((P[1] - P[0]) / .68, (Y[1] - Y[0]) / .68 / WIDE), least, FOV))]); }
   const W = 30, g = Array.from({ length:W * 2 + 1 }, (_, i) => Math.exp(-(((i - W) / 14) ** 2) / 2)), sum = g.reduce((x, y) => x + y), even = raw.map((_, i) => [0, 1, 2].map(k => g.reduce((t, w, j) => t + w * raw[clamp(i + j - W, 0, n)][k], 0) / sum));
-  return q => { const k = clamp((q - a) * HZ, 0, n), i = Math.min(n - 1, Math.floor(k)), [y, r, f] = [0, 1, 2].map(m => lerp(even[i][m], even[i + 1][m], k - i)), fov = Math.exp(f), e = at(q), dy = wrap(e.yaw - base) - y, dp = e.pitch - r, my = HALF(fov, true) * .86, mp = HALF(fov) * .84; return { yaw:base + y + dy - clamp(dy, -my, my), pitch:r + dp - clamp(dp, -mp, mp), fov }; };
+  return q => { const k = clamp((q - a) * HZ, 0, n), i = Math.min(n - 1, Math.floor(k)), [y, r, f] = [0, 1, 2].map(m => lerp(even[i][m], even[i + 1][m], k - i)), fov = Math.exp(f), e = at(q), dy = wrap(e.yaw - base) - y, dp = e.pitch - r, my = HALF(fov, true) * room[0], mp = HALF(fov) * room[1]; return { yaw:base + y + dy - clamp(dy, -my, my), pitch:r + dp - clamp(dp, -mp, mp), fov }; };
 };
 
 // The cuts of a shot, with the times of js/replay.js. first: the tee shot, which stays behind the player until the ball comes down
 K.cuts = (s, h, first, old = G.reel.cuts) => {
   const cuts = old(s, h), me = G.reel.at(s, 0), E = G.reel.at(s, s.end), putt = G.CLUBS[s.club].putter, arrive = Math.max(cuts[0].b, s.small ? 0 : s.land - 1.7), body = go(s, s.dir, 0, -.6), [bx, bz] = body, was = G.reel.at(s, arrive), a0 = Math.atan2(E.x - was.x, -(E.z - was.z)); let there = null, side = 1, high = null;
   if (first && !s.small) { const b = K.behind(h, s), i = cuts.findIndex(c => c.a >= arrive - 1e-6), rest = i < 0 ? [] : cuts.slice(i); cuts.splice(0, cuts.length, { a:cuts[0].a, b:Math.min(arrive, 4.6), p:b.p, look:b.p, swing:1, behind:b }, ...rest); }
-  // a longer shot to the green belongs to the tower, a little before the ball comes down
-  const up = !s.small && G.dist(E, h.main) < Math.max(h.main.x1 - h.main.x0, h.main.z1 - h.main.z0) / 2 + 18 && K.tower(h); if (up) { const w = best(h, [[up.p, -.25]], [...ball(s, arrive, s.end, 9), ...ball(s, s.end, s.end, 2)], p => to(p, E), 8); if (w) high = w; }
   for (const c of cuts) {
     if (c.behind) continue; if (c.swing) { const pts = [.25, 1, 1.65].map(u => on(h, body, u)).concat({ ...me, y:me.y + .06 }), m = { x:bx, y:h.hAt(bx, bz) + 1, z:bz }, w = best(h, [[c.p, 0], ...ring(h, m, s.dir + 1.4, TURNS, [[4.1, .1], [5.2, .15], [3.3, .2]], [[1.3, 0], [1.9, .05]])], pts, p => to(p, m), 7); c.p = w.p; side = Math.sign(wrap(to(m, c.p).yaw - s.dir)) || 1; continue; }
     if (s.small || c.a >= arrive - 1e-6) {
+      if (!s.small && !there) {        // a longer shot belongs to a tower, by the green or beside the fairway, a little before the ball comes down
+        const green = G.dist(E, h.main) < Math.max(h.main.x1 - h.main.x0, h.main.z1 - h.main.z0) / 2 + 18, far = p => G.dist(p, E), same = p => Math.sign(wrap(to(E, p).yaw - s.dir)) === side ? 0 : .06, list = green ? [K.tower(h)].filter(Boolean).map(({ p }) => [p, -.25]) : K.fairway(h).filter(({ p }) => far(p) < 110).map(({ p }) => [p, far(p) * .002 + same(p) - .25]);
+        const calm = list.map(([p, q]) => [p, q, K.turn(s, p, Math.max(0, s.land - 3.5), s.end)]).filter(e => e[2] < 1.2).map(([p, q, v]) => [p, q + Math.max(0, v - .6)]);
+        high = best(h, calm, [...ball(s, arrive, s.end, 9), ...ball(s, s.end, s.end, 2)], p => to(p, E), 8);
+      }
       if (Math.hypot(c.p.x - h.pin.x, c.p.z - h.pin.z) < 1.3 && G.reel.hot(s) != null) continue;   // the look down into the hole
-      if (!there) { const d0 = Math.hypot(c.p.x - E.x, c.p.z - E.z), pts = [...ball(s, arrive, s.end, 9), ...ball(s, s.end, s.end, 2)], look = p => to(p, E), way = p => Math.sign(wrap(to(E, p).yaw - s.dir)) === side ? 0 : .08; there = best(h, [[c.p, 0], ...ring(h, E, a0 + .7 * side, putt ? TURNS.slice(0, 9) : TURNS, [[d0, .1], [d0 * .75, .14], [d0 * 1.4, .16]], s.small ? [[.75, 0], [1.5, .08]] : [[1.7, 0], [2.8, .05], [4.5, .12], [7, .22]])].map(([p, q]) => [p, q + way(p)]), pts, look, s.small ? 5 : 8); if (high && high.cost <= there.cost) there = high; } c.p = there.p; if (there === high) c.tower = true;
+      if (!there) { const d0 = Math.hypot(c.p.x - E.x, c.p.z - E.z), pts = [...ball(s, arrive, s.end, 9), ...ball(s, s.end, s.end, 2)], look = p => to(p, E), way = p => Math.sign(wrap(to(E, p).yaw - s.dir)) === side ? 0 : .08; there = best(h, [[c.p, 0], ...ring(h, E, a0 + .7 * side, putt ? TURNS.slice(0, 9) : TURNS, [[d0, .1], [d0 * .75, .14], [d0 * 1.4, .16]], s.small ? [[.75, 0], [1.5, .08]] : [[1.7, 0], [2.8, .05], [4.5, .12], [7, .22]])].map(([p, q]) => [p, q + way(p)]), pts, look, s.small ? 5 : 8); if (high && high.cost <= there.cost) there = high; } c.p = there.p; if (there === high) { c.tower = true; c.green = there.p === h.tower?.p; }
     } else c.p = best(h, [[c.p, 0], ...[-6.5, -5, -8.5].flatMap((f, i) => [1.6, -2.4, 3.5, -4.5, 0].flatMap((r, j) => [2.6, 1.9, 4, 6.5].map((up, k) => [on(h, go(s, s.dir, f, r), up), .05 + i * .05 + j * .04 + k * .05])))], ball(s, c.a, c.b, 9), p => to(p, G.reel.at(s, (c.a + c.b) / 2)), 9).p;
   }
   const hot = G.reel.hot(s), j = hot == null ? -1 : cuts.findIndex(c => c.a <= hot && c.b > hot); if (j > 0) {   // the look down into the hole is at full speed here, so it begins earlier and stays longer
     const c = cuts[j], was = cuts[j - 1], from = Math.max(was.swing ? .25 : was.a + .8, c.a - .6); if (from < c.a) { c.a = from; was.b = Math.min(was.b, from); } if (s.holed) c.b += .6;
   }
   const i = cuts.findIndex(c => c.tower); if (i >= 0) {   // the tower has the ball for up to three and a half seconds in the air, if the cut before is not too short then
-    const c = cuts[i], was = cuts[i - 1], from = Math.max(was.swing && !was.behind ? was.b : was.a + 1, s.land - 3.5); if (from < c.a) { c.a = from; was.b = Math.min(was.b, from); } for (const e of cuts) if (e.tower) e.at = K.operate(h, s, e.p, e.a, e.b);
+    const c = cuts[i], was = cuts[i - 1], from = Math.max(was.behind ? 1.8 : was.swing ? was.b : was.a + 1, s.land - 3.5); if (from < c.a) { c.a = from; was.b = Math.min(was.b, from); } for (const e of cuts) if (e.tower) e.at = K.operate(h, s, e.p, e.a, e.b, e.green);
   }
   return cuts;
 };
