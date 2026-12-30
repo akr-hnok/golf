@@ -12,4 +12,4 @@ for (let c = 1; c < G.COURSES.length; c++) for (const [i, { par }] of G.LIST[c -
     } W.sure(q); assert.equal(W.left(q), '', say);
   }
 }
-console.log(`balls ok: ${n} cards, ${(took / n).toFixed(1)} ms each and at most ${slow.toFixed(0)}`);
+console.log(`${n} cards, ${(took / n).toFixed(1)} ms each and at most ${slow.toFixed(0)}\nballs ok`);
