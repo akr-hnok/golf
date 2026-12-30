@@ -42,6 +42,14 @@ Each hole is filmed to a file of its own in a folder beside the round, whose nam
 
 Rounds saved in the folder `rounds` are left out of git, as the repository is public and a round has your name in it.
 
+## What you see
+
+Each hole begins with all of it from high above the player. Then the camera comes down behind the player, a little to the right, and the tee shot is filmed from there until the ball comes down. The other shots are filmed from beside the player, from behind and from where the ball ends. A longer shot to the green is caught by a camera in a tower beside it, which stands in the same place for all of the hole and zooms in as the ball falls, as on television. If it can't see the ball well, a camera on the ground takes over.
+
+Nothing is in slow motion.
+
+For each shot the tool tries many places for the camera, and takes the one that sees the most of the ball with the fewest trees in the way.
+
 ## What is real and what is not
 
 - Every ball starts and ends where you put it. How it got there is worked out: the tool looks for a swing with your club that ends in the right place, with the flight, bounce and roll of the game, and stays out of the trees if it can.
@@ -55,6 +63,7 @@ Rounds saved in the folder `rounds` are left out of git, as the repository is pu
 - `tools/film.js`: the commands, a small server for this computer only, and ffmpeg
 - `tools/film/round.js`: what is in the file of a round
 - `tools/film/shots.js`: finds the shots
+- `tools/film/cameras.js`: finds places for the cameras, where the ball can be seen and trees are not in the way
 - `tools/film/page.html`, `tools/film/page.js` and `tools/film/page.css`: the page with the scorecard and the map
 - `tools/film/screen.js`: runs inside the real game in a hidden browser, on a clock of its own. It draws one picture at a time and sends it, unpacked, to ffmpeg, so the film runs evenly however slow the computer is. Afterwards it makes the sound
 

@@ -1,7 +1,7 @@
 // Films one hole inside the real game, picture by picture, on a clock of its own: however long a picture takes to draw, the film runs evenly. tools/film.js loads the game's page, puts this in it, and calls Film.hole.
-// Uses the replay of js/game.js for the cameras, the swing and the ball, and draws the words on top by itself.
+// Nothing is in slow motion, unlike the replays of the game. Uses the replay of js/game.js for the swing and the ball, puts the cameras where cameras.js says, and draws the words on top by itself.
 {
-const play = G.play, S = G.scene, Go = G.golfer, { clamp, smooth } = G, V = G.view, SEEN = .45, F = window.Film = {};   // SEEN: seconds to fade in and out
+const play = G.play, S = G.scene, Go = G.golfer, { clamp, smooth } = G, V = G.view, K = G.cameras, plain = G.reel.cuts, SEEN = .45, OPEN = 6.4, F = window.Film = {};   // SEEN: seconds to fade in and out. OPEN: seconds from high above down to the player
 const MARKS = d => ['Albatross', 'Eagle', 'Birdie', 'Par', 'Bogey', 'Double bogey', 'Triple bogey'][d + 3] || (d < 0 ? 'Better than an albatross' : `${d} over par`), rel = n => n ? (n > 0 ? '+' : '−') + Math.abs(n) : 'E', near = m => m < 20 ? m.toFixed(1) + ' m' : Math.round(m) + ' m';
 const until = async f => { while (!f()) await new Promise(r => setTimeout(r, 20)); };
 let C, X, o, frames, sounds, words, fade, sent;   // o: what Film.hole was asked. words: what is drawn over the picture now
@@ -25,6 +25,8 @@ const say = (kind, w, sec) => { const at = frames / o.fps; words = w && { kind, 
 // ---- One picture ---- drawn larger than the film, made smaller for smooth edges, and sent to the tool
 const post = async d => { const a = await fetch('/film/frame', { method:'POST', headers:{ 'x-film':o.key }, body:d }); if (!a.ok) throw new Error((await a.json()).error); };
 const frame = async () => { S.render(1 / o.fps, play.breeze); X.imageSmoothingEnabled = true; X.imageSmoothingQuality = 'high'; X.drawImage(S.r.domElement, 0, 0, o.wide, o.high); over(); const d = X.getImageData(0, 0, o.wide, o.high).data; await sent; sent = post(d); sent.catch(() => {}); frames++; };
+const point = (p, l) => { const c = Math.cos(l.pitch); S.cam.position.set(p.x, p.y, p.z); S.cam.lookAt(p.x + Math.sin(l.yaw) * c, p.y + Math.sin(l.pitch), p.z - Math.cos(l.yaw) * c); };
+const lens = (v = 46 * Math.PI / 180) => { const f = v * 180 / Math.PI; if (Math.abs(S.cam.fov - f) > 1e-4) { S.cam.fov = f; S.cam.updateProjectionMatrix(); } };   // how close the camera sees
 const run = async (sec, f) => { const n = Math.round(sec * o.fps); for (let i = 0; i < n; i++) { f?.(i / Math.max(1, n - 1)); await frame(); } };
 
 F.info = () => { const g = S.r.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); return e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : ''; };
@@ -36,16 +38,18 @@ F.hole = async q => {
   G.debug.manual = true; G.audio.play = (n, v = 1) => sounds.push([frames / o.fps, n, v]); let there = false, over1 = false; G.old.ready = () => { there = true; }; G.old.next = () => { over1 = true; };
   play.R = { film:true, mode:0, won:[], level:1, course:o.course, tee:o.tee, holes:[o.i], n:1, i:0, seed:3 + o.i, players:[{ id:0, kit:0, name:'', cpu:false, scores:[], log:[], strokes:0, holed:false, ball:{ x:0, z:0 } }] }; G.game.begin(true); await until(() => there || play.phase === 'menu'); if (!there) throw new Error('The course could not be loaded'); c.make = make;
   S.quality = 2; S.scale = o.high / innerHeight * o.fine; S.resize(); if (S.r.domElement.width < o.wide * o.fine - 2) throw new Error(`The browser can't draw pictures that large. Try --fine ${Math.max(1, o.fine - 1)}`);
-  play.wind = { x:0, z:0 }; play.breeze = { x:1.6, z:.9 }; const h = play.hole, shots = G.shots.hole(h, o.hole), n = shots.length, score = o.hole.score, step = () => { G.game.update(dt); V.film(dt); }, hd = { tile:String(o.i + 1), one:`Par ${h.par}`, two:`${h.length ? Math.round(h.length) + ' m' : ''}${h.index ? `, index ${h.index}` : ''}` };
-  // from the green to the tee
-  play.shot = null; play.phase = 'intro'; play.t = 0; play.surf = 'tee'; S.lift = 0; say(o.title ? 'title' : 'plaque', { ...hd, head:o.title, sub:o.sub }, 5.1); while (play.t + dt < 5.18) { step(); Go.pose('idle', 0, 0, play.t); fade = 1 - smooth(0, .6, play.t); await frame(); } fade = 0;
+  let eye = null, tee = true; G.reel.rate = () => 1; G.reel.cuts = (s, g) => K.cuts(s, g, tee, plain); play.wind = { x:0, z:0 }; play.breeze = { x:1.6, z:.9 }; const h = play.hole, shots = G.shots.hole(h, o.hole), n = shots.length, score = o.hole.score, step = () => { G.game.update(dt); V.film(dt); const r = play.reel, c = r?.cuts[r.k]; lens(c?.at?.(r.q).fov); if (c?.at) return point(c.p, c.at(r.q)); if (!c?.behind) return; const b = c.behind; eye ||= { ...b.look }; if (r.q > 0) { const l = K.follow(b.p, b.look, S.ball.position), k = 1 - Math.exp(-dt * 7); eye.yaw += (l.yaw - eye.yaw) * k; eye.pitch += (l.pitch - eye.pitch) * k; } point(b.p, eye); }, hd = { tile:String(o.i + 1), one:`Par ${h.par}`, two:`${h.length ? Math.round(h.length) + ' m' : ''}${h.index ? `, index ${h.index}` : ''}` };
   for (const [k, s] of shots.entries()) {
-    const last = k === n - 1, P = play.P; P.ball = { x:s.x, z:s.z }; P.strokes = k; play.surf = s.surf; play.dir = s.dir; play.club = G.CLUBS[s.club]; Go.fresh(0); const swing = { ...s, kit:0, name:'', cpu:false, from:s.left, strokes:k, look:{ ...Go.look, re:last && s.holed ? [{ kind:'yes', at:.6 + (s.f.length / 3 - 1) / 60, amt:score <= h.par ? 1 : .4 }] : [] }, ev:[...s.ev] };
+    const last = k === n - 1, P = play.P; P.ball = { x:s.x, z:s.z }; P.strokes = k; play.surf = s.surf; play.dir = s.dir; tee = !k; play.club = G.CLUBS[s.club]; Go.fresh(0); const swing = { ...s, kit:0, name:'', cpu:false, from:s.left, strokes:k, look:{ ...Go.look, re:last && s.holed ? [{ kind:'yes', at:.6 + (s.f.length / 3 - 1) / 60, amt:score <= h.par ? 1 : .4 }] : [] }, ev:[...s.ev] };
     play.shot = G.reel.time(swing); over1 = false; G.game.runReel(null, true); const r = play.reel, a = r.cuts[0].a = -swing.ts; r.q = a; if (swing.peg) S.setBall(swing.f[0], swing.f[1], swing.f[2]); const lie = k && s.surf !== 'green' ? `, from the ${G.SURF[s.surf].label.toLowerCase()}` : '';
+    if (!k) {                        // all of the hole from high above the player, and down behind the player
+      const f = K.open(h, r.cuts[0].behind || K.behind(h, swing)); S.lift = 0; say(o.title ? 'title' : 'plaque', { ...hd, head:o.title, sub:o.sub }, OPEN - .9); play.still = true; let t = 0; await run(OPEN, u => { step(); Go.pose('idle', 0, 0, t += dt); S.setBall(swing.f[0], swing.f[1], swing.f[2]); const c = f(u); point(c.p, c.look); fade = 1 - smooth(0, .6, t); }); play.still = false; fade = 0;
+    }
     say('plaque', { tile:String(k + 1 + o.hole.shots.slice(0, k).filter(e => e.pen).length), one:s.name, two:`${s.after ? 'After a penalty. ' : ''}${near(s.left)} to the pin${lie}` });
     play.still = true; await run(s.small ? .7 : 1, u => { step(); Go.pose('idle', 0, 0, u); S.setBall(swing.f[0], swing.f[1], swing.f[2]); }); play.still = false; let air = play.club.putter, done = false;
     while (true) { step(); if (over1) break; if (!air && r.q > -.14) { air = true; G.audio.play('whoosh', play.club.chip ? .15 : clamp(s.power + .2)); } if (last && !done && r.q > swing.end + .25) { done = true; say('plaque', { tile:String(score), one:score === 1 ? 'Hole in one' : MARKS(score - h.par), two:`Hole ${o.i + 1}, par ${h.par}` }); } await frame(); }
   }
+  lens();
   // a last look at the green, and the card if this was the last hole
   play.phase = 'menu'; play.page = 'home'; play.t = 0; S.ball.visible = false; S.path = []; S.focus = null; const look = async (sec, out) => { const m = play.t; await run(sec, () => { play.t += dt; V.film(dt); fade = out ? smooth(sec - .7, sec - .05, play.t - m) : 0; }); };
   if (o.cards) { o.sofar = ''; say('card', { rows:o.cards.rows, head:o.cards.head, sub:o.cards.sub, total:o.cards.total }); await look(9, true); } else await look(2.6, true); await sent; return { frames, sounds, off:shots.map(s => s.off) };
