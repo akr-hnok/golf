@@ -17,7 +17,7 @@ node tools/film.js rounds/my-round.json
 A page opens in your browser. Everything you do there is saved in the file at once, so you can stop and go on another day with the same command.
 
 1. **Scorecard.** Choose the course and tee, and write your score, putts and penalties. The score says how many balls there are to place on each hole: a 5 with one penalty is four shots, and the last one ends in the hole. Holes without a score are not in the film.
-2. **Balls on the map.** Drag the flag to where it was. Click where each shot ended, and choose the club you hit it with. A club is suggested, so often you only have to click. After a shot that cost a penalty, tick **Penalty** and click where you dropped, or say that you played again from the same place. Drag a ball to move it. Use the mouse wheel to come closer.
+2. **Balls on the map.** Drag the flag to where it was. Click where each shot ended, and choose the club you hit it with. A club is suggested, so often you only have to click. After a shot that cost a penalty, tick **Penalty** and click where you dropped, or say that you played again from the same place. As many penalties must be marked as the card says, or the hole is left out of the film. Drag a ball to move it. Use the mouse wheel to come closer.
 3. **The film.** Make a quick, small one first to see that all is well, and then the real one.
 
 You can also make the film without the page, for example over night:
@@ -38,9 +38,17 @@ node tools/film.js rounds/my-round.json make
 
 What stands in the table is what you get without options. Set `CHROME` or `FFMPEG` if those programs are somewhere unusual, and `SOFT=1` to draw without the graphics card.
 
-Each hole is filmed to a file of its own in a folder beside the round, whose name ends in `.parts`. If you stop the tool, or change one hole, only what is missing is filmed the next time. You can delete the folder when the film is ready.
+Each hole is filmed to a file of its own in a folder beside the round, whose name ends in `.parts`. If you stop the tool, or change one hole, only what is missing is filmed the next time. If you change a score, the holes after it are filmed again too, as the picture shows how you stand. When a film of the whole round is ready, older versions of its holes in the same size and quality are deleted. You can delete the folder when you need no more films of the round.
 
 Rounds saved in the folder `rounds` are left out of git, as the repository is public and a round has your name in it.
+
+## What you see
+
+Each hole begins with all of it from high above the player. Then the camera comes down behind the player, a little to the right, and the tee shot is filmed from there until the ball comes down. So are the other shots, but putts are seen from the front. A longer shot is caught by a camera in a tower, which zooms in as the ball falls, as on television. There is one tower by the green, and one on each side of the fairway where long shots come down. They stand in the same places for all of the hole, and the one that sees the ball best is used. If none of them does, a camera on the ground takes over. A chip or a pitch close to the green is filmed from the tower from beginning to end, if the player can be seen from there.
+
+A shot that cost a penalty ends with a sign that says why. Nothing is in slow motion.
+
+For each shot the tool tries many places for the camera, and takes the one that sees the most of the ball with the fewest trees in the way.
 
 ## What is real and what is not
 
@@ -55,6 +63,7 @@ Rounds saved in the folder `rounds` are left out of git, as the repository is pu
 - `tools/film.js`: the commands, a small server for this computer only, and ffmpeg
 - `tools/film/round.js`: what is in the file of a round
 - `tools/film/shots.js`: finds the shots
+- `tools/film/cameras.js`: finds places for the cameras, where the ball can be seen and trees are not in the way
 - `tools/film/page.html`, `tools/film/page.js` and `tools/film/page.css`: the page with the scorecard and the map
 - `tools/film/screen.js`: runs inside the real game in a hidden browser, on a clock of its own. It draws one picture at a time and sends it, unpacked, to ffmpeg, so the film runs evenly however slow the computer is. Afterwards it makes the sound
 

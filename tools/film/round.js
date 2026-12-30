@@ -13,7 +13,12 @@ W.count = q => q.score ? Math.max(1, q.score - (q.pens || 0)) : 0;              
 W.fit = q => { const n = W.count(q); q.shots.length = Math.min(q.shots.length, n); const l = q.shots[n - 1]; if (l) { for (const w of ['to', 'pen', 'drop', 'same']) delete l[w]; } return q; };   // after the score has changed: no more shots than it says, and the last one in the hole
 W.from = (q, k, tee) => { for (let i = k - 1; i >= 0; i--) { const s = q.shots[i], p = s?.pen ? s.drop : s?.to; if (p) return p; if (!s?.pen) return null; } return tee; };   // where shot k is played from.
 W.placed = q => { const n = W.count(q); let k = 0; while (k < n - 1 && spot(q.shots[k]?.to)) k++; return k; };   // the balls that lie on the map, of the W.count - 1 that should
-W.done = q => W.count(q) > 0 && W.placed(q) === W.count(q) - 1 && q.shots.length === W.count(q) && q.shots.every(s => W.CLUBS[s.club] && (!s.pen || s.drop || s.same));
+W.marked = q => q.shots.filter(s => s?.pen).length;                                 // penalties on the map. The card must say as many, or the numbers in the film don't add up
+W.left = q => {                      // what is left to do before a hole can be filmed, in words. '' if it is ready
+  const n = W.count(q), k = W.placed(q), m = W.marked(q), p = q.pens || 0, lost = q.shots.findIndex(s => s?.pen && !s.drop && !s.same); if (!n) return 'no score'; if (k < n - 1) return `${k} of ${n - 1} balls are placed`; if (lost >= 0) return `where was the ball dropped after shot ${lost + 1}?`;
+  if (m !== p) return `the card says ${p} penalt${p === 1 ? 'y' : 'ies'}, but ${m} ${m === 1 ? 'is' : 'are'} marked on the map`; return q.shots.length === n && q.shots.every(s => W.CLUBS[s?.club]) ? '' : 'open it on the map to choose clubs';
+};
+W.done = q => !W.left(q);
 W.wrong = r => {                     // what is wrong with a file, in words. '' if it can be used
   if (!r || typeof r !== 'object' || !Array.isArray(r.holes)) return 'This is not a saved round'; const i = W.course(r); if (!i) return `There is no course called ${r.course}. Choose one of ${G.LIST.map(c => c.name).join(', ')}`;
   if (!G.TEES.some(t => t[0] === r.tee)) return `There is no ${r.tee} tee`; if (r.holes.length !== G.LIST[i - 1].holes.length) return `${r.course} has ${G.LIST[i - 1].holes.length} holes, not ${r.holes.length}`;
