@@ -26,17 +26,18 @@ const ring = (h, c, a0, turns, sizes, ups) => turns.flatMap(o => sizes.flatMap((
 // Behind the player and a little to the right, looking where the ball goes. Every shot but putts, and chips that the tower takes, is filmed from here until the ball comes down
 K.behind = (h, s) => {
   const list = [-5.4, -6.4, -4.6, -7.6, -9].flatMap((f, i) => [1.2, .8, 1.8, 2.6, .3, -1.6, -2.4].flatMap((r, j) => [2, 2.6, 3.4].map((up, k) => [on(h, go(s, s.dir, f, r), up), i * .05 + j * .06 + k * .06]))), me = G.reel.at(s, 0), body = go(s, s.dir, 0, -.6), pts = [{ x:me.x, y:me.y + .1, z:me.z }, ...[.8, 1.6].map(u => on(h, body, u)), ...ball(s, .1, Math.min(4, s.land), 7)];
-  const look = p => { const t = to(p, on(h, go(s, s.dir, 14, 0), 0)); return { yaw:lerp(s.dir, s.dir + wrap(t.yaw - s.dir), .6), pitch:clamp(t.pitch + .06, -.22, .1) }; }, w = best(h, list, pts, look); return { ...w, look:look(w.p) };
+  const look = p => { const t = to(p, on(h, go(s, s.dir, 14, 0), 0)); return { yaw:lerp(s.dir, s.dir + wrap(t.yaw - s.dir), .6), pitch:Math.min(clamp(t.pitch + .06, -.22, .1), to(p, me).pitch + FOV / 2 * .82) }; }, w = best(h, list, pts, look);   // the ball on the ground is always in the picture
+  return { ...w, look:look(w.p) };
 };
 // The ball is as large as it really is, so a camera must come closer to show it: how wide it may see to have a ball d metres away so many points large, where the picture is 1080 high
 K.lens = (d, large = 5.5) => clamp(1080 / large * 2 * G.BALL_R / d, .045, FOV); const off = (p, b) => Math.hypot(b.x - p.x, b.y - p.y, b.z - p.z);
 // Follows the ball, but turns no more than it must, so that the player stays in the picture for a while
 K.follow = (p, base, b) => { const t = to(p, b), x = wrap(t.yaw - base.yaw), y = t.pitch - base.pitch, mx = FOV * WIDE / 2 * .45, my = FOV / 2 * .5; return { yaw:base.yaw + x - clamp(x, -mx, mx), pitch:base.pitch + y - clamp(y, -my, my) }; };
 
-// The same, but comes closer after the ball when it is on its way. Worked out at once for the time up to b, and evened out. The answer gives the camera at the time q
+// The same, but comes closer after the ball when it is on its way. Worked out at once for the time up to b, and evened out. It stands still until the ball is hit. The answer gives the camera at the time q
 K.chase = (s, p, base, b) => {
   const n = Math.max(2, Math.ceil(b * HZ)), raw = [], side = (v, m) => v - clamp(v, -m, m); for (let i = 0; i <= n; i++) { const q = i / HZ, e = G.reel.at(s, q), t = to(p, e), z = smooth(.3, 1.7, q), f = lerp(Math.log(FOV), Math.log(K.lens(off(p, e), 4.5)), z), v = Math.exp(f), k = lerp(.45, .12, z); raw.push([side(wrap(t.yaw - base.yaw), HALF(v, true) * k), side(t.pitch - base.pitch, HALF(v) * (k + .05)), f]); }
-  const even = calm(raw); return q => { const [y, r, f] = even(q * HZ), v = Math.exp(f), t = to(p, G.reel.at(s, Math.max(0, q))), dy = wrap(t.yaw - base.yaw) - y, dp = t.pitch - base.pitch - r, k = smooth(0, .3, q); return { yaw:base.yaw + y + side(dy, HALF(v, true) * .7) * k, pitch:base.pitch + r + side(dp, HALF(v) * .7) * k, fov:v }; };
+  const even = calm(raw); return q => { const go = smooth(0, .4, q), [y, r, f] = even(q * HZ).map((x, i) => i < 2 ? x * go : x), v = q < 0 ? FOV : Math.exp(f), t = to(p, G.reel.at(s, Math.max(0, q))), dy = wrap(t.yaw - base.yaw) - y, dp = t.pitch - base.pitch - r, k = smooth(0, .3, q); return { yaw:base.yaw + y + side(dy, HALF(v, true) * .7) * k, pitch:base.pitch + r + side(dp, HALF(v) * .7) * k, fov:v }; };
 };
 
 // The start of a hole: all of it from high above the player, then down behind the player. The answer gives the camera for u from 0 to 1

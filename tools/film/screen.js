@@ -4,7 +4,7 @@
 const play = G.play, S = G.scene, Go = G.golfer, { clamp, smooth } = G, V = G.view, K = G.cameras, E = window.Look, plain = G.reel.cuts, SEEN = .45, OPEN = 6.4, F = window.Film = {};   // SEEN: seconds to fade in and out. OPEN: seconds from high above down to the player
 const MARKS = d => ['Albatross', 'Eagle', 'Birdie', 'Par', 'Bogey', 'Double bogey', 'Triple bogey'][d + 3] || (d < 0 ? 'Better than an albatross' : `${d} over par`), rel = n => n ? (n > 0 ? '+' : '−') + Math.abs(n) : 'E', near = m => m < 20 ? m.toFixed(1) + ' m' : Math.round(m) + ' m';
 const until = async f => { while (!f()) await new Promise(r => setTimeout(r, 20)); };
-let C, X, o, frames, sounds, words, fade, sent;   // o: what Film.hole was asked. words: what is drawn over the picture now
+let C, X, shot, o, frames, sounds, words, fade, sent;   // o: what Film.hole was asked. words: what is drawn over the picture now
 
 // ---- Words over the picture ---- in points, as if it were 1080 high. The signs are to the right, as the player stands to the left
 const GREEN = '#0d3a29', TILE = '#fbfaf4', INK = '#14201a', SOFT = '#cfe0d2', YELLOW = '#ffd23e', RED = '#c4122f', font = (w, s, f = 'Barlow Condensed') => X.font = `${w} ${s}px '${f}',sans-serif`;
@@ -30,7 +30,7 @@ let late = 0;                        // seconds since the scene was drawn
 // go(seconds) moves everything on, and answers false when there is nothing more to film. The shutter is open for half of the time of a picture, and the samples are spread over that. A picture never has two cameras in it
 const frame = async go => {
   const q = play.reel?.q, n = E.count(o.fine, q > -.06 && q < .12 && !play.club.putter), d = .5 / o.fps, on = t => { late += t; return go(t) !== false; }; let cam; E.begin();
-  for (let i = 0; i < n; i++) { if (!on(d / n)) return false; const k = play.reel?.k; if (i && k !== cam) continue; cam = k; E.sample(late, play.breeze); late = 0; } on(d); E.finish(); X.drawImage(S.r.domElement, 0, 0, o.wide, o.high); over(); const D = X.getImageData(0, 0, o.wide, o.high).data; await sent; tidy(D.length); sent = post(D); sent.catch(() => {}); frames++; return true;
+  for (let i = 0; i < n; i++) { if (!on(d / n)) return false; const k = play.reel?.k; if (i && k !== cam) continue; cam = k; E.sample(late, play.breeze); late = 0; } on(d); E.finish(); E.read(shot.data); X.putImageData(shot, 0, 0); over(); const D = X.getImageData(0, 0, o.wide, o.high).data; await sent; tidy(D.length); sent = post(D); sent.catch(() => {}); frames++; return true;
 };
 const point = (p, l) => { const c = Math.cos(l.pitch); S.cam.position.set(p.x, p.y, p.z); S.cam.lookAt(p.x + Math.sin(l.yaw) * c, p.y + Math.sin(l.pitch), p.z - Math.cos(l.yaw) * c); };
 const lens = (v = 46 * Math.PI / 180) => { const f = v * 180 / Math.PI; if (Math.abs(S.cam.fov - f) > 1e-4) { S.cam.fov = f; S.cam.updateProjectionMatrix(); } };   // how close the camera sees
@@ -40,7 +40,7 @@ F.info = () => { const g = S.r.getContext(), e = g.getExtension('WEBGL_debug_ren
 // q: { key, wide, high, fps, fine, tracer, course, tee, i, hole: as in round.js, title, sub, sofar, cards: the rows of the card, or null if this is not the last hole }
 F.hole = async q => {
   o = q; frames = 0; sounds = []; words = null; fade = 1; sent = null; const dt = 1 / o.fps, seed = G.rng(o.i * 131 + 17); Math.random = seed;   // no chance: the same round gives the same film
-  C = document.createElement('canvas'); C.width = o.wide; C.height = o.high; X = C.getContext('2d', { alpha:false }); await Promise.all(["600 40px 'Barlow Condensed'", "700 40px 'Barlow Condensed'", "500 40px Barlow"].map(f => document.fonts.load(f, 'Aå−1')));
+  C = document.createElement('canvas'); C.width = o.wide; C.height = o.high; X = C.getContext('2d', { alpha:false, willReadFrequently:true }); shot = X.createImageData(o.wide, o.high); await Promise.all(["600 40px 'Barlow Condensed'", "700 40px 'Barlow Condensed'", "500 40px Barlow"].map(f => document.fonts.load(f, 'Aå−1')));
   const c = G.COURSES[o.course], make = c.make; c.make = (...a) => { const h = make(...a), work = h.work; h.work = (function* () { yield* work; G.shots.pin(h, o.hole.pin); })(); return h; };   // the flag where it was
   G.debug.manual = true; G.audio.play = (n, v = 1) => { sounds.push([frames / o.fps, n, v]); if (n === 'leaves') E.burst(S.ball.position, 'leaf', 1); }; let there = false, over1 = false; G.old.ready = () => { there = true; }; G.old.next = () => { over1 = true; };
   play.R = { film:true, mode:0, won:[], level:1, course:o.course, tee:o.tee, holes:[o.i], n:1, i:0, seed:3 + o.i, players:[{ id:0, kit:0, name:'', cpu:false, scores:[], log:[], strokes:0, holed:false, ball:{ x:0, z:0 } }] }; G.game.begin(true); await until(() => there || play.phase === 'menu'); if (!there) throw new Error('The course could not be loaded'); c.make = make;
