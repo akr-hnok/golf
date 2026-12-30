@@ -17,7 +17,7 @@ node tools/film.js rounds/my-round.json
 A page opens in your browser. Everything you do there is saved in the file at once, so you can stop and go on another day with the same command.
 
 1. **Scorecard.** Choose the course and tee, and write your score, putts and penalties. The score says how many balls there are to place on each hole: a 5 with one penalty is four shots, and the last one ends in the hole. Holes without a score are not in the film.
-2. **Balls on the map.** Drag the flag to where it was. Click where each shot ended, and choose the club you hit it with. A club is suggested, so often you only have to click. After a shot that cost a penalty, tick **Penalty** and click where you dropped, or say that you played again from the same place. Drag a ball to move it. Use the mouse wheel to come closer.
+2. **Balls on the map.** Drag the flag to where it was. Click where each shot ended, and choose the club you hit it with. A club is suggested, so often you only have to click. After a shot that cost a penalty, tick **Penalty** and click where you dropped, or say that you played again from the same place. As many penalties must be marked as the card says, or the hole is left out of the film. Drag a ball to move it. Use the mouse wheel to come closer.
 3. **The film.** Make a quick, small one first to see that all is well, and then the real one.
 
 You can also make the film without the page, for example over night:
