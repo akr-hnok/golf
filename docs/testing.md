@@ -57,6 +57,12 @@ node test/film.js
 This puts balls on a few holes of every course, as in [a film of a real round](film.md), and checks that the shots go from each to the next and that the last one drops. It does not make a film, as that needs ffmpeg and takes long.
 
 ```bash
+node test/balls.js
+```
+
+This checks the balls that the film's page suggests, on every hole of every course. `node test/balls.js 1` and `node test/balls.js 2` take half of the holes each, so they can run side by side.
+
+```bash
 node test/tour.js
 ```
 
