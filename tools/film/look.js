@@ -57,16 +57,32 @@ const makeSky = () => {
 };
 
 // ---- Leaves and grass ----
-const leaves = pine => {            // drawn four times as fine as in the game: twigs with leaves or needles along them, and air between
-  const r = G.rng(pine ? 22 : 21), N = 1024, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'); x.translate(N / 2, N / 2); x.lineCap = 'round';
+const paper = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.lineCap = 'round'; f(x); const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 8; return t; };
+const leaves = () => paper(1024, 1024, x => {   // drawn four times as fine as in the game: twigs with leaves along them, and air between
+  const r = G.rng(21); x.translate(512, 512);
   const leaf = (px, py, a, l) => { const u = 25 + r() * 15, v = u * (.4 + r() * .16), h = 76 + r() * 22, s = 32 + r() * 15; x.save(); x.translate(px, py); x.rotate(a); x.translate(u, 0); for (const k of [-1, 1]) { x.fillStyle = `hsl(${h} ${s}% ${l * (k < 0 ? .74 : .88)}%)`; x.beginPath(); x.moveTo(-u, 0); x.quadraticCurveTo(-u * .1, k * v * 1.8, u, 0); x.closePath(); x.fill(); } x.strokeStyle = `hsl(${h} ${s * .7}% ${l * 1.05}%)`; x.lineWidth = 1.5; x.beginPath(); x.moveTo(-u, 0); x.lineTo(u * .8, 0); x.stroke(); x.restore(); };
-  const needles = (px, py, a, l) => { for (let k = 0; k < 7; k++) { const b = a + (k - 3) * .28 + (r() - .5) * .2, m = 40 + r() * 42; x.lineWidth = 3 + r() * 2; x.strokeStyle = `hsl(${88 + r() * 24} ${26 + r() * 13}% ${l * (.58 + r() * .28)}%)`; x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(b) * m, py + Math.sin(b) * m); x.stroke(); } };
-  const twig = (px, py, a, len, deep) => { const l = 27 + 25 * r(), step = pine ? 17 : 21; for (let d = 0; d < len; d += step) { a += (r() - .5) * .22; const qx = px + Math.cos(a) * step, qy = py + Math.sin(a) * step; x.strokeStyle = pine ? '#54402c' : '#5b5a34'; x.lineWidth = 1.5 + 3 * (1 - d / len); x.beginPath(); x.moveTo(px, py); x.lineTo(qx, qy); x.stroke(); px = qx; py = qy; if (Math.hypot(px, py) > 440) return;
-    if (deep && r() < .3) twig(px, py, a + (r() < .5 ? -1 : 1) * (.5 + r() * .5), len * (.3 + r() * .3), 0); if (pine) needles(px, py, a, l); else for (const k of [-1, 1]) if (r() < .86) leaf(px, py, a + k * (.7 + r() * .6), l * (.85 + r() * .3)); } };
-  for (let i = 0; i < (pine ? 13 : 15); i++) { const a = i * 2.4 + r() * .5, q = r() * 110; twig(Math.cos(a) * q, Math.sin(a) * q, a, 210 + r() * 250, 1); } const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 8; return t;
+  const twig = (px, py, a, len, deep) => { const l = 27 + 25 * r(), step = 21; for (let d = 0; d < len; d += step) { a += (r() - .5) * .22; const qx = px + Math.cos(a) * step, qy = py + Math.sin(a) * step; x.strokeStyle = '#5b5a34'; x.lineWidth = 1.5 + 3 * (1 - d / len); x.beginPath(); x.moveTo(px, py); x.lineTo(qx, qy); x.stroke(); px = qx; py = qy; if (Math.hypot(px, py) > 440) return;
+    if (deep && r() < .3) twig(px, py, a + (r() < .5 ? -1 : 1) * (.5 + r() * .5), len * (.3 + r() * .3), 0); for (const k of [-1, 1]) if (r() < .86) leaf(px, py, a + k * (.7 + r() * .6), l * (.85 + r() * .3)); } };
+  for (let i = 0; i < 15; i++) { const a = i * 2.4 + r() * .5, q = r() * 110; twig(Math.cos(a) * q, Math.sin(a) * q, a, 210 + r() * 250, 1); }
+});
+// A conifer has whole branches, which leave the trunk in rings, hang a little and turn up at the tip. The tree fills the same space as in the game, so a ball hits it where it seems to
+const branch = () => paper(1024, 512, x => {   // one branch from the trunk at the left to its tip at the right: twigs on both sides, with short needles all along them
+  const r = G.rng(22), twig = (px, py, a, len, l) => { const h = 88 + r() * 22, s = 26 + r() * 12; for (let d = 0; d < len; d += 4.5) { const u = d / len; a += (r() - .5) * .05; px += Math.cos(a) * 4.5; py += Math.sin(a) * 4.5; x.strokeStyle = '#54402c'; x.lineWidth = 3.2 - 2 * u; x.beginPath(); x.moveTo(px - Math.cos(a) * 4.5, py - Math.sin(a) * 4.5); x.lineTo(px, py); x.stroke();
+    for (const k of [-1, 1]) { const b = a + k * (.75 + r() * .45), m = (15 + r() * 9) * (1 - .35 * u); x.lineWidth = 2.4 + r() * 1.3; x.strokeStyle = `hsl(${h + r() * 8} ${s}% ${l * (.62 + .3 * u + r() * .22)}%)`; x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(b) * m, py + Math.sin(b) * m); x.stroke(); } } };
+  for (let i = 0; i < 27; i++) { const u = i / 27, l = 30 + 18 * r(); for (const k of [-1, 1]) twig(14 + 930 * u + r() * 14, 256, k * (.95 - .35 * u + (r() - .5) * .3), (90 + 175 * Math.sin(Math.PI * Math.min(1, .28 + u * .82))) * (.75 + r() * .35), l); } twig(6, 256, 0, 980, 42);
+});
+const conifer = (seed, n, far) => {   // 10 m tall, with n branches
+  const r = G.rng(seed), o = { position:[], normal:[], uv:[], color:[] }, idx = [], N = V(), up = V(0, 1, 0), L = far ? [0, 1] : [0, .5, 1];
+  for (let i = 0; i < n; i++) {
+    const u = .13 + .86 * (i / n) ** .74, a = i * 2.39996 + r() * .5, R = Math.max(.4, (1.09 - u) * 2.75 * (.78 + .3 * r())), hang = (.42 - .5 * u + r() * .3) * R, wide = Math.min(R, .5 + R * .5) * (far ? .62 : .42), roll = (r() - .5) * 1.3, cx = Math.cos(a), cz = Math.sin(a), at = o.position.length / 3;
+    for (const s of L) for (const k of [-1, 0, 1]) { const q = s * R, side = k * wide, y = u * 10 - hang * (1.5 * s - .55 * s * s) - Math.abs(k) * wide * .34 + side * roll; o.position.push(cx * q - cz * side, y, cz * q + cx * side); N.set(cx * (.35 + .5 * s) - cz * k * .45, 0, cz * (.35 + .5 * s) + cx * k * .45).addScaledVector(up, .75).normalize(); o.normal.push(N.x, N.y, N.z); o.uv.push(s, k * .5 + .5); const c = (.34 + .66 * s) * (.78 + .22 * u); o.color.push(c, c, c); }
+    for (let j = 0; j < L.length - 1; j++) for (const k of [0, 1]) { const p = at + j * 3 + k; idx.push(p, p + 3, p + 1, p + 1, p + 3, p + 4); }
+  }
+  const g = new T.BufferGeometry(); for (const k in o) g.setAttribute(k, new T.Float32BufferAttribute(o[k], k === 'uv' ? 2 : 3)); g.setIndex(idx); return g;
 };
 const makeTrees = () => {            // the finest trees far out, and the middle ones to the horizon
-  S.treeSets[0].a.material.map = leaves(false); S.treeSets[2].a.material.map = leaves(true); for (const [to, from] of [[6, 4], [7, 5], [4, 0], [5, 2], [10, 9], [9, 8]]) for (const k of ['a', 'b']) S.treeSets[to][k].geometry = S.treeSets[from][k].geometry;
+  S.treeSets[0].a.material.map = leaves(); S.treeSets[2].a.material.map = branch(); for (const [to, from] of [[6, 4], [7, 5], [4, 0], [5, 2], [10, 9], [9, 8]]) for (const k of ['a', 'b']) S.treeSets[to][k].geometry = S.treeSets[from][k].geometry;
+  S.treeSets[2].a.geometry = conifer(31, 230); S.treeSets[3].a.geometry = conifer(32, 230); S.treeSets[5].a.geometry = conifer(33, 170); S.treeSets[7].a.geometry = conifer(34, 90, true); for (const i of [2, 3, 5, 7]) { const c = S.treeSets[i].b.geometry = S.treeSets[i].b.geometry.clone(); c.attributes.color.array.forEach((v, k, l) => { l[k] = v * .55; }); }   // and a darker trunk
 };
 const MOST = 90000, SHORT = { semi:.035, rough:.075, deep:.17, woods:.09 }; let turf;
 K.plant = (h, spots, clear) => {     // long grass around where a shot is played and where it ends, much farther out than in the game. clear: cameras that must not have it in front of them
