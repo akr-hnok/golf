@@ -11,10 +11,12 @@ A tool for the console that turns a round you have played on one of the courses 
 ## Make one
 
 ```bash
-node tools/film.js rounds/my-round.json
+node tools/film.js
 ```
 
-A page opens in your browser. Everything you do there is saved in the file at once, so you can stop and go on another day with the same command.
+A page opens in your browser with the rounds you have saved. Open one of them, or choose **New round**. Everything you do is saved at once, so you can stop and go on another day.
+
+The tool names the file itself after the date, the course and the player, such as `rounds/2026-07-04-ronneby-anna.json`. If you change one of them, the file gets a new name and its films follow, but not while the round is being filmed. You can also name a file yourself, with `node tools/film.js my-round.json`. Such a name is never changed.
 
 1. **Scorecard.** Choose the course and tee, and write your score, putts and penalties. The score says how many balls there are to place on each hole: a 5 with one penalty is four shots, and the last one ends in the hole. Holes without a score are not in the film.
 2. **Balls on the map.** Drag the flag to where it was. Click where each shot ended, and choose the club you hit it with. A club is suggested, so often you only have to click. After a shot that cost a penalty, tick **Penalty** and click where you dropped, or say that you played again from the same place. As many penalties must be marked as the card says, or the hole is left out of the film. Drag a ball to move it. Use the mouse wheel to come closer.
@@ -23,8 +25,10 @@ A page opens in your browser. Everything you do there is saved in the file at on
 You can also make the film without the page, for example over night:
 
 ```bash
-node tools/film.js rounds/my-round.json make
+node tools/film.js make
 ```
+
+This films the round you changed last. To film another one, write its file before `make`.
 
 | Option | |
 | --- | --- |

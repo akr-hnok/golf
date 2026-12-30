@@ -1,19 +1,31 @@
-// The page of node tools/film.js: the scorecard, and the map where the balls are placed. Every change is sent to the tool, which saves it in the round's file.
+// The page of node tools/film.js: the scorecard, and the map where the balls are placed. Every change is sent to the tool, which saves it in a file that it names after the date, the course and the player.
 (async () => {
 const $ = id => document.getElementById(id), W = G.round, esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), key = new URLSearchParams(location.hash.slice(1)).get('key') || '';
 const ask = async (to, body) => { const a = await fetch('/film/' + to, { method:'POST', headers:{ 'x-film':key }, body:JSON.stringify(body ?? null) }), o = await a.json(); if (!a.ok) throw new Error(o.error); return o; };
-let R, n = 0, h = null, page = 'card', turn = 0; try { R = await ask('open') || W.blank('Nicklastorp'); } catch { $('saved').textContent = 'Open the address that the tool printed, all of it'; $('saved').className = 'bad'; return; }
+let R, F = null, mine = '', n = 0, h = null, page = '', turn = 0; try { mine = (await ask('list')).mine; } catch { $('saved').textContent = 'Open the address that the tool printed, all of it'; $('saved').className = 'bad'; return; }
 let wait = 0; const save = () => { $('saved').textContent = 'Saving...'; clearTimeout(wait); wait = setTimeout(flush, 300); };
-const flush = async () => { clearTimeout(wait); try { await ask('save', R); $('saved').textContent = 'Saved'; $('saved').className = ''; return true; } catch (e) { $('saved').textContent = 'Not saved: ' + (e.message === 'Failed to fetch' ? 'the tool is no longer running' : e.message); $('saved').className = 'bad'; return false; } };
-const show = p => { page = p; for (const [id, t] of [['card', 'tCard'], ['map', 'tMap'], ['film', 'tFilm']]) { $(id).hidden = id !== p; $(t).setAttribute('aria-pressed', id === p); } if (p === 'card') sheet(); if (p === 'map') { if (!R.holes[n].score) n = Math.max(0, R.holes.findIndex(q => q.score)); go(n); } if (p === 'film') films(); };
-$('tCard').onclick = () => show('card'); $('tMap').onclick = $('toMap').onclick = () => show('map'); $('tFilm').onclick = () => show('film');
+// F: the name of the round's file. The tool gives it one the first time, and a new one when the date, course or player changes, so one save must be over before the next begins
+let saving = Promise.resolve(); const flush = () => saving = saving.then(async () => { clearTimeout(wait); try { const a = await ask('save', { file:F, round:R }); F = a.file; $('saved').textContent = 'Saved in ' + a.full; keepAt(); $('saved').className = ''; return true; } catch (e) { $('saved').textContent = 'Not saved: ' + (e.message === 'Failed to fetch' ? 'the tool is no longer running' : e.message); $('saved').className = 'bad'; return false; } });
+const keepAt = () => history.replaceState(null, '', '#' + new URLSearchParams({ key, ...(F ? { file:F } : {}) }));   // so that a page that is loaded again opens the same round
+const show = p => { page = p; for (const [id, t] of [['rounds', 'tRounds'], ['card', 'tCard'], ['map', 'tMap'], ['film', 'tFilm']]) { $(id).hidden = id !== p; $(t).setAttribute('aria-pressed', id === p); } document.querySelector('nav').hidden = p === 'rounds'; if (p === 'card') sheet(); if (p === 'map') { if (!R.holes[n].score) n = Math.max(0, R.holes.findIndex(q => q.score)); go(n); } if (p === 'film') { films(); follow(); } };
+$('tCard').onclick = () => show('card');
+
+// ---- The rounds ----
+const begin = (r, f) => { R = r; F = f; n = 0; h = null; about(); $('saved').textContent = ''; keepAt(); show('card'); }, today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+const rounds = async () => {
+  if (R && F && !await flush()) return; let l; try { l = (await ask('list')).rounds; } catch (e) { $('saved').textContent = e.message; $('saved').className = 'bad'; return; } R = null; F = null; keepAt(); $('saved').textContent = ''; show('rounds');
+  $('rL').innerHTML = l.map(e => e.wrong ? `<li>${esc(e.file)} can't be opened. ${esc(e.wrong)}</li>` : `<li><button type="button" data-f="${esc(e.file)}"><strong>${esc([e.course, e.date, e.name].filter(Boolean).join(', '))}</strong><small>${e.holes ? `${e.holes} hole${e.holes > 1 ? 's' : ''} with a score, ${e.ready} ready to film` : 'No scores yet'}. ${esc(e.file)}</small></button></li>`).join('') || '<li>You have no saved rounds yet.</li>';
+};
+const load = async f => { try { const r = await ask('open', { file:f }); if (!r && !mine) throw new Error(`${f} is no longer there`); begin(r || { ...W.blank(G.LIST[0].name), date:today() }, f); return true; } catch (e) { $('saved').textContent = e.message; $('saved').className = 'bad'; return false; } };
+$('rL').onclick = e => { const b = e.target.closest('button'); if (b) load(b.dataset.f); }; $('new').onclick = () => { const last = localStorage.getItem('film-name') || ''; begin({ ...W.blank(G.LIST[0].name), date:today(), name:last }, null); }; $('tRounds').onclick = rounds; $('tRounds').hidden = !!mine;
+ $('tMap').onclick = $('toMap').onclick = () => show('map'); $('tFilm').onclick = () => show('film');
 
 // ---- The scorecard ----
 const list = () => G.LIST[W.course(R) - 1].holes, tee = () => W.tee(R), any = () => R.holes.some(q => q.shots.some(s => s.to));
 $('course').innerHTML = G.LIST.map(c => `<option>${esc(c.name)}</option>`).join(''); $('tee').innerHTML = G.TEES.map(t => `<option value="${t[0]}">${t[1]}</option>`).join('');
-const about = () => { for (const k of ['course', 'tee', 'name', 'date', 'sky']) $(k).value = R[k] ?? ''; }; about(); $('about').onsubmit = e => e.preventDefault();
+const about = () => { for (const k of ['course', 'tee', 'name', 'date', 'sky']) $(k).value = R[k] ?? ''; }; $('about').onsubmit = e => e.preventDefault();
 $('course').onchange = () => { const was = R; if (any() && !confirm('The balls you have placed belong to ' + R.course + '. Change course and take them away?')) return about(); R = { ...W.blank($('course').value), name:was.name, date:was.date, tee:was.tee, sky:was.sky }; was.holes.forEach((q, i) => { if (R.holes[i]) Object.assign(R.holes[i], { score:q.score, putts:q.putts, pens:q.pens }); }); h = null; sheet(); save(); };
-for (const k of ['tee', 'name', 'date', 'sky']) $(k).onchange = () => { R[k] = k === 'sky' ? +$(k).value : $(k).value; if (k === 'tee') { h = null; sheet(); } save(); };   // the table is only drawn again when it has to be, as that takes the cursor out of it
+for (const k of ['tee', 'name', 'date', 'sky']) $(k).onchange = () => { R[k] = k === 'sky' ? +$(k).value : $(k).value; if (k === 'name') localStorage.setItem('film-name', R.name); if (k === 'tee') { h = null; sheet(); } save(); };   // the table is only drawn again when it has to be, as that takes the cursor out of it
 const ROWS = [['score', 'Score', 1, 30], ['putts', 'Putts', 0, 15], ['pens', 'Penalties', 0, 15]];
 const sheet = () => {
   const l = list(), ix = l.map((_, i) => i), parts = ix.length > 9 ? [ix.slice(0, 9), ix.slice(9)] : [ix];
@@ -83,10 +95,10 @@ C.addEventListener('pointercancel', e => { fingers.delete(e.pointerId); drag = n
 C.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(-e.deltaY * .0015), ...pt(e)); }, { passive:false }); new ResizeObserver(() => { if (page === 'map') paint(); }).observe(C);
 
 // ---- The film ----
-let busy = false, only = null;   // busy: a film is being made. only: the holes that --holes asked for
+let busy = false, only = null, tick = 0;   // busy: a film is being made. only: the holes that --holes asked for
 const films = () => { const on = R.holes.map((q, i) => ({ q, i })).filter(o => o.q.score && (!only || only.includes(o.i))), ok = on.filter(o => W.done(o.q)), no = on.filter(o => !W.done(o.q)); $('fN').textContent = !ok.length ? 'No hole is ready yet.' : `${ok.length} hole${ok.length > 1 ? 's' : ''} will be in the film, with ${ok.reduce((s, o) => s + W.count(o.q), 0)} shots.${only ? ' You started the tool with --holes, so the others are not in it.' : ''} You can close this page once it has begun. The window where you started the tool shows how far it has come.`;
   $('fL').innerHTML = no.map(o => `<li>Hole ${o.i + 1} is left out: ${esc(W.left(o.q))}</li>`).join(''); $('go').disabled = $('try').disabled = busy || !ok.length; };
-const make = small => async () => { if (!await flush()) return; try { await ask('make', { small }); } catch (e) { $('fS').textContent = e.message; return; } follow(); };
-const follow = async () => { try { const s = await ask('state'); busy = s.busy; only = s.only; $('bar').value = s.part; $('bar').hidden = !busy; $('fS').textContent = s.text; films(); if (busy) setTimeout(follow, 1000); } catch { $('fS').textContent = 'The tool is no longer running.'; } };
-$('go').onclick = make(false); $('try').onclick = make(true); show('card'); await follow(); if (busy) show('film');   // the page was opened again while a film is being made
+const make = small => async () => { if (!await flush()) return; try { await ask('make', { small, file:F }); } catch (e) { $('fS').textContent = e.message; return; } follow(); };
+const follow = async () => { try { const s = await ask('state', { file:F }), here = s.file === F; busy = s.busy; only = s.only; $('bar').value = s.part; $('bar').hidden = !busy; $('fS').textContent = here || !s.text ? s.text : busy ? `Another round, ${s.file}, is being filmed. ${s.text}` : ''; if (R) films(); clearTimeout(tick); if (busy) tick = setTimeout(follow, 1000); } catch { $('fS').textContent = 'The tool is no longer running.'; } };
+$('go').onclick = make(false); $('try').onclick = make(true); { const s = await ask('state'), f = mine || new URLSearchParams(location.hash.slice(1)).get('file') || s.busy && s.file; if (!f || !await load(f)) await rounds(); await follow(); if (busy && F) show('film'); }   // the page was opened again, perhaps while a film is being made
 })();

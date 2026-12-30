@@ -9,8 +9,9 @@
 <link rel="stylesheet" href="/film/page.css">
 </head>
 <body>
-<header><h1>A real round</h1><nav><button type="button" id="tCard" aria-pressed="true">1. Scorecard</button><button type="button" id="tMap">2. Balls on the map</button><button type="button" id="tFilm">3. The film</button></nav><span id="saved" role="status"></span></header>
-<main id="card">
+<header><h1>A real round</h1><nav hidden><button type="button" id="tRounds">All rounds</button><button type="button" id="tCard">1. Scorecard</button><button type="button" id="tMap">2. Balls on the map</button><button type="button" id="tFilm">3. The film</button></nav><span id="saved" role="status"></span></header>
+<main id="rounds" hidden><h2>Your rounds</h2><ul id="rL"></ul><p class="row"><button type="button" id="new" class="main">New round</button></p></main>
+<main id="card" hidden>
   <form id="about">
     <label>Course <select id="course"></select></label><label>Tee <select id="tee"></select></label><label>Player <input id="name" maxlength="30"></label><label>Date <input id="date" type="date"></label><label>Weather <select id="sky"><option value="0">From morning to evening</option><option value="1">Mist</option><option value="2">Clear</option><option value="3">Evening</option><option value="4">Grey</option></select></label>
   </form>
