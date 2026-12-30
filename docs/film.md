@@ -44,7 +44,7 @@ Rounds saved in the folder `rounds` are left out of git, as the repository is pu
 
 ## What you see
 
-Each hole begins with all of it from high above the player. Then the camera comes down behind the player, a little to the right, and the tee shot is filmed from there until the ball comes down. The other shots are filmed from beside the player, from behind and from where the ball ends. A longer shot is caught by a camera in a tower, which zooms in as the ball falls, as on television. There is one tower by the green, and one on each side of the fairway where long shots come down. They stand in the same places for all of the hole, and the one that sees the ball best is used. If none of them does, a camera on the ground takes over.
+Each hole begins with all of it from high above the player. Then the camera comes down behind the player, a little to the right, and the tee shot is filmed from there until the ball comes down. So are the other shots, but putts are seen from the front. A longer shot is caught by a camera in a tower, which zooms in as the ball falls, as on television. There is one tower by the green, and one on each side of the fairway where long shots come down. They stand in the same places for all of the hole, and the one that sees the ball best is used. If none of them does, a camera on the ground takes over. A chip or a pitch close to the green is filmed from the tower from beginning to end, if the player can be seen from there.
 
 A shot that cost a penalty ends with a sign that says why. Nothing is in slow motion.
 
