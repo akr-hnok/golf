@@ -68,6 +68,7 @@ A game has to draw 60 pictures a second. A film doesn't, so it draws the same co
 - **Clouds and leaves** are finer, and conifers have real branches. Sand, water, turf and leaves fly in thousands of grains.
 - **Motion blur** is as in a camera whose shutter is open for half of the time. Each picture is the mean of 4 samples or more, and up to 24 when a club or the camera moves fast.
 - **Colours** are set at the end, as for a real film. The greens are calmer than in the game.
+- **The ball** shines a little when it is high up, so that it can be followed against the clouds without a line after it.
 
 The game itself looks as before. With two graphics cards on Linux, the one from Nvidia is used.
 
