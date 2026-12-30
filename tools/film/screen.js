@@ -23,8 +23,9 @@ const over = () => {
 const say = (kind, w, sec) => { const at = frames / o.fps; words = w && { kind, ...w, at, end:sec && at + sec }; };
 
 // ---- One picture ---- drawn larger than the film, made smaller for smooth edges, and sent to the tool
-const post = async d => { const a = await fetch('/film/frame', { method:'POST', headers:{ 'x-film':o.key }, body:d }); if (!a.ok) throw new Error((await a.json()).error); };
-const frame = async () => { S.render(1 / o.fps, play.breeze); X.imageSmoothingEnabled = true; X.imageSmoothingQuality = 'high'; X.drawImage(S.r.domElement, 0, 0, o.wide, o.high); over(); const d = X.getImageData(0, 0, o.wide, o.high).data; await sent; sent = post(d); sent.catch(() => {}); frames++; };
+const PARTS = 4, post = d => Promise.all(Array.from({ length:PARTS }, async (_, i) => { const n = d.length / PARTS, a = await fetch('/film/frame', { method:'POST', headers:{ 'x-film':o.key, 'x-part':i }, body:new Blob([d.subarray(i * n, (i + 1) * n)]) }), r = await a.json(); if (!a.ok) throw new Error(r.error); }));   // a Blob goes to the tool many times quicker than the bytes themselves
+let kept = 0; const tidy = n => { if ((kept += n) > 3e8) { kept = 0; self.gc?.(); } };   // but the browser keeps them until it clears its memory, and stops at 2 GB. It can only let go of one whose answer has been read
+const frame = async () => { S.render(1 / o.fps, play.breeze); X.imageSmoothingEnabled = true; X.imageSmoothingQuality = 'high'; X.drawImage(S.r.domElement, 0, 0, o.wide, o.high); over(); const d = X.getImageData(0, 0, o.wide, o.high).data; await sent; tidy(d.length); sent = post(d); sent.catch(() => {}); frames++; };
 const point = (p, l) => { const c = Math.cos(l.pitch); S.cam.position.set(p.x, p.y, p.z); S.cam.lookAt(p.x + Math.sin(l.yaw) * c, p.y + Math.sin(l.pitch), p.z - Math.cos(l.yaw) * c); };
 const lens = (v = 46 * Math.PI / 180) => { const f = v * 180 / Math.PI; if (Math.abs(S.cam.fov - f) > 1e-4) { S.cam.fov = f; S.cam.updateProjectionMatrix(); } };   // how close the camera sees
 const run = async (sec, f) => { const n = Math.round(sec * o.fps); for (let i = 0; i < n; i++) { f?.(i / Math.max(1, n - 1)); await frame(); } };
