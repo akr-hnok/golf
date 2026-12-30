@@ -22,7 +22,7 @@ The tool names the file itself after the date, the course and the player, such a
 2. **Balls on the map.** All balls and clubs are suggested from what the card says. The pale ones are suggestions. Drag the flag to where it was first, as the putts follow it, and then the balls that are wrong, beginning with the first. The suggestions after a ball that you move are worked out again from there, but a ball that you have placed never moves. You can also click where a shot ended, and click on a pale ball to say that it is right. When all is well, choose **Looks right**. A hole with pale balls is not in the film before that.
 
    The card doesn't say which shot cost a penalty. Tick **Penalty** on that one, place its ball, and click where you dropped, or say that you played again from the same place. As many penalties must be marked as the card says, or the hole is left out of the film. Use the mouse wheel to come closer.
-3. **The film.** Make a quick, small one first to see that all is well. Then choose the size, the pictures a second and the detail, and make the real one. The page remembers what you chose.
+3. **The film.** Make a quick, small one first to see that all is well. Then choose the size, the pictures a second and the detail, and make the real one. The page remembers what you chose. When the film is ready you can watch it on the page. If a large one doesn't run smoothly there, open its file in a video player.
 
 You can also make the film without the page, for example over night:
 
