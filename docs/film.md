@@ -30,7 +30,7 @@ node tools/film.js rounds/my-round.json make
 | --- | --- |
 | `--size 3840x2160` | The size of the picture |
 | `--fps 60` | Pictures a second: 24, 25, 30, 50 or 60 |
-| `--fine 2` | Draws the picture so many times larger and makes it smaller again, for smooth edges. 1 to 4. If the browser gives up, take a lower one |
+| `--fine 2` | How finely each picture is drawn, 1 to 4. 2 makes it from at least 4 samples, 3 from 9 and 4 from 16. Higher gives smoother edges and shadows, and takes longer. If the browser gives up, take a smaller `--size` |
 | `--crf 14` | How little the video is packed: 0 is without any loss, and higher is smaller |
 | `--holes 1,4-6` | Only these holes |
 | `--out film.mp4` | The name of the film. Without it, it lies beside the round |
@@ -50,6 +50,19 @@ A shot that cost a penalty ends with a sign that says why. Nothing is in slow mo
 
 For each shot the tool tries many places for the camera, and takes the one that sees the most of the ball with the fewest trees in the way.
 
+## How it looks
+
+A game has to draw 60 pictures a second. A film doesn't, so it draws the same courses and players in a slower and better way:
+
+- **Shadows** come from every tree on the hole and get softer the farther they fall.
+- **Light** shines through leaves and grass, shows in the air between the trees, and glows around what is very bright.
+- **Materials** are rough or smooth as in real life. Clubs, balls and windows mirror the sky, and ponds mirror all that is around them.
+- **Clouds, leaves and grass** are finer, conifers have real branches, and the long grass reaches much farther. Sand, water, turf and leaves fly in thousands of grains.
+- **Motion blur** is as in a camera whose shutter is open for half of the time. Each picture is the mean of 4 samples or more, and up to 24 when a club or the camera moves fast.
+- **Colours** are set at the end, as for a real film.
+
+The game itself looks as before. With two graphics cards on Linux, the one from Nvidia is used.
+
 ## What is real and what is not
 
 - Every ball starts and ends where you put it. How it got there is worked out: the tool looks for a swing with your club that ends in the right place, with the flight, bounce and roll of the game, and stays out of the trees if it can.
@@ -64,6 +77,7 @@ For each shot the tool tries many places for the camera, and takes the one that 
 - `tools/film/round.js`: what is in the file of a round
 - `tools/film/shots.js`: finds the shots
 - `tools/film/cameras.js`: finds places for the cameras, where the ball can be seen and trees are not in the way
+- `tools/film/look.js`: how the film is drawn, on top of the game's own `js/scene.js`. It changes some of the shaders there, and stops with an error if they no longer fit
 - `tools/film/page.html`, `tools/film/page.js` and `tools/film/page.css`: the page with the scorecard and the map
 - `tools/film/screen.js`: runs inside the real game in a hidden browser, on a clock of its own. It draws one picture at a time and sends it, unpacked, to ffmpeg, so the film runs evenly however slow the computer is. Afterwards it makes the sound
 
