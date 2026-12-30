@@ -28,7 +28,7 @@ const NEAR = `float getShadow(sampler2D m,vec2 size,float bias,float radius,vec4
 
 // ---- Materials ---- the game's plain ones become physical: how rough they are, how they mirror the sky, and light that shines through leaves and grass. What the game paints on them stays
 // rough, metal: as in three.js. edge: how much is mirrored at a flat angle. off: metres towards the sun before looking for shade, so that nothing shades itself. thin: how much sun comes through from behind
-const kind = m => m === S.landM ? { rough:1, edge:.22, off:.05, land:1 } : m === S.treeSets[0].a.material || m === S.treeSets[2].a.material ? { rough:.66, edge:.2, off:.45, leaf:1, thin:m === S.treeSets[2].a.material ? .25 : .55 } : m === S.tuftL[0].material ? { rough:.7, edge:.2, off:.06, thin:.3, turf:1 } : m === Go.mesh.material ? { rough:.92, edge:.5, off:.4, skin:1 }
+const kind = m => m.userData.kind ? m.userData.kind : m === S.landM ? { rough:1, edge:.22, off:.05, land:1 } : m === S.treeSets[0].a.material || m === S.treeSets[2].a.material ? { rough:.66, edge:.2, off:.45, leaf:1, thin:m === S.treeSets[2].a.material ? .25 : .55 } : m === S.tuftL[0].material ? { rough:.7, edge:.2, off:.06, thin:.3, turf:1 } : m === Go.mesh.material ? { rough:.92, edge:.5, off:.4, skin:1 }
   : m === S.ball.material ? { rough:.32, edge:1, off:.1 } : m.isMeshPhongMaterial ? m.shininess >= 80 ? { rough:.24, metal:1, edge:1, off:.4 } : { rough:.16, edge:1, off:.4 } : { rough:.9, edge:.35, off:.4 };
 const made = new Map(); let ids = 0;
 const better = old => {
@@ -93,6 +93,51 @@ K.plant = (h, spots, clear) => {     // long grass around where a shot is played
   turf.forEach((o, i) => { o.count = N[i]; o.instanceMatrix.needsUpdate = o.instanceColor.needsUpdate = true; });
 };
 
+// ---- Blades of grass ---- real ones wherever the camera sees the ground, in small mats laid on a grid that stands still. Fine and close where the picture is near, sparse and wide farther off, until the painted ground takes over
+// cell: metres between the mats. n: blades in each. bend: blades with a joint. from, to: metres from the camera, as seen through a normal lens. most: mats. w: how wide a blade is
+const LAWN = [{ cell:.11, n:210, bend:1, from:0, to:10, most:12000, w:.0027 }, { cell:.24, n:230, from:10, to:28, most:14000, w:.0046 }, { cell:.7, n:260, from:28, to:90, most:14000, w:.012 }], TALL = { fairway:.016, tee:.013, fringe:.011, green:.007, semi:.034, rough:.062, deep:.115, woods:.075 }, SEEN = Math.tan(26 * Math.PI / 180);
+let lawn, known;
+const mat = (o, r) => {              // position: the foot of a blade. aB: how far up it a point is, to which side, and how much it leans. aD: which way it leans, and its own shade
+  const pos = [], b = [], d = [], idx = []; for (let i = 0; i < o.n; i++) { const x = (r() - .5) * o.cell * 1.3, z = (r() - .5) * o.cell * 1.3, a = r() * 6.2832, lean = .25 + r() * .75, h = .5 + r() * .65, s = .62 + r() * .76, k = pos.length / 3, l = o.bend ? [[0, -1], [0, 1], [.55, -.75], [.55, .75], [1, 0]] : [[0, -1], [0, 1], [1, 0]]; for (const [u, e] of l) { pos.push(x, h, z); b.push(u, e, lean); d.push(Math.cos(a), Math.sin(a), s); } idx.push(k, k + 1, l.length - 1 + k); if (o.bend) idx.splice(-3, 3, k, k + 1, k + 2, k + 1, k + 3, k + 2, k + 2, k + 3, k + 4); }
+  const g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(new Float32Array(pos.length).fill(0).map((_, i) => i % 3 === 1 ? 1 : 0), 3)); g.setAttribute('aB', new T.Float32BufferAttribute(b, 3)); g.setAttribute('aD', new T.Float32BufferAttribute(d, 3)); g.setIndex(idx); return g;
+};
+const above = (h, px) => {           // the colours of the ground, painted once from above, so that each blade has the colour of the place where it stands
+  const m = new T.MeshBasicMaterial({ fog:false, toneMapped:false }); m.onBeforeCompile = s => { S.landM.onBeforeCompile(s); const cut = 'mix(vec3(1.),vec3(.5,.57,.68),cloudy(vW.xz))'; if (!s.fragmentShader.includes(cut)) throw new Error('The look of the film does not fit the ground of the game any more'); s.fragmentShader = s.fragmentShader.replace(cut, 'vec3(1.)').replace('mix(vec3(.4,.47,.58),vec3(.78),uDull)', 'mix(vec3(.74,.8,.87),vec3(.78),uDull)').replace('#include <encodings_fragment>', 'gl_FragColor=vec4(sqrt(max(diffuseColor.rgb,0.)),1.);'); };
+  const sc = new T.Scene(), o = new T.Mesh(S.land.geometry, m), c = new T.OrthographicCamera(-h.w / 2, h.w / 2, h.d / 2, -h.d / 2, -900, 900), k = px / Math.max(h.w, h.d), rt = new T.WebGLRenderTarget(Math.round(h.w * k), Math.round(h.d * k), { minFilter:T.LinearMipmapLinearFilter, generateMipmaps:true }), tm = S.r.toneMapping; o.frustumCulled = false; sc.add(o); c.position.set(h.x0 + h.w / 2, 60, h.z0 + h.d / 2); c.rotation.x = -Math.PI / 2; c.updateMatrixWorld(); S.r.toneMapping = T.NoToneMapping; S.r.setRenderTarget(rt); raw(sc, c); S.r.setRenderTarget(null); S.r.toneMapping = tm; return rt.texture;
+};
+const LAWNU = { uGround:{ value:null }, uField:{ value:new T.Vector4() }, uBall:{ value:V() }, uHole:{ value:new T.Vector2() }, uFine:{ value:1 } };
+const makeLawn = h => {
+  LAWNU.uGround.value = above(h, 4096); LAWNU.uField.value.set(h.x0, h.z0 + h.d, h.w, h.d); known = LAWN.map(() => new Map()); const r = G.rng(23), clouds = /float cloudy\(vec2 p\)\{[^}]*\}/; let cloud = ''; { const s = { uniforms:{}, vertexShader:'', fragmentShader:'#include <common>' }; S.landM.onBeforeCompile(s); cloud = clouds.exec(s.fragmentShader)?.[0]; if (!cloud) throw new Error('The look of the film does not fit the clouds of the game any more'); }
+  lawn = LAWN.map(o => {
+    const m = new T.MeshLambertMaterial({ side:T.DoubleSide }); m.userData.kind = { rough:.8, edge:.06, off:.05, thin:.1 }; m.onBeforeCompile = s => {
+      Object.assign(s.uniforms, LAWNU, { uTime:U.uTime, uWind:U.uWind, uNoise:U.uNoise, uCover:U.uCover, uDull:U.uDull }); s.vertexShader = 'attribute vec3 aB,aD; uniform sampler2D uGround; uniform vec4 uField; uniform vec3 uBall; uniform vec2 uHole,uWind; uniform float uTime,uFine; centroid varying vec3 vGrass; varying vec2 vAt;\n' + s.vertexShader.replace('#include <begin_vertex>', `
+        vec3 foot=(instanceMatrix*vec4(position.x,0.,position.z,1.)).xyz; float tall=length(instanceMatrix[1].xyz)*position.y, far=length(cameraPosition-foot);
+        float near=distance(foot.xz,uBall.xz); tall*=mix(1.,smoothstep(.02,.2,near)*.8+.2,step(.03,tall)*step(abs(uBall.y-foot.y),.2)); if(distance(foot.xz,uHole)<.06) tall=0.;   // a ball in long grass can still be seen
+        vec2 lean=aD.xy*aB.z*tall*.6*aB.x*aB.x+uWind*(.5+sin(uTime*2.1+foot.x*1.1+foot.z*.8)*.5+sin(uTime*5.3+foot.x*3.7))*tall*.09*aB.x*aB.x; float deep=smoothstep(.035,.1,tall), wide=(1.+deep*.9)*max(${o.w.toFixed(4)},far*uFine)*(1.-aB.x*.35);
+        vec3 transformed=foot+vec3(lean.x,tall*aB.x*(1.-.2*aB.z*aB.x),lean.y)+vec3(-aD.y,0.,aD.x)*aB.y*wide*.5;
+        vec3 g=texture2D(uGround,vec2((foot.x-uField.x)/uField.z,(uField.y-foot.z)/uField.w)).rgb; float seen=smoothstep(.6,3.5,tall/(far*uFine))*mix(.28,1.,smoothstep(.008,.013,tall)); vGrass=g*g*mix(vec3(1.),mix(aD.z,aD.z*aD.z*.86,deep)*mix(.3-.16*deep,1.62-.3*deep,aB.x)*mix(vec3(.9,1.,.95),vec3(1.12,1.02,.8),fract(aD.z*37.)),seen);   // too small to be seen one by one: the colour of the ground vAt=foot.xz;`).replace('#include <beginnormal_vertex>', 'vec3 objectNormal=normalize(vec3(aD.x*.28,1.,aD.y*.28));').replace('#include <defaultnormal_vertex>', 'vec3 transformedNormal=normalMatrix*objectNormal;').replace('#include <project_vertex>', 'vec4 mvPosition=viewMatrix*vec4(transformed,1.); gl_Position=projectionMatrix*mvPosition;').replace('#include <worldpos_vertex>', 'vec4 worldPosition=vec4(transformed,1.);');
+      s.fragmentShader = 'centroid varying vec3 vGrass; varying vec2 vAt; uniform sampler2D uNoise; uniform vec2 uWind; uniform float uTime,uCover,uDull;\n' + cloud + '\n' + s.fragmentShader.replace('#include <map_fragment>', 'diffuseColor.rgb=vGrass*mix(vec3(1.),vec3(.5,.57,.68),cloudy(vAt));').replace('#include <normal_fragment_begin>', 'float faceDirection=1.; vec3 normal=normalize(vNormal); vec3 geometryNormal=normal;');
+    }; const b = new T.InstancedMesh(mat(o, r), better(m), o.most); b.frustumCulled = false; b.receiveShadow = true; b.count = 0; S.tufts.add(b); return b;
+  });
+};
+const lay = () => {                  // for this picture: the mats that the camera sees
+  const h = S.hole, c = S.cam, f = c.getWorldDirection(V()), up = c.fov * Math.PI / 360, lens = Math.tan(up) / SEEN, tall = Math.atan(Math.tan(up)) + .06, e = c.position, wide = Math.atan(Math.tan(up) * c.aspect / Math.max(.25, Math.cos(Math.min(1.2, Math.abs(Math.asin(f.y)))))) + .08, yaw = Math.atan2(f.x, -f.z), low = Math.max(.3, e.y - h.hAt(e.x, e.z)), pitch = Math.asin(f.y) - tall;
+  LAWNU.uBall.value.copy(S.ball.position); LAWNU.uHole.value.set(h.pin.x, h.pin.z); LAWNU.uFine.value = 2 * Math.tan(up) / H * .8; const first = pitch < -1.5 ? 0 : pitch < 0 ? low / Math.tan(-pitch) * .75 : 1e9;   // the nearest ground in the picture
+  let was = 0; LAWN.forEach((o, i) => {   // was: where the finer mats end. A camera that zooms in sees far more ground, so each kind ends where its mats would run out
+    const m = lawn[i], A = m.instanceMatrix.array, K = known[i], g = o.cell, s = Math.min(wide, 1.45), from = was, a = Math.max(from * .8, Math.min(first, 1e6)), b = Math.min(o.to / lens, Math.sqrt(a * a + .8 * o.most * g * g / s)); let n = 0; if (a < b) was = b; if (a < b) {
+      const P = [[a, -s], [a, s], [b / Math.cos(s * .5), s], [b * 1.02, 0], [b / Math.cos(s * .5), -s]].map(([d, w]) => [e.x + Math.sin(yaw + w) * d, e.z - Math.cos(yaw + w) * d]); if (a < 1) P.splice(0, 2, [e.x - Math.sin(yaw) * .5, e.z + Math.cos(yaw) * .5]);
+      const z0 = Math.ceil(Math.max(h.z0 + 2, Math.min(...P.map(p => p[1]))) / g), z1 = Math.floor(Math.min(h.z0 + h.d - 3, Math.max(...P.map(p => p[1]))) / g);
+      for (let v = z0; v <= z1; v++) { const z = v * g; let x0 = 1e9, x1 = -1e9; P.forEach((p, k) => { const q = P[(k + 1) % P.length]; if (p[1] > z === q[1] > z) return; const x = p[0] + (q[0] - p[0]) * (z - p[1]) / (q[1] - p[1]); x0 = Math.min(x0, x); x1 = Math.max(x1, x); });
+        for (let u = Math.ceil(Math.max(h.x0 + 2, x0) / g), U1 = Math.floor(Math.min(h.x0 + h.w - 3, x1) / g); u <= U1 && n < o.most; u++) {
+          const key = u * 65536 + v; let q = K.get(key); if (q === undefined) { const r = Math.abs(Math.sin(u * 127.1 + v * 311.7) * 43758.5453) % 1, r2 = r * 917 % 1, r3 = r * 5381 % 1, x = (u + (r2 - .5) * .95) * g, y = (v + (r3 - .5) * .95) * g, t = TALL[h.surf(x, y)]; if (t) { const C = Math.cos(r * 6.2832), s = Math.sin(r * 6.2832), [gx, gz] = h.grad(x, y); q = [x, h.hAt(x, y) + .001, y, t * (.72 + .56 * r2), C, s, gx * C + gz * s, gz * C - gx * s, r * 7919 % 1]; } else q = null; K.set(key, q); }   // it leans with the ground
+          if (!q) continue; const d = Math.hypot(q[0] - e.x, q[2] - e.z), k = (from ? G.smooth(from * .8, from, d) : 1) * G.smooth(b, b * (i === 2 ? .5 : .8), d); if (q[8] >= k) continue;   // fewer and fewer towards the edge, so that none is seen
+          A.set([q[4], q[6], q[5], 0, 0, q[3], 0, 0, -q[5], q[7], q[4], 0, q[0], q[1], q[2], 1], n++ * 16);
+        } }
+      if (K.size > 400000) K.clear(); }
+    m.count = n; m.visible = n > 0; m.instanceMatrix.updateRange = { offset:0, count:n * 16 }; m.instanceMatrix.needsUpdate = true;
+  });
+};
+
 // ---- Sand, turf, water and leaves that fly ---- each grain is worked out from when and how it left the ground, with the drag of the air
 const GRAINS = 4000, FLY = { sand:{ n:900, size:[.004, .013], up:2.4, wide:.75, drag:1.6, c:['#ecd9ac', '#b89c68'], puff:26, life:1.7 }, turf:{ n:130, size:[.006, .026], up:2.4, wide:.6, drag:.9, c:['#64792f', '#4a3521'], puff:3, life:1.6 }, water:{ n:900, size:[.006, .03], up:2.7, wide:.55, drag:.7, c:['#e8f4fa', '#b9d3e0'], puff:20, life:1.8 }, leaf:{ n:34, size:[.03, .06], up:.5, wide:.7, drag:3.4, c:['#6f8f38', '#97a24c'], puff:0, life:3.5 } };
 let air, next = 0;
@@ -120,15 +165,15 @@ const tex = () => ({ value:null }), F = {
   add:pass({ uPic:tex(), uHaze:tex() }, 'uniform sampler2D uPic,uHaze; void main(){ gl_FragColor=vec4(min(max(texture2D(uPic,vUv).rgb+texture2D(uHaze,vUv).rgb,0.),vec3(24.)),1.); }', { transparent:true, blending:T.CustomBlending, blendSrc:T.OneFactor, blendDst:T.OneFactor }),
   down:pass({ uPic:tex(), uPx:{ value:new T.Vector2() }, uGain:{ value:1 }, uCut:{ value:0 } }, 'uniform sampler2D uPic; uniform vec2 uPx; uniform float uGain,uCut; void main(){ vec3 c=vec3(0.); for(int y=-1;y<=2;y++) for(int x=-1;x<=2;x++) c+=texture2D(uPic,vUv+(vec2(x,y)-.5)*uPx).rgb; c*=uGain/16.; float l=max(c.r,max(c.g,c.b)); gl_FragColor=vec4(c*max(l-uCut,0.)/max(l,1e-4),1.); }'),
   up:pass({ uPic:tex(), uPx:{ value:new T.Vector2() } }, 'uniform sampler2D uPic; uniform vec2 uPx; void main(){ vec3 c=vec3(0.); for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++) c+=texture2D(uPic,vUv+vec2(x,y)*uPx).rgb*(2.-abs(float(x)))*(2.-abs(float(y))); gl_FragColor=vec4(c/16.,1.); }', { transparent:true, blending:T.CustomBlending, blendSrc:T.OneFactor, blendDst:T.OneFactor }),
-  // the film stock: a little more contrast and colour, warm light and cool shade, darker corners, and a trace of noise so that the sky has no steps in it
+  // the film stock: a little more contrast, greens as in a photograph, which are browner and calmer than on a screen, warm light and cool shade, darker corners, and a trace of noise so that the sky has no steps in it
   last:pass({ uPic:tex(), uGlow:tex(), uN:{ value:1 }, uSeed:Q.uSeed, uWide:{ value:1 } }, GRIT + `uniform sampler2D uPic,uGlow; uniform float uN,uWide;
     void main(){ gl_FragColor=vec4(texture2D(uPic,vUv).rgb*uN+texture2D(uGlow,vUv).rgb*.05,1.); vec2 p=(vUv-.5)*vec2(uWide,1.); gl_FragColor.rgb*=1.-.3*smoothstep(.35,1.15,length(p));
       #include <tonemapping_fragment>
       #include <encodings_fragment>
-      vec3 c=gl_FragColor.rgb; c=mix(c,c*c*(3.-2.*c),.22); float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(vec3(l),c,.93); c+=(vec3(.016,.004,-.014)*smoothstep(.35,.9,l)+vec3(-.008,.0,.012)*smoothstep(.4,.05,l)); gl_FragColor=vec4(c+(grit(gl_FragCoord.xy)-.5)/200.,1.); }`),
+      vec3 c=gl_FragColor.rgb; c=mix(c,c*c*(3.-2.*c),.22); float l=dot(c,vec3(.2126,.7152,.0722)); float gr=max(0.,c.g-max(c.r,c.b)); c+=gr*vec3(.2,-.17,.1); c=mix(vec3(l),c,.95); c+=(vec3(.016,.004,-.014)*smoothstep(.35,.9,l)+vec3(-.008,.0,.012)*smoothstep(.4,.05,l)); gl_FragColor=vec4(c+(grit(gl_FragCoord.xy)-.5)/200.,1.); }`),
 };
 const view = (sc, c) => {            // one sample: the scene, the light in the air, and both added to the picture
-  const r = S.r, tm = r.toneMapping; r.toneMapping = T.NoToneMapping; r.setRenderTarget(hdr); raw(sc, c); const u = F.haze.uniforms; u.uDepth.value = hdr.depthTexture; u.uInv.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse).invert(); u.uEye.value.copy(c.position); draw(F.haze, haze);
+  const r = S.r, tm = r.toneMapping; if (!n) lay(); r.toneMapping = T.NoToneMapping; r.setRenderTarget(hdr); raw(sc, c); const u = F.haze.uniforms; u.uDepth.value = hdr.depthTexture; u.uInv.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse).invert(); u.uEye.value.copy(c.position); draw(F.haze, haze);
   F.add.uniforms.uPic.value = hdr.texture; F.add.uniforms.uHaze.value = haze.texture; r.autoClear = false; draw(F.add, sum); r.autoClear = true; r.setRenderTarget(null); r.toneMapping = tm; n++;
 };
 
@@ -148,7 +193,7 @@ K.dress = (h, wide, high) => {       // once, when the hole is there
   const r = S.r; W = wide; H = high; raw = r.render.bind(r); const target = (w, d, o) => new T.WebGLRenderTarget(Math.max(2, w | 0), Math.max(2, d | 0), { ...half, depthBuffer:false, ...o });
   hdr = target(W, H, { depthBuffer:true, stencilBuffer:true, samples:4 }); hdr.depthTexture = new T.DepthTexture(W, H, T.UnsignedInt248Type, undefined, undefined, undefined, undefined, undefined, undefined, T.DepthStencilFormat); sum = target(W, H, { type:T.FloatType }); haze = target(W / 2, H / 2); glow = [2, 4, 8, 16, 32, 64].map(k => target(W / k, H / k));
   makeTrees(); makeShade(h); makeSky(); makeAir(); S.sc.traverse(o => { if (o.material?.isMeshLambertMaterial || o.material?.isMeshPhongMaterial) o.material = better(o.material); }); S.scarM = better(S.scarM); const q = S.sun.shadow; q.map?.dispose(); q.map = null; q.mapSize.set(4096, 4096); q.bias = -.00012; q.normalBias = .006; Object.assign(q.camera, { left:-7, right:7, top:7, bottom:-7 }); q.camera.updateProjectionMatrix();
-  const mats = S.carpet.material; mats.fragmentShader = 'varying float vT; void main(){ gl_FragColor=vec4(vec3(.5*pow(2.*clamp(vT,.36,.65),2.2)),1.); }'; mats.needsUpdate = true;   // it darkens what is behind it, and here that is light and not yet a picture
+  makeLawn(h); S.carpet.visible = false; const mats = S.carpet.material; mats.fragmentShader = 'varying float vT; void main(){ gl_FragColor=vec4(vec3(.5*pow(2.*clamp(vT,.36,.65),2.2)),1.); }'; mats.needsUpdate = true;   // it darkens what is behind it, and here that is light and not yet a picture
   S.ball.geometry = new T.SphereGeometry(G.BALL_R, 64, 40); S.rt.setSize(W, H); S.rt.samples = 4; S.burst = K.burst; air.material.uniforms.uHigh.value = H / 2; const m = S.mood; F.haze.uniforms.uThick.value = (.0007 + .004 * m.mist + .0011 * G.smooth(.55, .2, U.uSun.value.y)) * (1 - m.dull); F.haze.uniforms.uLow.value = S.air[1];
   r.render = (sc, c) => c === S.cam ? view(sc, c) : raw(sc, c);
 };

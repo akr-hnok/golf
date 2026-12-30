@@ -63,9 +63,10 @@ A game has to draw 60 pictures a second. A film doesn't, so it draws the same co
 - **Shadows** come from every tree on the hole and get softer the farther they fall.
 - **Light** shines through leaves and grass, shows in the air between the trees, and glows around what is very bright.
 - **Materials** are rough or smooth as in real life. Clubs, balls and windows mirror the sky, and ponds mirror all that is around them.
-- **Clouds, leaves and grass** are finer, conifers have real branches, and the long grass reaches much farther. Sand, water, turf and leaves fly in thousands of grains.
+- **Grass** is real blades wherever the camera sees the ground, from the green to the woods. They are fine and close together near the camera, and wider and fewer farther off. Each has the colour of the ground where it stands, and bends in the wind.
+- **Clouds and leaves** are finer, and conifers have real branches. Sand, water, turf and leaves fly in thousands of grains.
 - **Motion blur** is as in a camera whose shutter is open for half of the time. Each picture is the mean of 4 samples or more, and up to 24 when a club or the camera moves fast.
-- **Colours** are set at the end, as for a real film.
+- **Colours** are set at the end, as for a real film. The greens are calmer than in the game.
 
 The game itself looks as before. With two graphics cards on Linux, the one from Nvidia is used.
 
