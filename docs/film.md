@@ -38,7 +38,7 @@ node tools/film.js rounds/my-round.json make
 
 What stands in the table is what you get without options. Set `CHROME` or `FFMPEG` if those programs are somewhere unusual, and `SOFT=1` to draw without the graphics card.
 
-Each hole is filmed to a file of its own in a folder beside the round, whose name ends in `.parts`. If you stop the tool, or change one hole, only what is missing is filmed the next time. You can delete the folder when the film is ready.
+Each hole is filmed to a file of its own in a folder beside the round, whose name ends in `.parts`. If you stop the tool, or change one hole, only what is missing is filmed the next time. If you change a score, the holes after it are filmed again too, as the picture shows how you stand. When a film of the whole round is ready, older versions of its holes in the same size and quality are deleted. You can delete the folder when you need no more films of the round.
 
 Rounds saved in the folder `rounds` are left out of git, as the repository is public and a round has your name in it.
 
@@ -46,7 +46,7 @@ Rounds saved in the folder `rounds` are left out of git, as the repository is pu
 
 Each hole begins with all of it from high above the player. Then the camera comes down behind the player, a little to the right, and the tee shot is filmed from there until the ball comes down. The other shots are filmed from beside the player, from behind and from where the ball ends. A longer shot to the green is caught by a camera in a tower beside it, which stands in the same place for all of the hole and zooms in as the ball falls, as on television. If it can't see the ball well, a camera on the ground takes over.
 
-Nothing is in slow motion.
+A shot that cost a penalty ends with a sign that says why. Nothing is in slow motion.
 
 For each shot the tool tries many places for the camera, and takes the one that sees the most of the ball with the fewest trees in the way.
 

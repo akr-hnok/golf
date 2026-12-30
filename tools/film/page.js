@@ -83,10 +83,10 @@ C.addEventListener('pointercancel', e => { fingers.delete(e.pointerId); drag = n
 C.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(-e.deltaY * .0015), ...pt(e)); }, { passive:false }); new ResizeObserver(() => { if (page === 'map') paint(); }).observe(C);
 
 // ---- The film ----
-let busy = false;   // a film is being made
-const films = () => { const on = R.holes.map((q, i) => ({ q, i })).filter(o => o.q.score), ok = on.filter(o => W.done(o.q)), no = on.filter(o => !W.done(o.q)); $('fN').textContent = !ok.length ? 'No hole is ready yet.' : `${ok.length} hole${ok.length > 1 ? 's' : ''} will be in the film, with ${ok.reduce((s, o) => s + W.count(o.q), 0)} shots. You can close this page once it has begun. The window where you started the tool shows how far it has come.`;
+let busy = false, only = null;   // busy: a film is being made. only: the holes that --holes asked for
+const films = () => { const on = R.holes.map((q, i) => ({ q, i })).filter(o => o.q.score && (!only || only.includes(o.i))), ok = on.filter(o => W.done(o.q)), no = on.filter(o => !W.done(o.q)); $('fN').textContent = !ok.length ? 'No hole is ready yet.' : `${ok.length} hole${ok.length > 1 ? 's' : ''} will be in the film, with ${ok.reduce((s, o) => s + W.count(o.q), 0)} shots.${only ? ' You started the tool with --holes, so the others are not in it.' : ''} You can close this page once it has begun. The window where you started the tool shows how far it has come.`;
   $('fL').innerHTML = no.map(o => `<li>Hole ${o.i + 1} is left out: ${esc(W.left(o.q))}</li>`).join(''); $('go').disabled = $('try').disabled = busy || !ok.length; };
 const make = small => async () => { if (!await flush()) return; try { await ask('make', { small }); } catch (e) { $('fS').textContent = e.message; return; } follow(); };
-const follow = async () => { try { const s = await ask('state'); busy = s.busy; $('bar').value = s.part; $('bar').hidden = !busy; $('fS').textContent = s.text; films(); if (busy) setTimeout(follow, 1000); } catch { $('fS').textContent = 'The tool is no longer running.'; } };
+const follow = async () => { try { const s = await ask('state'); busy = s.busy; only = s.only; $('bar').value = s.part; $('bar').hidden = !busy; $('fS').textContent = s.text; films(); if (busy) setTimeout(follow, 1000); } catch { $('fS').textContent = 'The tool is no longer running.'; } };
 $('go').onclick = make(false); $('try').onclick = make(true); show('card'); await follow(); if (busy) show('film');   // the page was opened again while a film is being made
 })();
