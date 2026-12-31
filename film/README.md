@@ -30,11 +30,28 @@ If the program is running already, the same command only opens the page.
    Click on a shot in the list, or on its ball, to open it. The map moves in on it, and you can choose the club and how the ball flew. **Draw**, **Fade**, **Low** and **High** are meant, and **Hook**, **Slice** and **Topped** are missed. The ball still ends where you put it, so a hook starts to the right of there and curls back. The map shows the way it takes. **Usual flight** is as straight as the trees allow. Putts and chips have no shape. While a shot is open, a click on the map moves its ball there. Use the mouse wheel to come closer.
 
    A ball that you place in water or out of bounds gets its penalty by itself. For any other penalty, open the shot and tick **It cost a penalty**. Then click where you dropped, or choose **I hit again from the same place**. The yellow dot is the drop, and can be dragged. A penalty is one of the strokes in your score, so the score stays the same and there is one ball less to place.
-3. **Film.** The holes that are ready are green. Click on a yellow one to go there and finish it. **Quick preview** makes a small film with little detail, of all the holes or only one, to see that all is well. Then choose the size, the pictures a second, the detail and whether a line follows the ball on tee shots, and make the real one. The page says how long it takes, going by your earlier films, and remembers what you chose. Films that you ask for wait for each other in a list, where you can also stop or remove them. A round is filmed as it is when its turn comes. When a film is ready you can watch it on the page. If a large one doesn't run smoothly there, open its file in a video player.
+3. **Film.** The page begins with which round it is and how far each hole is: filmed, being filmed, waiting, ready or not finished. Press a hole to go there. Below are the films:
+   - **Being made** has the films of all your rounds, in the order they are made. Each says which round it is, whether it is the whole film, one hole or a preview, and about how long is left. Here you can also stop or remove them. A round is filmed as it is when its turn comes.
+   - **Finished films** are those of this round. Watch them here. If a large one doesn't run smoothly, open its file in a video player. **Where films are saved** lets you choose another folder, see below.
+   - **Make a new film** has the size, the pictures a second, the detail and whether a line follows the ball on tee shots. The page says which holes are filmed already and how long the rest takes, going by your earlier films, and remembers what you chose. **Quick preview** makes a small film with little detail, of all the holes or only one, to see that all is well first. While a film of the round is being made, this part is folded away. Its choices are for the next film.
+
+   On the other pages a yellow line says what is being filmed. Press it to go to that film.
+
+Two rounds on the same course and day by the same player are told apart by when they were begun, or by a number.
 
 The **Scorecard** fills itself in as you go, to compare with your own. You can also write all your scores there first. Enter goes to the next hole. The course, tee, player, date and weather can be changed there too.
 
 The program names the file of a round itself after the date, the course and the player, such as `rounds/2026-07-04-ronneby-anna.json`. If you change one of them, the file gets a new name and its films follow, but not while the round is being filmed or waits for it. You can also name a file yourself, with `node film/film.js my-round.json`. Such a name is never changed.
+
+### Save the films in another folder
+
+Films are saved beside the rounds, in the folder `rounds`. To have them somewhere else, such as on a larger disk, open **Film**, then **Where films are saved**, and write the whole path. Or say it when you start the program:
+
+```bash
+node film/film.js --films ~/Videos/Golf
+```
+
+It is remembered, and holds for all rounds, also those that are fetched from your phone. Films that are ready stay where they are, and the page still shows them. The rounds and the holes that are filmed ahead stay in `rounds`. It can only be chosen on the computer that makes the films.
 
 ## Mark the balls while you play
 
@@ -102,9 +119,10 @@ This films the round you changed last. To film another one, write its file befor
 | `--tracer none` | `tee` draws a thin line after the ball on tee shots, as on television. It is gone when the camera changes |
 | `--crf 14` | How little the video is packed: 0 is without any loss, and higher is smaller |
 | `--holes 1,4-6` | Only these holes |
-| `--out film.mp4` | The name of the film. Without it, it lies beside the round. The name says the size and the pictures a second if they are not the usual ones, such as `-1920x1080-30.mp4` |
+| `--out film.mp4` | The name of the film. Without it, the film gets the name of the round and lies in the folder for films. The name says the size, the pictures a second, the detail and the line if they are not the usual ones, such as `-1920x1080-30.mp4` or `-3840x2160-60-detail-3-line.mp4` |
+| `--films folder` | Where finished films are saved from now on. Without it, where you said the last time, and at first beside the rounds |
 | `--small` | A quick one in 1280 x 720 |
-| `--rounds folder` | Where the rounds and the films are, instead of the folder `rounds`. Or set `FILM_ROUNDS` |
+| `--rounds folder` | Where the rounds are, instead of the folder `rounds`. Or set `FILM_ROUNDS` |
 
 What stands in the table is what you get without options. Size, pictures a second, detail (`--fine`) and the line after the ball (`--tracer`) can also be chosen on the page. Set `CHROME` or `FFMPEG` if those programs are somewhere unusual, and `SOFT=1` to draw without the graphics card.
 
