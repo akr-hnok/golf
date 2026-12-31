@@ -2,7 +2,7 @@
 
 Turns a round of golf that you have played into a film. You show on a map where each ball lay, and get a video of a golfer who plays your shots on a 3D model of the course, filmed from towers and from behind as on television.
 
-It is a program that you run on your own computer. There is no service to sign up for, and nothing leaves your computer. It builds on [the golf game](../README.md) in the same repository, with its [courses](../docs/courses.md) in and around Blekinge, but you need not play that.
+It is a program that you run on your own computer. There is no service to sign up for, and your rounds stay on your computer, unless you save them on a server yourself. It builds on [the golf game](../README.md) in the same repository, with its [courses](../docs/courses.md) in and around Blekinge, but you need not play that.
 
 ## What you need
 
@@ -11,16 +11,38 @@ It is a program that you run on your own computer. There is no service to sign u
 
 ## Start it
 
+The program is one file. Download [golf-film.mjs](https://osbe.github.io/golf/film/golf-film.mjs), or fetch it with a command, put it anywhere and start it:
+
 ```bash
-git clone https://github.com/osbe/golf.git
-cd golf
-npm ci --prefix film
-node film/film.js
+curl -O https://osbe.github.io/golf/film/golf-film.mjs
+node golf-film.mjs
 ```
 
 A page opens in your browser with your rounds. Everything you do is saved at once, so you can stop and go on another day. Films are made one after the other by the program and not by the page, so you can close the page and even ask for several films at a time. If you stop the program or turn the computer off, it goes on with the films when it is started again, and the holes that were ready are kept. The page has the same address each time.
 
 If the program is running already, the same command only opens the page.
+
+### Where things are
+
+| | Linux | Mac | Windows |
+| --- | --- | --- | --- |
+| Finished films | `~/Videos/Golf` | `~/Movies/Golf` | `Videos\Golf` |
+| Rounds, the link to your phone and the holes that are filmed | `~/.local/share/golf-film` | `~/Library/Application Support/golf-film` | `%LOCALAPPDATA%\golf-film\rounds` |
+| The program, unpacked | `~/.cache/golf-film` | `~/Library/Caches/golf-film` | `%LOCALAPPDATA%\golf-film\program` |
+
+The program says where when it starts. The last folder can be deleted, and is made again. The one with the rounds can't: without it the computer has to be linked again. It also grows large, as every filmed hole is kept until the film of its round is made anew.
+
+You can choose other folders with `--films` and `--rounds`. With `--rounds` the films lie beside the rounds unless you say something else, and it has to be there each time you start the program or link the computer.
+
+### Newer versions
+
+When the program starts, it asks the page on GitHub if there is a newer version, and says so. It never updates by itself. To update, write:
+
+```bash
+node golf-film.mjs update
+```
+
+Then stop the program and start it again. Rounds, films and the link are kept. If the new version draws the films in another way, it says so, and holes are then filmed again the next time their film is made.
 
 ## Make a film
 
@@ -41,17 +63,17 @@ Two rounds on the same course and day by the same player are told apart by when 
 
 The **Scorecard** fills itself in as you go, to compare with your own. You can also write all your scores there first. Enter goes to the next hole. The course, tee, player, date and weather can be changed there too.
 
-The program names the file of a round itself after the date, the course and the player, such as `rounds/2026-07-04-ronneby-anna.json`. If you change one of them, the file gets a new name and its films follow, but not while the round is being filmed or waits for it. You can also name a file yourself, with `node film/film.js my-round.json`. Such a name is never changed.
+The program names the file of a round itself after the date, the course and the player, such as `2026-07-04-ronneby-anna.json`. If you change one of them, the file gets a new name and its films follow, but not while the round is being filmed or waits for it. You can also name a file yourself, with `node golf-film.mjs my-round.json`. Such a name is never changed.
 
 ### Save the films in another folder
 
-Films are saved beside the rounds, in the folder `rounds`. To have them somewhere else, such as on a larger disk, open **Film**, then **Where films are saved**, and write the whole path. Or say it when you start the program:
+To have the films somewhere else than among your videos, such as on a larger disk, open **Film**, then **Where films are saved**, and write the whole path. Or say it when you start the program:
 
 ```bash
-node film/film.js --films ~/Videos/Golf
+node golf-film.mjs --films /media/disk/golf
 ```
 
-It is remembered, and holds for all rounds, also those that are fetched from your phone. Films that are ready stay where they are, and the page still shows them. The rounds and the holes that are filmed ahead stay in `rounds`. It can only be chosen on the computer that makes the films.
+It is remembered, and holds for all rounds, also those that are fetched from your phone. Films that are ready stay where they are, and the page still shows them. The rounds and the holes that are filmed ahead stay where they are too. It can only be chosen on the computer that makes the films.
 
 ## Mark the balls while you play
 
@@ -59,14 +81,14 @@ The page is also at https://osbe.github.io/golf/film/, so you can use it on a ph
 
 1. You need [a server](../README.md#run-a-server-for-your-friends) of the same kind as for playing the game online, from version 1.121. Whoever runs it can read your rounds: the name, the scores and where the balls lay.
 2. Open the page on the phone, press **Devices**, write the address of the server and press **Save my rounds there**.
-3. Press **Show a code**. The page then shows a command with a code in it. Write it on the computer that makes the films, in the folder of the program:
+3. Press **Show a code**. The page then shows a command with a code in it. Write it on the computer that makes the films, in the folder where you saved the program:
 
    ```bash
-   node film/film.js link https://golf.example.org DABC-DEFGH
+   node golf-film.mjs link https://golf.example.org DABC-DEFGH
    ```
 
    If the server has a password, the command asks for it. With `--name` you can call the computer something else than Generator.
-4. Leave the program running there with `node film/film.js`.
+4. Start the program there with `node golf-film.mjs`, and leave it running. The link is remembered, so the next time you only do this step.
 
 ### On the course
 
@@ -101,12 +123,12 @@ A hole is filmed when all of its balls are placed and nothing has been changed o
 - **The computer only calls out.** Nothing on it has to be opened to the internet, and only devices that you have linked can ask it for films.
 - **More than one** computer can make films. Then you choose for each round which one does it.
 
-To stop, run `node film/film.js unlink`, or remove the computer under Devices.
+To stop, run `node golf-film.mjs unlink`, or remove the computer under Devices.
 
 ## Without the page
 
 ```bash
-node film/film.js make
+node golf-film.mjs make
 ```
 
 This films the round you changed last. To film another one, write its file before `make`. If the program is running already, the film is put in its list.
@@ -120,19 +142,19 @@ This films the round you changed last. To film another one, write its file befor
 | `--crf 14` | How little the video is packed: 0 is without any loss, and higher is smaller |
 | `--holes 1,4-6` | Only these holes |
 | `--out film.mp4` | The name of the film. Without it, the film gets the name of the round and lies in the folder for films. The name says the size, the pictures a second, the detail and the line if they are not the usual ones, such as `-1920x1080-30.mp4` or `-3840x2160-60-detail-3-line.mp4` |
-| `--films folder` | Where finished films are saved from now on. Without it, where you said the last time, and at first beside the rounds |
+| `--films folder` | Where finished films are saved from now on. Without it, where you said the last time, and at first in [the usual folder](#where-things-are) |
 | `--small` | A quick one in 1280 x 720 |
-| `--rounds folder` | Where the rounds are, instead of the folder `rounds`. Or set `FILM_ROUNDS` |
+| `--rounds folder` | Where the rounds are, instead of [the usual folder](#where-things-are). Or set `FILM_ROUNDS` |
 
 What stands in the table is what you get without options. Size, pictures a second, detail (`--fine`) and the line after the ball (`--tracer`) can also be chosen on the page. Set `CHROME` or `FFMPEG` if those programs are somewhere unusual, and `SOFT=1` to draw without the graphics card.
 
 Each hole is filmed to a file of its own in a folder beside the round, whose name ends in `.parts`. If you stop the program, or change one hole, only what is missing is filmed the next time. If you change a score, the holes after it are filmed again too, as the picture shows how you stand. When a film of the whole round is ready, older versions of its holes in the same size and quality are deleted. You can delete the folder when you need no more films of the round.
 
-Rounds saved in the folder `rounds` are left out of git, as the repository is public and a round has your name in it.
+If you run the program from the repository, a folder `rounds` there is left out of git, as the repository is public and a round has your name in it.
 
 ## Let it start with the computer
 
-On Linux with systemd, save this as `~/.config/systemd/user/film.service`, with your own path to the repository, and run `systemctl --user enable --now film`:
+On Linux with systemd, save this as `~/.config/systemd/user/film.service`, with your own path to the program, and run `systemctl --user enable --now film`:
 
 ```ini
 [Unit]
@@ -140,14 +162,14 @@ Description=Film your round
 
 [Service]
 Environment=NOOPEN=1
-ExecStart=/usr/bin/env node %h/golf/film/film.js
+ExecStart=/usr/bin/env node %h/golf-film.mjs
 Restart=on-failure
 
 [Install]
 WantedBy=default.target
 ```
 
-Then open the page with `node film/film.js`, or save its address as a bookmark. The address has a key in it, so keep it to yourself. Only programs on the same computer can reach the page.
+Then open the page with `node golf-film.mjs`, or save its address as a bookmark. The address has a key in it, so keep it to yourself. Only programs on the same computer can reach the page.
 
 ## What you see
 
@@ -196,9 +218,10 @@ The page and what makes the films are two programs, which only have the folder o
 | File | |
 | --- | --- |
 | `film/film.js` | The command. Starts the page and the generator |
+| `film/single.mjs`, `tools/pack.js` | The program as one file. `pack.js` packs everything behind `single.mjs`, which unpacks it, starts `film/film.js` and updates itself |
 | `film/site.js` | What the page can ask for |
 | `film/generator.js` | Makes the films in the queue, one after the other, with a hidden browser and ffmpeg. It can also be started alone |
-| `film/queue.js` | The queue between them, as small files in `rounds/.queue` |
+| `film/queue.js` | The queue between them, as small files in the folder `.queue` beside the rounds |
 | `film/rounds.js` | The files of the rounds and their films |
 | `film/share.js` | Keeps rounds the same on the phone, the server and the generator. Used by the page and by the generator |
 | `film/online.js` | Fetches rounds from the server, and decides what can be filmed already. Also the commands `link` and `unlink` |
@@ -217,5 +240,16 @@ The page and what makes the films are two programs, which only have the folder o
 | `film/render/look.js` | How the film is drawn, on top of the game's own `js/scene.js`. It changes some of the shaders there, and stops with an error if they no longer fit |
 
 A hole is filmed again when something that decides how it looks has changed: `film/round.js`, `film/shots.js`, the folder `film/render`, or the folder `js` of the game. The other files can be changed without that. `node test/film.js`, `node test/balls.js`, `node test/queue.js` and `node test/online.js` test the film, see [the tests](../docs/testing.md).
+
+To run it from the repository instead, such as when you change it:
+
+```bash
+git clone https://github.com/osbe/golf.git
+cd golf
+npm ci --prefix film
+node film/film.js
+```
+
+It has the same options and uses the same folders. But if there is a folder `rounds` in the repository, as before, it uses that one. `node tools/pack.js golf-film.mjs` makes the single file. `node test/pack.js` tests it. A push to `main` puts it beside [the page](https://osbe.github.io/golf/film/).
 
 Places are saved in the course's own metres, so a round still fits if the map of the course gets better.

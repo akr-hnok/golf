@@ -75,6 +75,12 @@ node test/online.js
 This plays a whole round on a phone, with a real server and a computer that fetches it and pretends to film. It checks that each hole is filmed once and at the right time, that a change films it again, and that nothing is lost when the server is away. It also checks that a hole that is still being played is never filmed, and that the GPS has the right middle for each course.
 
 ```bash
+node test/pack.js
+```
+
+This packs the film program as one file and starts it in an empty folder, as somebody who has just downloaded it. It checks where things are saved, that it repairs itself, and that it only updates when it is asked to. It needs `npm ci --prefix film` first.
+
+```bash
 node test/tour.js
 ```
 

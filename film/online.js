@@ -1,6 +1,6 @@
 // Fetches rounds from a server, and films them while they are still being played: each hole when it is ready, and then the whole film. It only calls out, so nobody has to reach this computer. Runs in the generator, see share.js for what is sent.
 // A round that comes is saved among the others with its id in it, so it can be seen and changed on the page here too. A change made here is sent back.
-const fs = require('fs'), path = require('path'), G = require('./engine.js'), S = G.share, W = G.round, { read, store } = require('./rounds.js'), { USUAL } = require('./options.js'), { read:read0, write } = require('./queue.js');
+const fs = require('fs'), path = require('path'), G = require('./engine.js'), S = G.share, W = G.round, { read, store } = require('./rounds.js'), { USUAL, CALL } = require('./options.js'), { read:read0, write } = require('./queue.js');
 const FILE = '.online', PACE = 10000, STILL = 45000, LAST = 120000, TRIES = 2;   // STILL: a hole is filmed when nobody has changed it for so long, as the last ball may be moved a little. LAST: the same for the film, if nobody asks for it
 const device = (dir, name) => { const f = path.join(dir, FILE), was = read0(f)?.key; return S.device({ name, load:() => read0(f), keep:m => { const q = read0(f); if (name || q?.key === was) write(f, m, 0o600); } }); };   // name: for the command that links. Otherwise it must not write over a link that was made meanwhile
 
@@ -47,7 +47,7 @@ const online = (dir, q, { plan = require('./generator.js').plan, have = require(
 };
 
 // node film/film.js link <server> <code>: links this computer, with a code that the page shows. And unlink
-const link = async (dir, at, code, name) => { const to = S.tidy(at || ''); if (!to || !code) throw new Error('Write it like this: node film/film.js link https://golf.example.org DABC-DEFG-H, with the code that the page shows'); let pass = process.env.PASSWORD || ''; const D = device(dir, name || 'Generator');
+const link = async (dir, at, code, name) => { const to = S.tidy(at || ''); if (!to || !code) throw new Error(`Write it like this: ${CALL} link https://golf.example.org DABC-DEFG-H, with the code that the page shows`); let pass = process.env.PASSWORD || ''; const D = device(dir, name || 'Generator');
   for (;;) try { await D.use(to, pass, code); break; } catch (e) { if (e.status !== 401 || !process.stdin.isTTY) throw e; const rl = require('readline').createInterface({ input:process.stdin, output:process.stdout }); pass = await new Promise(ok => rl.question(pass ? 'Wrong password. Try again: ' : 'The password of the server: ', ok)); rl.close(); }
   const n = D.rounds().length; return `Linked with ${to}. ${n === 1 ? '1 round is' : `${n} rounds are`} there.`; };
 const unlink = async dir => { const D = device(dir, 'Generator'); if (!D.on()) return 'It was not linked'; try { await D.remove(D.me.you); } catch (e) { if (e.status !== 403) throw e; D.forget(); } return 'It is no longer linked. The rounds and films here are kept'; };
