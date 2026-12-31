@@ -10,6 +10,11 @@ L.add = (q, club, shape) => { q.shots.push({ club, ...(shape ? { shape } : {}) }
 L.holed = q => { const s = last(q); for (const w of ['to', 'pen', 'drop', 'same', 'guess']) delete s[w]; delete q.live; q.pens = W.marked(q); q.score = q.shots.length + q.pens; return q; };   // the last shot went in
 L.putts = (h, q, par, n) => { delete q.live; q.putts = n; q.pens = W.marked(q); q.score = q.shots.length + n + q.pens; W.suggest(h, q, par); for (const s of q.shots) s.club ||= 'Putter'; q.shots.push({ club:'Putter' }); return W.sure(q), q; };   // the ball lies on the green, and n putts were left. Where the ones between lay is worked out
 
+// A hole that was ready, and had a stroke too few or too many
+L.again = q => { q.live = 1; q.putts = null; return L.even(q); };                   // the last shot did not go in after all: it is asked where it ended
+L.insert = (q, k, s) => { q.shots.splice(k, 0, s); if (!q.live) q.score++; return L.even(q); };   // a shot that was forgotten, before shot k. s ends somewhere on the way, and shot k goes on from there
+L.drop = (q, k) => { q.shots.splice(k, 1); if (!q.live) { if (k === q.shots.length) L.holed(q); q.pens = W.marked(q); q.score = q.shots.length + q.pens; } return L.even(q); };   // shot k was never hit. The one after it starts where it did. If it was the last one, the one before it went in
+
 // ---- The phone ---- the middle of each course, north and east, as its file in js says. All places on a course are metres from there, worked out as in tools/course.py
 L.MIDDLE = { nicklastorp:[56.2245, 15.5464], trummenas:[56.1608, 15.7375], carlskrona:[56.1591, 15.4502], solvesborg:[56.0424, 14.6049], ronneby:[56.1861, 15.2895], karlshamngamla:[56.2124, 14.7621], karlshamnnya:[56.2064, 14.7658], olofstrom:[56.2097, 14.604], more:[56.4494, 16.0935], araslovnorra:[56.0651, 14.0932], araslovsodra:[56.059, 14.0934] };
 const wide = a => 111320 * Math.cos(a * Math.PI / 180), mid = course => L.MIDDLE[G.LIST.find(c => c.name === course).file];
