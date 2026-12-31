@@ -39,13 +39,11 @@ Each browser works out its own shots and tells its own scores, so play with peop
 
 Film your round is a program of its own in this repository. You show on a map where each ball lay when you played one of the courses, and it makes a film of your round, up to 4K, with cameras as on television. You need not play the game to use it.
 
-It runs on your own computer, and your round stays there. It needs Node 22 or newer, Google Chrome, [ffmpeg](https://ffmpeg.org) and a graphics card:
+It runs on your own computer, and your round stays there. It needs Node 22 or newer, Google Chrome, [ffmpeg](https://ffmpeg.org) and a graphics card. The program is one file, which you can put anywhere:
 
 ```bash
-git clone https://github.com/osbe/golf.git
-cd golf
-npm ci --prefix film
-node film/film.js
+curl -fO https://osbe.github.io/golf/film/golf-film.mjs
+node golf-film.mjs
 ```
 
 A page opens where you place the balls and ask for the film. A whole round in the best quality takes hours, so make a quick preview first. You can close the page while the film is made.

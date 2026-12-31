@@ -39,7 +39,7 @@ const links = () => {
   $('lList').innerHTML = (D.me.devices || []).map(d => `<li><span>${esc(d.name)}${d.id === D.me.you ? ', this one' : ''}<small>${gens.some(g => g.id === d.id) ? 'Makes films. ' : ''}${mins(d.at) ? `Last heard from ${mins(d.at)} ago` : 'Heard from just now'}</small></span><button type="button" data-id="${d.id}">${d.id === D.me.you ? 'Unlink' : 'Remove'}</button></li>`).join('');
 };
 $('lBegin').onclick = doing(async () => { await D.begin(...server()); return D.note; }); $('lUse').onsubmit = doing(async () => { await D.use(...server(), $('lCode').value); $('lCode').value = ''; return D.note; });
-$('lShow').onclick = doing(async () => { const c = await D.code(), t = c.replace(/^(.)(.{4})(.*)$/, '$1-$2-$3'); $('lNow').hidden = false; $('lIs').textContent = t; $('lCmd').textContent = `node film/film.js link ${D.me.at} ${t}`; });
+$('lShow').onclick = doing(async () => { const c = await D.code(), t = c.replace(/^(.)(.{4})(.*)$/, '$1-$2-$3'); $('lNow').hidden = false; $('lIs').textContent = t; $('lCmd').textContent = `node golf-film.mjs link ${D.me.at} ${t}\nnode golf-film.mjs`; });
 $('lList').onclick = e => { const b = e.target.closest('button'), id = +b?.dataset.id; if (b && confirm(id === D.me.you ? 'Unlink this device? The rounds stay in this browser.' : 'Remove this device?')) doing(() => D.remove(id))(); };
 links(); setInterval(() => { if (document.visibilityState === 'visible') D.sync(); }, 15000); document.addEventListener('visibilitychange', () => D.sync()); addEventListener('online', () => D.sync()); D.sync();
 // Opens without a connection the next time, see sw.js. And the browser is asked not to clear the rounds away when it needs room

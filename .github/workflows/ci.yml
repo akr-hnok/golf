@@ -10,13 +10,13 @@ jobs:
     timeout-minutes: 10
     strategy:
       matrix:
-        run: ['balls.js 1', 'balls.js 2', 'net.js', 'shot.js', 'sound.js', 'tour.js', 'month.js', 'link.js', 'friends.js', 'push.js', 'players.js', 'here.js', 'log.js', 'servers.js', 'club.js', 'visits.js', 'backup.js', 'courses.js', 'version.js', 'docs.js', 'swedish.js', 'green.js', 'pace.js', 'film.js', 'queue.js', 'online.js', 'sim.js 1 1', 'sim.js 1 2', 'sim.js 1 3', 'sim.js 1 4', 'sim.js 1 5', 'sim.js 1 6', 'sim.js 1 7', 'sim.js 1 8', 'sim.js 1 9', 'sim.js 1 10', 'sim.js 1 11']
+        run: ['balls.js 1', 'balls.js 2', 'net.js', 'shot.js', 'sound.js', 'tour.js', 'month.js', 'link.js', 'friends.js', 'push.js', 'players.js', 'here.js', 'log.js', 'servers.js', 'club.js', 'visits.js', 'backup.js', 'courses.js', 'version.js', 'docs.js', 'swedish.js', 'green.js', 'pace.js', 'film.js', 'queue.js', 'online.js', 'pack.js', 'sim.js 1 1', 'sim.js 1 2', 'sim.js 1 3', 'sim.js 1 4', 'sim.js 1 5', 'sim.js 1 6', 'sim.js 1 7', 'sim.js 1 8', 'sim.js 1 9', 'sim.js 1 10', 'sim.js 1 11']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce   # v7.2.0
         with:
           node-version: 26             # the same as in Dockerfile
-      - run: npm ci --prefix server --ignore-scripts
+      - run: npm ci --prefix server --ignore-scripts && npm ci --prefix film --ignore-scripts
       - name: Run test/${{ matrix.run }}
         shell: bash          # with pipefail, so a crash counts even though tee succeeds
         run: |
@@ -105,7 +105,10 @@ jobs:
       url: ${{ steps.go.outputs.page_url || steps.again.outputs.page_url }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
-      - run: node tools/pages.js out
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce   # v7.2.0
+        with:
+          node-version: 26
+      - run: npm ci --prefix film --ignore-scripts && node tools/pages.js out && node tools/pack.js out/film/golf-film.mjs   # the program that makes the films lies beside its page
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf   # v5.0.1
         with: { path: out, name: 'github-pages-${{ github.run_attempt }}' }   # a name for each try, as GitHub refuses two with the same name when the job is run again
       - id: go

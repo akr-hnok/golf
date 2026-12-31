@@ -41,7 +41,7 @@
     <p id="none"></p>
     <section id="making"><h3>Being made</h3><ul id="jobs"></ul></section><p id="fS" role="status"></p>
     <section id="done"><h3>Finished films</h3><p id="fE">None yet. A film of this round will be shown here.</p><video id="video" controls preload="metadata"></video><ul id="which"></ul><p id="fW"></p>
-      <details id="where"><summary>Where films are saved</summary><form id="folder"><label>Folder for finished films, of all rounds<input id="fF" autocomplete="off" autocapitalize="none" spellcheck="false"></label><button>Save here</button></form><p class="note">Leave it empty to save them beside the rounds. Films that are ready stay where they are.</p><p id="fO" role="status"></p></details></section>
+      <details id="where"><summary>Where films are saved</summary><form id="folder"><label>Folder for finished films, of all rounds<input id="fF" autocomplete="off" autocapitalize="none" spellcheck="false"></label><button>Save here</button></form><p class="note">Leave it empty for the usual folder. Films that are ready stay where they are.</p><p id="fO" role="status"></p></details></section>
   </section>
   <aside><details id="again" open><summary>Make a new film</summary><div>
     <p id="fN"></p>
@@ -60,7 +60,7 @@
   </section>
   <section id="lOn" hidden>
     <p id="lWhere"></p><ul id="lList"></ul><h3>Link one more</h3><p>For another phone or computer, open this page there and write the code under Devices. The computer that makes the films is linked with a command.</p><p><button type="button" id="lShow" class="main">Show a code</button></p>
-    <div id="lNow" hidden><p>The code works once, within ten minutes: <strong id="lIs"></strong></p><p>To let a computer make the films, install the program there first, as <a href="https://github.com/osbe/golf/blob/main/film/README.md">the guide</a> says. Then write this in its folder:</p><pre id="lCmd"></pre></div>
+    <div id="lNow" hidden><p>The code works once, within ten minutes: <strong id="lIs"></strong></p><p>To let a computer make the films, save <a href="golf-film.mjs" download>the program</a> on it. It needs Node, Chrome and ffmpeg, see <a href="https://github.com/osbe/golf/blob/main/film/README.md">the guide</a>. Then write this in the folder where you saved it. The first line links the computer, and is only needed once. The second one starts the program:</p><pre id="lCmd"></pre></div>
   </section>
 </main>
 <script src="/js/util.js"></script><script src="/js/lang.js"></script><script src="/js/course.js"></script><script src="/js/rivals.js"></script><script src="/js/physics.js"></script><script src="/js/courses.js"></script><script src="/js/site.js"></script>
