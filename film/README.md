@@ -1,22 +1,28 @@
-# A film of a real round
+# Film your round
 
-A tool for the console that turns a round you have played on one of the courses into a film. You show on a map where each ball lay, and get a video file. It is not a part of the game, and nothing leaves your computer.
+Turns a round of golf that you have played into a film. You show on a map where each ball lay, and get a video of a golfer who plays your shots on a 3D model of the course, filmed from towers and from behind as on television.
+
+It is a program that you run on your own computer. There is no service to sign up for, and nothing leaves your computer. It builds on [the golf game](../README.md) in the same repository, with its [courses](../docs/courses.md) in and around Blekinge, but you need not play that.
 
 ## What you need
 
 - Node 22 or newer, Google Chrome, and [ffmpeg](https://ffmpeg.org).
 - A computer with a graphics card. It works without one, but very slowly.
-- Once: `npm ci --prefix test`
 
-## Make one
+## Start it
 
 ```bash
-node tools/film.js
+git clone https://github.com/osbe/golf.git
+cd golf
+npm ci --prefix film
+node film/film.js
 ```
 
-A page opens in your browser with the rounds you have saved. Open one of them, or choose **New round**. Everything you do is saved at once, so you can stop and go on another day.
+A page opens in your browser with your rounds. Everything you do is saved at once, so you can stop and go on another day. Films are made one after the other by the program and not by the page, so you can close the page and even ask for several films at a time. If you stop the program or turn the computer off, it goes on with the films when it is started again, and the holes that were ready are kept. The page has the same address each time.
 
-The tool names the file itself after the date, the course and the player, such as `rounds/2026-07-04-ronneby-anna.json`. If you change one of them, the file gets a new name and its films follow, but not while the round is being filmed. You can also name a file yourself, with `node tools/film.js my-round.json`. Such a name is never changed.
+If the program is running already, the same command only opens the page.
+
+## Make a film
 
 1. **New round.** Choose the course, tee, player, date and weather, and go to the first hole.
 2. **Holes.** Each hole opens with a suggestion for par: the flag, the balls and the clubs. Set your **Score** and **Putts** from your own card, and the suggestion follows. Then drag the flag to where it was, as the putts follow it, and the balls that lay somewhere else, beginning with the first. Pale balls are suggestions. They are worked out again when you move one before them, but a ball that you have placed never moves. When all is well, choose **Looks right**. Only then is the hole in the film, and a hole that you only look at does not count as played. **Undo** takes back one change at a time.
@@ -24,17 +30,19 @@ The tool names the file itself after the date, the course and the player, such a
    Click on a shot in the list, or on its ball, to open it. The map moves in on it, and you can choose the club and how the ball flew. **Draw**, **Fade**, **Low** and **High** are meant, and **Hook**, **Slice** and **Topped** are missed. The ball still ends where you put it, so a hook starts to the right of there and curls back. The map shows the way it takes. **Usual flight** is as straight as the trees allow. Putts and chips have no shape. While a shot is open, a click on the map moves its ball there. Use the mouse wheel to come closer.
 
    A ball that you place in water or out of bounds gets its penalty by itself. For any other penalty, open the shot and tick **It cost a penalty**. Then click where you dropped, or choose **I hit again from the same place**. The yellow dot is the drop, and can be dragged. A penalty is one of the strokes in your score, so the score stays the same and there is one ball less to place.
-3. **Film.** The holes that are ready are green. Click on a yellow one to go there and finish it. **Quick preview** makes a small film with little detail, of all the holes or only one, to see that all is well. Then choose the size, the pictures a second, the detail and whether a line follows the ball on tee shots, and make the real one. The page says how long it takes, going by your earlier films, and remembers what you chose. When a film is ready you can watch it on the page. If a large one doesn't run smoothly there, open its file in a video player.
+3. **Film.** The holes that are ready are green. Click on a yellow one to go there and finish it. **Quick preview** makes a small film with little detail, of all the holes or only one, to see that all is well. Then choose the size, the pictures a second, the detail and whether a line follows the ball on tee shots, and make the real one. The page says how long it takes, going by your earlier films, and remembers what you chose. Films that you ask for wait for each other in a list, where you can also stop or remove them. A round is filmed as it is when its turn comes. When a film is ready you can watch it on the page. If a large one doesn't run smoothly there, open its file in a video player.
 
 The **Scorecard** fills itself in as you go, to compare with your own. You can also write all your scores there first. Enter goes to the next hole. The course, tee, player, date and weather can be changed there too.
 
-You can also make the film without the page, for example over night:
+The program names the file of a round itself after the date, the course and the player, such as `rounds/2026-07-04-ronneby-anna.json`. If you change one of them, the file gets a new name and its films follow, but not while the round is being filmed or waits for it. You can also name a file yourself, with `node film/film.js my-round.json`. Such a name is never changed.
+
+## Without the page
 
 ```bash
-node tools/film.js make
+node film/film.js make
 ```
 
-This films the round you changed last. To film another one, write its file before `make`.
+This films the round you changed last. To film another one, write its file before `make`. If the program is running already, the film is put in its list.
 
 | Option | |
 | --- | --- |
@@ -46,12 +54,32 @@ This films the round you changed last. To film another one, write its file befor
 | `--holes 1,4-6` | Only these holes |
 | `--out film.mp4` | The name of the film. Without it, it lies beside the round. The name says the size and the pictures a second if they are not the usual ones, such as `-1920x1080-30.mp4` |
 | `--small` | A quick one in 1280 x 720 |
+| `--rounds folder` | Where the rounds and the films are, instead of the folder `rounds`. Or set `FILM_ROUNDS` |
 
 What stands in the table is what you get without options. Size, pictures a second, detail (`--fine`) and the line after the ball (`--tracer`) can also be chosen on the page. Set `CHROME` or `FFMPEG` if those programs are somewhere unusual, and `SOFT=1` to draw without the graphics card.
 
-Each hole is filmed to a file of its own in a folder beside the round, whose name ends in `.parts`. If you stop the tool, or change one hole, only what is missing is filmed the next time. If you change a score, the holes after it are filmed again too, as the picture shows how you stand. When a film of the whole round is ready, older versions of its holes in the same size and quality are deleted. You can delete the folder when you need no more films of the round.
+Each hole is filmed to a file of its own in a folder beside the round, whose name ends in `.parts`. If you stop the program, or change one hole, only what is missing is filmed the next time. If you change a score, the holes after it are filmed again too, as the picture shows how you stand. When a film of the whole round is ready, older versions of its holes in the same size and quality are deleted. You can delete the folder when you need no more films of the round.
 
 Rounds saved in the folder `rounds` are left out of git, as the repository is public and a round has your name in it.
+
+## Let it start with the computer
+
+On Linux with systemd, save this as `~/.config/systemd/user/film.service`, with your own path to the repository, and run `systemctl --user enable --now film`:
+
+```ini
+[Unit]
+Description=Film your round
+
+[Service]
+Environment=NOOPEN=1
+ExecStart=/usr/bin/env node %h/golf/film/film.js
+Restart=on-failure
+
+[Install]
+WantedBy=default.target
+```
+
+Then open the page with `node film/film.js`, or save its address as a bookmark. The address has a key in it, so keep it to yourself. Only programs on the same computer can reach the page.
 
 ## What you see
 
@@ -87,13 +115,26 @@ The game itself looks as before. With two graphics cards on Linux, the one from 
 
 ## How it works
 
-- `tools/film.js`: the commands, a small server for this computer only, and ffmpeg
-- `tools/film/round.js`: what is in the file of a round, and the balls and clubs that are suggested
-- `tools/film/card.js`: how the score, the penalties and the balls follow each other on the page, and how long a film may take. A change here or in `page.js` leaves the holes that are filmed as they are
-- `tools/film/shots.js`: finds the shots
-- `tools/film/cameras.js`: finds places for the cameras, where the ball can be seen and trees are not in the way
-- `tools/film/look.js`: how the film is drawn, on top of the game's own `js/scene.js`. It changes some of the shaders there, and stops with an error if they no longer fit
-- `tools/film/page.html`, `tools/film/page.js` and `tools/film/page.css`: the page with the map, the scorecard and the film
-- `tools/film/screen.js`: runs inside the real game in a hidden browser, on a clock of its own. It draws one picture at a time and sends it, unpacked, to ffmpeg, so the film runs evenly however slow the computer is. Afterwards it makes the sound
+The page and what makes the films are two programs, which only have the folder of the rounds in common. The page writes there what is to be filmed, and the generator writes how it goes. So one can be changed, stopped or started without the other.
+
+| File | |
+| --- | --- |
+| `film/film.js` | The command. Starts the page and the generator |
+| `film/site.js` | What the page can ask for |
+| `film/generator.js` | Makes the films in the queue, one after the other, with a hidden browser and ffmpeg. It can also be started alone |
+| `film/queue.js` | The queue between them, as small files in `rounds/.queue` |
+| `film/rounds.js` | The files of the rounds and their films |
+| `film/options.js` | The options in the table above |
+| `film/web.js` | A small web server for this computer only |
+| `film/engine.js` | Loads what the film shares with the game, from the folder `js` |
+| `film/round.js` | What is in the file of a round, and the balls and clubs that are suggested |
+| `film/shots.js` | Finds the shots |
+| `film/page/page.html`, `film/page/page.js`, `film/page/page.css` | The page with the holes, the scorecard and the films |
+| `film/page/card.js` | How the score, the penalties and the balls follow each other on the page, and how long a film may take |
+| `film/render/screen.js` | Runs inside the game in a hidden browser, on a clock of its own. It draws one picture at a time and sends it, unpacked, to ffmpeg, so the film runs evenly however slow the computer is. Afterwards it makes the sound |
+| `film/render/cameras.js` | Finds places for the cameras, where the ball can be seen and trees are not in the way |
+| `film/render/look.js` | How the film is drawn, on top of the game's own `js/scene.js`. It changes some of the shaders there, and stops with an error if they no longer fit |
+
+A hole is filmed again when something that decides how it looks has changed: `film/round.js`, `film/shots.js`, the folder `film/render`, or the folder `js` of the game. The other files can be changed without that. `node test/film.js`, `node test/balls.js` and `node test/queue.js` test the film, see [the tests](../docs/testing.md).
 
 Places are saved in the course's own metres, so a round still fits if the map of the course gets better.

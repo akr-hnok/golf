@@ -1,0 +1,12 @@
+// What can be chosen for a film, on the command line and on the page
+const args = argv => {
+  const o = { size:'3840x2160', fps:60, fine:2, crf:14, tracer:'none', holes:'', out:'', rounds:'', small:false, make:false, file:'' }, a = [...argv]; while (a.length) { const v = a.shift(); if (v === '--small') o.small = true; else if (v.startsWith('--')) { const k = v.slice(2); if (!(k in o) || ['make', 'file'].includes(k) || !a.length) throw new Error(`What is ${v}? The options are in film/README.md`); o[k] = a.shift(); } else if (v === 'make') o.make = true; else if (!o.file) o.file = v; else throw new Error(`What is ${v}?`); }
+  if (o.file && !/\.json$/.test(o.file)) throw new Error('The name of the round must end in .json'); return o;
+};
+const shape = o => {                 // the numbers for the film, checked
+  const q = o.small ? { ...o, size:'1280x720', fps:30, fine:1, crf:20 } : o, [w, h] = String(q.size).split('x').map(Number), n = (k, lo, hi) => { const v = Number(q[k]); if (!(v >= lo && v <= hi)) throw new Error(`--${k} must be ${lo} to ${hi}`); return v; };
+  if (![w, h].every(v => Number.isInteger(v) && v % 2 === 0 && v >= 240 && v <= 7680)) throw new Error('--size must be like 3840x2160, in even numbers'); if (w <= h) throw new Error('--size must be wider than it is high'); if (![24, 25, 30, 50, 60].includes(Number(q.fps))) throw new Error('--fps must be 24, 25, 30, 50 or 60'); if (!['none', 'tee'].includes(q.tracer)) throw new Error('--tracer must be none or tee'); return { wide:w, high:h, fps:+q.fps, fine:n('fine', 1, 4), crf:n('crf', 0, 40), tracer:q.tracer };
+};
+const CHOICES = ['size', 'fps', 'fine', 'tracer'], USUAL = args([]), ending = o => { const q = shape(o), u = shape(USUAL), one = o.one ? `-hole-${o.one}` : ''; return one + (o.small ? '-small.mp4' : q.wide === u.wide && q.high === u.high && q.fps === u.fps ? '.mp4' : `-${q.wide}x${q.high}-${q.fps}.mp4`); };   // one: a film of only that hole, from the page. the end of a film's name, so that films of different size don't take each other's place
+const chosen = (t, n) => { if (!t) return null; const s = new Set(); for (const p of String(t).split(',')) { const [, a, b = a] = /^(\d+)(?:-(\d+))?$/.exec(p.trim()) || []; if (!a || +a < 1 || +b > n || +b < +a) throw new Error(`--holes must be like 1,4-6, up to ${n}`); for (let i = +a; i <= +b; i++) s.add(i - 1); } return s; };
+module.exports = { args, shape, CHOICES, USUAL, ending, chosen };

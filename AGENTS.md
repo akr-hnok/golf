@@ -9,7 +9,8 @@ A 3D golf game for the browser, with real courses in and around Blekinge. It is 
 | `index.html`, `js`, `css` | The game. Plain JavaScript and three.js, no build step |
 | `server` | The server for online play |
 | `test` | The tests, also in a real browser |
-| `tools` | Building courses from map data, raising versions, and films of real rounds |
+| `tools` | Building courses from map data, and raising versions |
+| `film` | Film your round: a program of its own, which makes films of real rounds. It shares `js` with the game |
 | `helm` | The chart that runs the server in Kubernetes |
 | `docs` | The guides |
 
@@ -22,7 +23,7 @@ A 3D golf game for the browser, with real courses in and around Blekinge. It is 
 | Test | [The tests](docs/testing.md) |
 | Release, or work on the server's surroundings | [Hosting](docs/hosting.md) |
 | Know what the game does for the player | [How to play](docs/playing.md) |
-| Make a film of a real round, or change how that is done | [A film of a real round](docs/film.md) |
+| Make a film of a real round, or change how that is done | [A film of a real round](film/README.md) |
 | Add or correct a course | [Research a new course](docs/new-course.md), then [building a course](tools/README.md) |
 
 ## Working rules
