@@ -3,6 +3,7 @@ const fs = require('fs'), path = require('path'), crypto = require('crypto'), { 
 
 // ---- The film ----
 const ff = a => { const p = spawn(FFMPEG, ['-hide_banner', '-loglevel', 'error', '-y', ...a], { stdio:['pipe', 'ignore', 'pipe'] }); let err = ''; p.stderr.on('data', d => err = (err + d).slice(-2000)); p.stdin.on('error', () => {}); const over = new Promise((ok, no) => { p.on('error', e => no(new Error(`ffmpeg did not start: ${e.message}`))); p.on('close', c => c ? no(new Error('ffmpeg: ' + (err.trim() || 'stopped'))) : ok()); }); over.catch(() => {}); return { p, over }; };
+const end = async f => { f.p.stdin.destroy(); f.p.kill('SIGKILL'); await f.over.catch(() => {}); };   // at once, as what it has made is thrown away. Asked nicely it waits for the next picture for ever
 // A picture comes in PARTS pieces at the same time, as that is many times quicker than one. got: the pieces that are here. Answers true when all of them are, and have gone to ffmpeg
 const PARTS = 4, pipe = async (req, f, got) => { const i = Number(req.headers['x-part']), l = []; for await (const d of req) l.push(d); got[i] = l; if (got.filter(Boolean).length < PARTS) return false; for (const d of got.splice(0).flat()) if (!f.p.stdin.write(d)) await Promise.race([new Promise(ok => f.p.stdin.once('drain', ok)), f.over]); return true; };
 const time = s => s < 90 ? `${Math.round(s)} s` : s < 5400 ? `${Math.round(s / 60)} min` : `${(s / 3600).toFixed(1)} h`, rel = n => n ? (n > 0 ? '+' : '−') + Math.abs(n) : 'level par';
@@ -41,7 +42,7 @@ const film = async (o, r, { tell = () => {}, halt = new Promise(() => {}), stopp
         const { frames } = await Promise.race([page.evaluate(a => Film.hole(a), { ...ask, key }), bad, f.over.then(() => { throw new Error('ffmpeg stopped'); })]); f.p.stdin.end(); await f.over; if (seen !== frames) throw new Error('Some pictures were lost'); await page.evaluate(t => Film.sound(t), frames / q.fps);
         const j = ff(['-i', tmp, '-f', 'f32le', '-ar', '48000', '-ac', '2', '-i', pcm, '-c:v', 'copy', '-c:a', 'pcm_s24le', '-f', 'matroska', part + '.new']); await j.over; fs.renameSync(part + '.new', part); fs.rmSync(tmp); fs.rmSync(pcm); took(dir0, q, Date.now() - begun, W.count(h), frames / q.fps); console.log(`\rHole ${i + 1} is done: ${time(frames / q.fps)} of film in ${time((Date.now() - begun) / 1000)}            `);
       };
-      try { const w = work(); w.catch(() => {}); await Promise.race([w, bad, halt]); } finally { f?.p.kill(); await page.close().catch(() => {}); }
+      try { const w = work(); w.catch(() => {}); await Promise.race([w, bad, halt]); } finally { if (f) await end(f); for (const e of ['.video.mkv', '.pcm']) fs.rmSync(part + e, { force:true }); await page.close().catch(() => {}); }
     }
     if (o.early != null) return parts[0]; const l = path.join(dir, 'list.txt'); fs.writeFileSync(l, parts.map(p => `file '${path.basename(p)}'\n`).join('')); const j = ff(['-f', 'concat', '-safe', '0', '-i', l, '-c:v', 'copy', '-c:a', 'aac', '-b:a', '320k', '-movflags', '+faststart', '-f', 'mp4', out + '.new']); await j.over; fs.renameSync(out + '.new', out); fs.rmSync(l); if (!only) for (const n of worn(fs.readdirSync(dir), parts.map(p => path.basename(p)), kind)) fs.rmSync(path.join(dir, n)); return out;
   } finally { await browser?.close().catch(() => {}); s.stop(); }
