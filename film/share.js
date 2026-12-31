@@ -1,0 +1,51 @@
+// Rounds that are shared between a phone, a computer and the generator, over the same kind of server as the game uses. The same code runs in the page and in the generator. Knows nothing about the screen.
+// The server keeps them as it keeps linked devices for the game (server/devices.js), in a place of their own. Every round is sent whole when it has changed, and the latest one counts, so it does not matter in which order things arrive.
+// A shared round has two things more than round.js says. id. film: { auto: 1 to film each hole when it is ready, ask: when the whole film was asked for, look: size, fps, fine and tracer, gen: the device that films it, or nothing for the first one }
+// A generator tells how it goes in an item of its own, gen- and the number of its device: { v, name, card, times, rounds:{ id: { state, part, text, holes: those that are filmed, made: the name of the film, ask: the one it was asked for } } }
+{
+const S = G.share = { V:1 }, W = G.round, num = v => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) < 1e5, int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, spot = p => Array.isArray(p) && p.length === 2 && p.every(num) ? [p[0], p[1]] : undefined, bare = o => { for (const k in o) if (o[k] === undefined) delete o[k]; return o; };
+S.ROUND = /^r-[a-z0-9-]{6,30}$/; S.GEN = /^gen-\d{1,6}$/; S.id = () => `r-${Date.now().toString(36)}-${Array.from(crypto.getRandomValues(new Uint8Array(5)), v => (v % 36).toString(36)).join('')}`;
+// Only what a round should hold, always in the same order, or null. It comes from outside, so nothing is taken for granted
+S.clean = r => {
+  try { if (W.wrong(r) || r.holes.some(q => q.shots.length > 30)) return null; } catch { return null; } const f = r.film && typeof r.film === 'object' ? r.film : null, l = f?.look && typeof f.look === 'object' ? f.look : {};
+  return bare({ name:typeof r.name === 'string' ? r.name.replace(/[\p{C}<>]/gu, '').slice(0, 30) : '', date:/^\d{4}-\d\d-\d\d$/.test(r.date) ? r.date : '', course:r.course, tee:r.tee, sky:int(r.sky, 0, 4) ? r.sky : 0,
+    holes:r.holes.map(q => ({ score:q.score ?? null, putts:int(q.putts, 0, 30) ? q.putts : null, pens:q.pens || 0, pin:spot(q.pin) || null, shots:q.shots.map(s => bare({ club:s.club, to:spot(s.to), pen:s.pen ? 1 : undefined, drop:spot(s.drop), same:s.same ? 1 : undefined, shape:s.shape || undefined, guess:s.guess ? 1 : undefined, auto:int(s.auto, 1, 2) ? s.auto : undefined })) })),
+    id:S.ROUND.test(r.id) ? r.id : undefined, film:f ? bare({ auto:f.auto ? 1 : 0, ask:int(f.ask, 0, 1e14) ? f.ask : 0, look:{ size:/^\d{3,4}x\d{3,4}$/.test(l.size) ? l.size : '3840x2160', fps:[24, 25, 30, 50, 60].includes(l.fps) ? l.fps : 60, fine:int(l.fine, 1, 4) ? l.fine : 2, tracer:l.tracer === 'tee' ? 'tee' : 'none' }, gen:int(f.gen, 0, 1e6) ? f.gen : undefined }) : undefined });
+};
+S.about = r => { const on = r.holes.map((q, i) => ({ q, par:G.LIST[W.course(r) - 1].holes[i].par })).filter(e => e.q.score), score = on.reduce((s, e) => s + e.q.score, 0); return { course:r.course, date:r.date, name:r.name, holes:on.length, score, over:score - on.reduce((s, e) => s + e.par, 0), ready:r.holes.filter(q => W.done(q)).length }; };   // for the list of rounds
+S.tidy = t => { let u; t = String(t).trim(); if (!/^[a-z]+:\/\//i.test(t)) t = (/^(localhost|127\.0\.0\.1)\b/.test(t) ? 'http://' : 'https://') + t; try { u = new URL(t); } catch { return null; } return u.username || u.password || u.protocol !== 'https:' && !(u.protocol === 'http:' && /^(localhost|127\.0\.0\.1)$/.test(u.hostname)) ? null : (u.origin + u.pathname).replace(/\/+$/, ''); };   // the address of a server, or null. Without https others could read the key on the way
+
+// ---- One device ---- load and keep: its own memory, { at: the server, pass: its password, key, you, devices, since, items:{ id:{ k: 2 if it is deleted, at, d, sent: the time of the one the server has, x: only for this device } } }. It works without a server too, and then the rounds only stay here
+S.device = ({ load, keep, name, news = () => {}, now = Date.now }) => {
+  let me = load() || {}; me.items ||= {}; let busy = null, again = false; const D = { note:'', save:() => keep(me), get me() { return me; }, on:() => !!me.key }, save = () => keep(me);
+  const post = async (what, b, to = me) => { let r; try { r = await fetch(`${to.at}/api/films${what ? '/' + what : ''}`, { method:'POST', headers:{ 'content-type':'application/json', ...(to.pass ? { 'x-golf-key':encodeURIComponent(to.pass) } : {}) }, body:JSON.stringify(b), signal:AbortSignal.timeout(20000) }); } catch { throw new Error('No answer from the server'); }
+    const a = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(r.status === 404 && a.error === 'Not found' ? 'This server is too old for films, or it is not a server for the game' : typeof a.error === 'string' ? a.error.slice(0, 200) : 'Something went wrong'), { status:r.status }); return a; };
+  const seen = a => { if (Array.isArray(a.devices)) { me.you = a.you; me.devices = a.devices.filter(d => int(d?.id, 0, 1e9)).map(d => ({ id:d.id, name:String(d.name).slice(0, 20), at:+d.at || 0 })); } }, enter = (a, at, pass) => { me = { ...me, at, pass, key:a.key, since:0 }; seen(a); for (const id in me.items) if (S.GEN.test(id)) delete me.items[id]; else delete me.items[id].sent; D.note = ''; save(); return D.sync(); };
+  D.again = () => { const old = me; me = load() || {}; me.items ||= {}; news(Object.keys({ ...old.items, ...me.items }).filter(id => old.items[id]?.at !== me.items[id]?.at)); };   // its memory was changed by somebody else, such as another tab
+  D.put = (id, d, k = 0) => { const was = me.items[id]; me.items[id] = { ...was, k, at:Math.max(now(), (was?.at || 0) + 1), d }; save(); };   // never earlier than the one before, also if the clocks of two devices differ
+  D.begin = async (at, pass) => enter(await post('', { name }, { at, pass }), at, pass);
+  D.use = async (at, pass, code) => { const old = me.key && { ...me }, a = await post('use', { code, name }, { at, pass }); await enter(a, at, pass); if (old) await post('remove', { key:old.key, device:old.you }, old).catch(() => {}); };   // leaves the link it had, but only when it is in the new one
+  D.code = async () => { const a = await post('code', { key:me.key }); seen(a); save(); return a.code; };
+  D.remove = async id => { const a = await post('remove', { key:me.key, device:id }); if (id === me.you) D.forget(); else { seen(a); delete me.items['gen-' + id]; save(); } };
+  D.forget = () => { me = { items:Object.fromEntries(Object.entries(me.items).filter(([id]) => !S.GEN.test(id)).map(([id, { sent, ...q }]) => [id, q])) }; save(); };   // the rounds stay here
+  const run = async () => {
+    const key = me.key, all = new Set(); try { for (let n = 0; n < 60; n++) {
+      const items = [], full = new Set(); let size = 0; for (const [id, q] of Object.entries(me.items)) if (q.sent !== q.at) { const d = q.k === 2 ? '{}' : JSON.stringify(q.d); if (d.length >= 40000) continue; size += d.length; if (items.length && (size > 90000 || items.length > 90)) { full.add(id); break; } items.push({ id, k:q.k || 0, f:0, at:q.at, d }); }
+      const a = await post('sync', { key, since:me.since || 0, items }); if (me.key !== key) return; if (a.reset) { me.since = 0; for (const q of Object.values(me.items)) delete q.sent; continue; }
+      if (!a.full) for (const q of items) { const m = me.items[q.id]; if (m) m.sent = q.at; }   // it may have changed meanwhile, and is then sent again
+      for (const q of Array.isArray(a.items) ? a.items : []) {
+        const was = me.items[q.id], gen = S.GEN.test(q.id); if (!gen && !S.ROUND.test(q.id) || !int(q.at, 0, 1e14) || was && (was.k === 2 ? q.k !== 2 || q.at <= was.at : q.k !== 2 && q.at <= was.at)) { if (was && was.at === q.at) was.sent = q.at; continue; }
+        let d; try { d = JSON.parse(q.d); } catch { continue; } if (q.k !== 2 && !gen && !(d = S.clean(d)) || gen && (!d || typeof d !== 'object')) continue; me.items[q.id] = { ...(was?.x ? { x:was.x } : {}), k:q.k === 2 ? 2 : 0, at:q.at, d:q.k === 2 ? null : d, sent:q.at }; all.add(q.id);
+      }
+      me.since = a.rev; me.last = now(); seen(a); D.note = a.full ? 'There is no more room on the server' : ''; save(); if (!a.more && !full.size && (a.full || !Object.values(me.items).some(q => q.sent !== q.at && JSON.stringify(q.d ?? {}).length < 40000))) break;
+    } } catch (e) { if (me.key !== key) return; if (e.status === 403) { D.forget(); D.note = 'This device is no longer linked'; } else D.note = e.message; }
+    news([...all]);
+  };
+  D.sync = () => { if (!me.key) return Promise.resolve(); if (busy) { again = true; return busy; } return busy = run().finally(() => { busy = null; if (again) { again = false; return D.sync(); } }); };
+  // The generators that are linked, the first one first, and which of them makes the films of a round
+  D.gens = () => Object.keys(me.items).filter(id => S.GEN.test(id) && me.items[id].k !== 2).map(id => ({ id:+id.slice(4), ...me.items[id].d, at:me.devices?.find(d => d.id === +id.slice(4))?.at })).filter(g => g.at != null).sort((a, b) => a.id - b.id);
+  D.gen = r => { const l = D.gens(); return l.find(g => g.id === r.film?.gen) || l[0] || null; };
+  D.rounds = () => Object.entries(me.items).filter(([id, q]) => S.ROUND.test(id) && q.k !== 2).map(([id, q]) => ({ id, at:q.at, sent:q.sent === q.at, r:q.d }));
+  return D;
+};
+}

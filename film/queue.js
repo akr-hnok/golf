@@ -9,7 +9,7 @@ const queue = dir => {
     stop:id => { if (list().some(j => j.id === id && !over(j))) fs.writeFileSync(at(id, 'stop'), ''); }, stopped:id => fs.existsSync(at(id, 'stop')),
     say:(id, o) => write(at(id, 'state'), o),
     next:() => list().find(j => !over(j)),   // also one that was being filmed when the computer was turned off: the holes that are ready are not filmed again
-    tidy:() => { const l = list().filter(over); for (const j of l.slice(0, Math.max(0, l.length - KEEP))) for (const e of ['state', 'stop', 'job']) gone(at(j.id, e)); },
+    tidy:() => { const l = list().filter(over), ahead = j => j.opts?.early != null; for (const j of [...l.filter(ahead).slice(0, -3), ...l.filter(j => !ahead(j)).slice(0, -KEEP)]) for (const e of ['state', 'stop', 'job']) gone(at(j.id, e)); },
   };
 };
 // Only one may have it at a time. It is touched every few seconds, so one that was left behind when the computer was turned off is not believed. Answers with how to let go, or null if somebody else has it

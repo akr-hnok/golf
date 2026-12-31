@@ -56,7 +56,7 @@ Each browser works out its own shots and sends the finished ones, so nothing is 
 - `server/club.js`: the numbers for the clubhouse, in one file
 - `server/sw.js`: removes the copy of the game that browsers saved when it was played from the server
 - `server/visits.js`: counts visits, and `server/visits.html` shows them to the owner
-- `server/devices.js`: the rounds of linked devices, in one file for each player, and the codes that link them
+- `server/devices.js`: the rounds of linked devices, in one file for each player, and the codes that link them. Rounds for [Film your round](../film/README.md) are kept the same way, in a folder of their own
 - `server/friends.js`: the players on this server: who they are, who is friends with whom, invitations to online games, and who has the game open, in one file
 - `server/push.js`: seals, signs and sends notifications, only to the push services it knows
 - `server/shots.js`: every shot in the online games, one file for each game

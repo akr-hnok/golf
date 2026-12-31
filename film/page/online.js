@@ -1,0 +1,41 @@
+// The page when it is on GitHub Pages, and not opened by the program: it answers what page.js asks for, as site.js does on the computer. Rounds are saved in this browser, and on a server if there is one, see share.js. It also has the part of the page where devices are linked.
+{
+const S = G.share, W = G.round, KEY = 'film-rounds', $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+const NAME = () => { const u = navigator.userAgent; return /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) || /Mac/.test(u) && navigator.maxTouchPoints > 1 ? 'iPad' : /Android/.test(u) ? 'Android' : /Windows/.test(u) ? 'Windows PC' : /Mac/.test(u) ? 'Mac' : 'Computer'; };
+G.file = f => document.querySelector(`link[rel=later][href^="../js/${f}.js"]`)?.href || `../js/${f}.js`;   // the courses are fetched when they are needed, and lie beside this folder. As in js/util.js
+const O = G.online = { came() {}, note() {} };   // came(ids): rounds from another device. note(): something about the link has changed
+const D = S.device({ name:NAME(), load:() => read(KEY), keep:m => { try { localStorage.setItem(KEY, JSON.stringify(m)); } catch { throw new Error('This browser has no room for it, or does not let the page save'); } }, news:ids => { O.came(ids); O.note(); links(); } });
+addEventListener('storage', e => { if (e.key === KEY) D.again(); });   // changed in another tab of this browser
+const round = id => { const q = D.me.items[id]; return q && q.k !== 2 ? q.d : null; }, look = () => ({ size:'3840x2160', fps:60, fine:2, tracer:'none', ...read('film-look') }), film = (id, o) => { const r = round(id); if (!r) throw new Error('This round is no longer there'); D.put(id, S.clean({ ...r, film:{ ...r.film, ...o } })); soon(); };
+let wait = 0; const soon = () => { clearTimeout(wait); wait = setTimeout(() => D.sync(), 1200); };   // a few changes go together
+const mins = at => { const m = Math.round((Date.now() - at) / 60000); return m < 8 ? '' : m < 90 ? `${m} minutes` : m < 2880 ? `${Math.round(m / 60)} hours` : `${Math.round(m / 1440)} days`; };   // '' if it was heard from just now. The server only notes it every five minutes
+const spans = l => { const out = []; for (const n of l) { const e = out.at(-1); if (e && e[1] === n - 1) e[1] = n; else out.push([n, n]); } return out.map(([a, b]) => a === b ? a : `${a} to ${b}`).join(', '); };
+// How the film of a round goes, in words
+const how = (id, r) => {
+  const g = D.gen(r), q = D.me.items[id], e = g?.rounds?.[id], f = r.film || {}, away = g && mins(g.at); if (!D.on()) return { text:'Link this device with a server and a generator to get a film. See Devices.' }; if (!g) return { text:'No generator is linked yet. See Devices.' }; if (g.v !== S.V) return { text:g.v > S.V ? 'Load this page again, as the generator is newer.' : 'The generator is too old for this page. Update it.' };
+  const off = away ? ` ${g.name || 'The generator'} was last heard from ${away} ago, and goes on when it is running.` : '', holes = e?.holes?.length ? ` Filmed so far: hole${e.holes.length > 1 ? 's' : ''} ${spans(e.holes)}.` : ''; if (q.sent !== q.at) return { text:'Waits to be sent to the server.' + holes, wait:true };
+  if (e?.state === 'filming') return { part:e.part, busy:true, text:(e.text ? `Filming ${e.text}.` : 'Making the whole film.') + holes + off }; if (e?.state === 'waiting') return { busy:true, text:'Waits for its turn.' + holes + off }; if (e?.state === 'failed') return { bad:true, text:`It went wrong: ${e.text}` + holes };
+  if (e?.made && !(f.ask > (e.ask || 0))) return { done:true, text:`The film is ready on the computer that made it: ${e.made}` }; return { text:(f.ask ? 'Waits for the generator.' : f.auto ? 'Each hole is filmed soon after it is ready.' : '') + holes + off };
+};
+O.ask = async (to, b) => {
+  if (to === 'list') return { rounds:D.rounds().sort((a, b) => b.at - a.at).map(({ id, at, r }) => ({ file:id, at, ...S.about(r), said:D.gen(r)?.rounds?.[id]?.made ? 'Film ready' : D.gen(r)?.rounds?.[id]?.state === 'filming' ? 'Filming' : '' })) };
+  if (to === 'open') { const r = round(b.file); return r && structuredClone(r); }
+  if (to === 'save') { const id = b.file || S.id(), was = round(id); if (b.file && !was) throw new Error('This round was deleted on another device'); const r = S.clean({ ...b.round, id, film:was?.film || { auto:1, ask:0, look:look() } }); if (!r) throw new Error(W.wrong(b.round) || 'It can not be saved'); if (JSON.stringify(r) !== JSON.stringify(was)) { D.put(id, r); soon(); } return { file:id, full:'' }; }
+  if (to === 'state') { const id = b?.file, r = id && round(id), f = r?.film, h = r && how(id, r), g = r && D.gen(r); return { only:null, films:[], times:g?.times || {}, look:look(), asked:[], film:f || null, how:h, gens:D.gens(), gen:g?.id, card:g?.card, jobs:r && h.busy ? [{ id, name:id, here:true, state:h.part == null ? 'waiting' : 'filming', part:h.part || 0, text:'', card:g.card, size:f.look.size, fps:f.look.fps }] : [] }; }
+  if (to === 'make') return film(b.file, { ask:Date.now(), look:{ ...look(), ...b.look } }); if (to === 'stop') return film(b.id, { auto:0, ask:0 }); if (to === 'film') return film(b.file, b.film); if (to === 'delete') { D.put(b.file, null, 2); return soon(); } throw new Error('Not here');
+};
+O.sent = id => !D.on() ? 'Saved in this browser' : D.me.items[id]?.sent === D.me.items[id]?.at ? 'Saved' : D.note ? `Saved in this browser. ${D.note}` : 'Saved. Sending...'; O.sync = () => D.sync();
+
+// ---- Devices ----
+const say = (t, bad) => { $('lS').textContent = t; $('lS').className = bad ? 'bad' : ''; }, doing = f => async e => { e?.preventDefault?.(); say('One moment...'); for (const b of $('link').querySelectorAll('button')) b.disabled = true; try { say(await f() || ''); } catch (x) { say(x.message, true); } for (const b of $('link').querySelectorAll('button')) b.disabled = false; links(); O.note(); };
+const server = () => { const at = S.tidy($('lAt').value); if (!at) throw new Error('Write the address of the server. It begins with https'); return [at, $('lPass').value]; };
+const known = (read('golf-servers')?.list || []).filter(q => typeof q?.at === 'string' && S.tidy(q.at)); if (known.length) { const [q] = known; $('lAt').value = q.at; $('lPass').value = q.key || ''; $('lKnown').innerHTML = known.map(q => `<option value="${esc(q.at)}">${esc(q.name || '')}</option>`).join(''); $('lAt').onchange = () => { const o = known.find(o => o.at === $('lAt').value); if (o) $('lPass').value = o.key || ''; }; }   // the servers that the game knows in this browser
+const links = () => {
+  const on = D.on(), gens = D.gens(); $('lNew').hidden = on; $('lOn').hidden = !on; if (!on) return; $('lWhere').textContent = `Your rounds are saved on ${D.me.at.replace(/^https?:\/\//, '')}.${D.note ? ' ' + D.note + '.' : ''}`;
+  $('lList').innerHTML = (D.me.devices || []).map(d => `<li><span>${esc(d.name)}${d.id === D.me.you ? ', this one' : ''}<small>${gens.some(g => g.id === d.id) ? 'Makes films. ' : ''}${mins(d.at) ? `Last heard from ${mins(d.at)} ago` : 'Heard from just now'}</small></span><button type="button" data-id="${d.id}">${d.id === D.me.you ? 'Unlink' : 'Remove'}</button></li>`).join('');
+};
+$('lBegin').onclick = doing(async () => { await D.begin(...server()); return D.note; }); $('lUse').onsubmit = doing(async () => { await D.use(...server(), $('lCode').value); $('lCode').value = ''; return D.note; });
+$('lShow').onclick = doing(async () => { const c = await D.code(), t = c.replace(/^(.)(.{4})(.*)$/, '$1-$2-$3'); $('lNow').hidden = false; $('lIs').textContent = t; $('lCmd').textContent = `node film/film.js link ${D.me.at} ${t}`; });
+$('lList').onclick = e => { const b = e.target.closest('button'), id = +b?.dataset.id; if (b && confirm(id === D.me.you ? 'Unlink this device? The rounds stay in this browser.' : 'Remove this device?')) doing(() => D.remove(id))(); };
+links(); setInterval(() => { if (document.visibilityState === 'visible') D.sync(); }, 15000); document.addEventListener('visibilitychange', () => D.sync()); addEventListener('online', () => D.sync()); D.sync();
+}
