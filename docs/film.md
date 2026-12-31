@@ -1,6 +1,6 @@
 # A film of a real round
 
-A tool for the console that turns a round you have played on one of the courses into a film. You write the scorecard, show on a map where each ball lay, and get a video file. It is not a part of the game, and nothing leaves your computer.
+A tool for the console that turns a round you have played on one of the courses into a film. You show on a map where each ball lay, and get a video file. It is not a part of the game, and nothing leaves your computer.
 
 ## What you need
 
@@ -18,13 +18,15 @@ A page opens in your browser with the rounds you have saved. Open one of them, o
 
 The tool names the file itself after the date, the course and the player, such as `rounds/2026-07-04-ronneby-anna.json`. If you change one of them, the file gets a new name and its films follow, but not while the round is being filmed. You can also name a file yourself, with `node tools/film.js my-round.json`. Such a name is never changed.
 
-1. **Scorecard.** Choose the course and tee, and write your score, putts and penalties. The score says how many balls there are to place on each hole: a 5 with one penalty is four shots, and the last one ends in the hole. Holes without a score are not in the film.
-2. **Balls on the map.** All balls and clubs are suggested from what the card says. The pale ones are suggestions. Drag the flag to where it was first, as the putts follow it, and then the balls that are wrong, beginning with the first. The suggestions after a ball that you move are worked out again from there, but a ball that you have placed never moves. You can also click where a shot ended, and click on a pale ball to say that it is right. When all is well, choose **Looks right**. A hole with pale balls is not in the film before that.
+1. **New round.** Choose the course, tee, player, date and weather, and go to the first hole.
+2. **Holes.** Each hole opens with a suggestion for par: the flag, the balls and the clubs. Set your **Score** and **Putts** from your own card, and the suggestion follows. Then drag the flag to where it was, as the putts follow it, and the balls that lay somewhere else, beginning with the first. Pale balls are suggestions. They are worked out again when you move one before them, but a ball that you have placed never moves. When all is well, choose **Looks right**. Only then is the hole in the film, and a hole that you only look at does not count as played. **Undo** takes back one change at a time.
 
-   The card doesn't say which shot cost a penalty. Place its ball where it went. In water or out of bounds it gets its penalty by itself, otherwise tick **Penalty** in the list. Then click where you dropped, or choose **I hit again from the same place**. The yellow dot is the drop, and can be dragged. As many penalties must be marked as the card says, or the hole is left out of the film. If the card has too few, the page offers to add them. The score stays the same, so there is one shot less to place for each. Use the mouse wheel to come closer.
+   Click on a shot in the list, or on its ball, to open it. The map moves in on it, and you can choose the club and how the ball flew. **Draw**, **Fade**, **Low** and **High** are meant, and **Hook**, **Slice** and **Topped** are missed. The ball still ends where you put it, so a hook starts to the right of there and curls back. The map shows the way it takes. **Usual flight** is as straight as the trees allow. Putts and chips have no shape. While a shot is open, a click on the map moves its ball there. Use the mouse wheel to come closer.
 
-   Beside the club you can choose how the ball flew. **Draw**, **Fade**, **Low** and **High** are meant, and **Hook**, **Slice** and **Topped** are missed. The ball still ends where you put it, so a hook starts to the right of there and curls back. The map shows the way it takes. **Usual flight** is as straight as the trees allow. Putts and chips have no shape.
-3. **The film.** **Quick preview** makes a small one with little detail, to see that all is well. Then choose the size, the pictures a second, the detail and whether a line follows the ball on tee shots, and make the real one. The page remembers what you chose. When the film is ready you can watch it on the page. If a large one doesn't run smoothly there, open its file in a video player.
+   A ball that you place in water or out of bounds gets its penalty by itself. For any other penalty, open the shot and tick **It cost a penalty**. Then click where you dropped, or choose **I hit again from the same place**. The yellow dot is the drop, and can be dragged. A penalty is one of the strokes in your score, so the score stays the same and there is one ball less to place.
+3. **Film.** The holes that are ready are green. Click on a yellow one to go there and finish it. **Quick preview** makes a small film with little detail, of all the holes or only one, to see that all is well. Then choose the size, the pictures a second, the detail and whether a line follows the ball on tee shots, and make the real one. The page says how long it takes, going by your earlier films, and remembers what you chose. When a film is ready you can watch it on the page. If a large one doesn't run smoothly there, open its file in a video player.
+
+The **Scorecard** fills itself in as you go, to compare with your own. You can also write all your scores there first. Enter goes to the next hole. The course, tee, player, date and weather can be changed there too.
 
 You can also make the film without the page, for example over night:
 
@@ -87,10 +89,11 @@ The game itself looks as before. With two graphics cards on Linux, the one from 
 
 - `tools/film.js`: the commands, a small server for this computer only, and ffmpeg
 - `tools/film/round.js`: what is in the file of a round, and the balls and clubs that are suggested
+- `tools/film/card.js`: how the score, the penalties and the balls follow each other on the page, and how long a film may take. A change here or in `page.js` leaves the holes that are filmed as they are
 - `tools/film/shots.js`: finds the shots
 - `tools/film/cameras.js`: finds places for the cameras, where the ball can be seen and trees are not in the way
 - `tools/film/look.js`: how the film is drawn, on top of the game's own `js/scene.js`. It changes some of the shaders there, and stops with an error if they no longer fit
-- `tools/film/page.html`, `tools/film/page.js` and `tools/film/page.css`: the page with the scorecard and the map
+- `tools/film/page.html`, `tools/film/page.js` and `tools/film/page.css`: the page with the map, the scorecard and the film
 - `tools/film/screen.js`: runs inside the real game in a hidden browser, on a clock of its own. It draws one picture at a time and sends it, unpacked, to ffmpeg, so the film runs evenly however slow the computer is. Afterwards it makes the sound
 
 Places are saved in the course's own metres, so a round still fits if the map of the course gets better.
