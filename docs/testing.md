@@ -72,7 +72,7 @@ This checks the queue of the films: their order, that one that fails or is stopp
 node test/online.js
 ```
 
-This plays a whole round on a phone, with a real server and a computer that fetches it and pretends to film. It checks that each hole is filmed once and at the right time, that a change films it again, and that nothing is lost when the server is away.
+This plays a whole round on a phone, with a real server and a computer that fetches it and pretends to film. It checks that each hole is filmed once and at the right time, that a change films it again, and that nothing is lost when the server is away. It also checks that a hole that is still being played is never filmed, and that the GPS has the right middle for each course.
 
 ```bash
 node test/tour.js

@@ -51,9 +51,28 @@ The page is also at https://osbe.github.io/golf/film/, so you can use it on a ph
    If the server has a password, the command asks for it. With `--name` you can call the computer something else than Generator.
 4. Leave the program running there with `node film/film.js`.
 
+### On the course
+
+On a phone each hole is marked shot by shot. The map fills the screen, and the buttons below it ask for one thing at a time:
+
+1. Hit, and press **Add shot**. The first one is always from the tee you chose.
+2. From the second shot on it asks where you hit from: **I hit from here** takes it from the GPS, or tap on the map. This is also where the last shot ended, so that one is then done too.
+3. Choose the club, and how the ball flew if it was not the usual way.
+4. Tap on the map where the ball ended. Or press **Mark the end later** and put the phone away. When you are at the ball, press **I am at the ball**, or just hit and add the next shot.
+
+A ball in water or out of bounds gets its penalty by itself, and the page asks where you dropped. For another penalty, press the shot in the list and tick **It cost a penalty**. When the ball lies on the green, only say how many putts you needed. Where they lay is then worked out, but you can also mark each one. Drag the flag to where it stood first. If a shot goes straight in, press **It went in**.
+
+The blue dot is where the phone is, with a ring as large as the GPS is unsure. That is a few metres at best, so drag a ball that came out wrong. The page only asks the phone for its place while such a hole is on the screen, and no other places than those of the balls and the flag are saved or sent.
+
+**Fill in the rest afterwards** goes back to the suggested balls, for a hole you did not have time to mark. A computer shows them from the start, and there the button is called **Mark shot by shot as I play**.
+
+Put the page on the home screen, from the menu of the browser, and it opens as an app. On an iPhone, do that before you link the phone under Devices, as the app there does not share its rounds with the browser.
+
+### When the films are made
+
 A hole is filmed when all of its balls are placed and nothing has been changed on it for about a minute. Holes are filmed in order from the first one you played, as each shows the score so far. If you begin on the 10th and then play the 1st, the last nine are therefore filmed again. When all holes are ready the film is made by itself. If you play fewer holes, press **Make the film** when you are done.
 
-- **Without a connection** the page keeps what you do in the browser, and sends it later. It must have been opened before you lose the connection.
+- **Without a connection** the page keeps what you do in the browser, and sends it later. It also opens without one, if it has been open for a moment with a connection before. That saves all the courses.
 - **The films** stay on the computer that made them. They are never sent to the server.
 - **The rounds** are also saved in the folder `rounds` on that computer, and can be changed on the page there. The latest change counts.
 - **The computer only calls out.** Nothing on it has to be opened to the internet, and only devices that you have linked can ask it for films.
@@ -166,6 +185,8 @@ The page and what makes the films are two programs, which only have the folder o
 | `film/shots.js` | Finds the shots |
 | `film/page/page.html`, `film/page/page.js`, `film/page/page.css` | The page with the holes, the scorecard and the films |
 | `film/page/online.js` | The page on GitHub Pages: saves in the browser and on the server, and shows the devices. `tools/pages.js` puts it there |
+| `film/page/live.js` | A hole that is marked while it is played, and the GPS |
+| `film/page/sw.js`, `film/page/app.webmanifest` | Let the page on GitHub Pages open without a connection, and as an app |
 | `film/page/card.js` | How the score, the penalties and the balls follow each other on the page, and how long a film may take |
 | `film/render/screen.js` | Runs inside the game in a hidden browser, on a clock of its own. It draws one picture at a time and sends it, unpacked, to ffmpeg, so the film runs evenly however slow the computer is. Afterwards it makes the sound |
 | `film/render/cameras.js` | Finds places for the cameras, where the ball can be seen and trees are not in the way |

@@ -24,11 +24,12 @@
   <div id="holes" class="strip" role="group" aria-label="Holes"></div>
   <section><canvas id="view" tabindex="0" aria-label="Map of the hole"></canvas><div id="zoom"><button type="button" id="zIn" aria-label="Closer">+</button><button type="button" id="zOut" aria-label="Further away">−</button><button type="button" id="zAll">Whole hole</button><button type="button" id="zGreen">Green</button></div></section>
   <aside>
-    <div class="head"><h2 id="hT"></h2><span id="hN"></span></div>
+    <div class="head"><button type="button" id="hB" aria-label="The hole before">‹</button><h2 id="hT"></h2><span id="hN"></span><button type="button" id="hF" aria-label="The next hole">›</button></div>
+    <div id="play" hidden><p id="pQ" role="status"></p><p id="pE" class="note"></p><div id="pB"></div></div>
     <div id="count"><div role="group" aria-label="Score"><span>Score</span><button type="button" data-step="score,-1" aria-label="One less">−</button><output id="nS"></output><button type="button" data-step="score,1" aria-label="One more">+</button></div><div role="group" aria-label="Putts"><span>Putts</span><button type="button" data-step="putts,-1" aria-label="One less">−</button><output id="nP"></output><button type="button" data-step="putts,1" aria-label="One more">+</button></div></div>
     <p id="todo" role="status"></p>
     <ol id="list"></ol>
-    <div class="foot"><button type="button" id="next" class="main">Next hole</button><button type="button" id="undo">Undo</button><button type="button" id="clear">Clear the hole</button></div>
+    <div class="foot"><button type="button" id="next" class="main">Next hole</button><button type="button" id="undo">Undo</button><button type="button" id="clear">Clear the hole</button><button type="button" id="way" hidden></button></div>
   </aside>
 </main>
 <main id="film" hidden>
@@ -55,6 +56,6 @@
   </section>
 </main>
 <script src="/js/util.js"></script><script src="/js/lang.js"></script><script src="/js/course.js"></script><script src="/js/rivals.js"></script><script src="/js/physics.js"></script><script src="/js/courses.js"></script><script src="/js/site.js"></script>
-<script src="/film/round.js"></script><script src="/film/shots.js"></script><script src="/film/card.js"></script><script src="/film/page.js"></script>
+<script src="/film/round.js"></script><script src="/film/shots.js"></script><script src="/film/card.js"></script><script src="/film/live.js"></script><script src="/film/page.js"></script>
 </body>
 </html>
