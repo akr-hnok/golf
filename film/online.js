@@ -11,10 +11,10 @@ const next = (r, x, still, now) => {
   if (!f.auto || x.ask != null) return { film:false, ahead:[] }; if (ok && on.length === r.holes.length && calm(LAST)) return { film:true, ahead:[] }; const ahead = []; for (const [k, e] of on.entries()) { if (k && on[k - 1].i !== e.i - 1 || !W.done(e.q) || now - (still[e.i]?.at ?? now) < STILL) break; if (!f.skip?.includes(e.i)) ahead.push(e.i); } return { film:false, ahead };
 };
 
-const online = (dir, q, { plan = require('./generator.js').plan, code = require('./generator.js').code, now = Date.now, pace = PACE } = {}) => {
+const online = (dir, q, { plan = require('./generator.js').plan, have = require('./generator.js').have, code = require('./generator.js').code, now = Date.now, pace = PACE } = {}) => {
   const still = {}, tried = {}, told = { json:'', at:0 }, wrote = {}; let said = '', going = true;
   const files = () => { const m = {}; let l = []; try { l = fs.readdirSync(dir).filter(f => f.endsWith('.json')); } catch {} for (const f of l) try { const r = read(path.join(dir, f)), at = fs.statSync(path.join(dir, f)).mtimeMs; if (S.ROUND.test(r?.id) && !(m[r.id]?.at > at)) m[r.id] = { f, r, at }; } catch {} return m; };   // the rounds here that are shared
-  const opts = r => { const { file, make, out, rounds, ...u } = USUAL, { size, fps, fine, tracer } = r.film.look; return { ...u, size, fps, fine, tracer }; }, stop = l => { for (const j of l) if (!q.over(j)) q.stop(j.id); };
+  const opts = r => { const { file, make, out, rounds, films, ...u } = USUAL, { size, fps, fine, tracer } = r.film.look; return { ...u, size, fps, fine, tracer }; }, stop = l => { for (const j of l) if (!q.over(j)) q.stop(j.id); };
   const step = async () => {
     const D = device(dir); if (!D.on()) return false; const there = files(), json = r => JSON.stringify(S.clean(r));
     // what was changed on the page here. x.json: the round as it was written here, or fetched
@@ -36,12 +36,12 @@ const online = (dir, q, { plan = require('./generator.js').plan, code = require(
   };
   // How it goes, for the pages. Not too often, as the server saves it
   const tell = (D, there) => {
-    let mark = ''; const rounds = {}, l = q.list(); for (const { id, r } of D.rounds()) {
+    let mark = ''; const rounds = {}, l = q.list(), row = l.filter(j => !q.over(j)); for (const { id, r } of D.rounds()) {
       const e = there[id], x = D.me.items[id].x; if (!e || !r.film || D.gen(r) && D.gen(r).id !== D.me.you) continue; const j = l.find(j => j.id === x?.job), a = l.find(j => j.opts.online === id && !q.over(j)), b = a || j, old = D.me.items['gen-' + D.me.you]?.d?.rounds?.[id]; let holes = old?.holes || [];
-      if (r.film.auto || r.film.ask) { const k = JSON.stringify([r.holes, r.film, l.filter(j => j.opts.online === id).map(j => [j.id, j.state])]); if (wrote[id]?.k !== k) { mark ||= code(); const o = { ...opts(r), file:path.join(dir, e.f) }; try { wrote[id] = { k, holes:plan(o, r, mark).holes.filter(h => fs.existsSync(h.part) || fs.existsSync(plan({ ...o, early:h.i }, r, mark).holes[0].part)).map(h => h.i + 1) }; } catch { wrote[id] = { k, holes }; } } holes = wrote[id].holes; }
-      rounds[id] = { state:b ? b.state : old?.made && x.ask != null ? 'done' : 'ready', part:b?.part ? Math.round(b.part * 100) / 100 : 0, text:b?.state === 'failed' ? String(b.text).split('\n')[0].slice(0, 200) : a?.opts.early != null ? `hole ${a.opts.early + 1}` : '', holes, ...(j?.state === 'done' && j.made ? { made:path.basename(j.made), ask:x.ask } : old?.made ? { made:old.made, ask:old.ask } : {}) }; if (b?.card) rounds.card = b.card;
+      if (r.film.auto || r.film.ask) { const k = JSON.stringify([r.holes, r.film, l.filter(j => j.opts.online === id).map(j => [j.id, j.state])]); if (wrote[id]?.k !== k) { mark ||= code(); const o = { ...opts(r), file:path.join(dir, e.f) }; try { wrote[id] = { k, holes:have(o, r, mark).filmed }; } catch { wrote[id] = { k, holes }; } } holes = wrote[id].holes; }
+      rounds[id] = { state:b ? b.state : old?.made && x.ask != null ? 'done' : 'ready', part:b?.part ? Math.round(b.part * 100) / 100 : 0, text:b?.state === 'failed' ? String(b.text).split('\n')[0].slice(0, 200) : a?.opts.early != null ? `hole ${a.opts.early + 1}` : '', holes, ...(a ? { first:row.indexOf(a), hole:a.opts.early != null ? a.opts.early + 1 : a.state === 'filming' && a.hole || undefined, left:a.state === 'filming' && a.left != null ? Math.ceil(a.left / 30) * 30 : undefined } : {}), ...(j?.state === 'done' && j.made ? { made:path.basename(j.made), ask:x.ask } : old?.made ? { made:old.made, ask:old.ask } : {}) }; if (b?.card) rounds.card = b.card;
     }
-    const { card:c, ...rest } = rounds, was = D.me.items['gen-' + D.me.you]?.d, d = { v:S.V, card:c || was?.card || null, times:read0(path.join(dir, '.times')) || {}, rounds:rest }, t = JSON.stringify(d), rough = JSON.stringify(Object.values(rest).map(e => [e.state, e.text, e.holes, e.made])); if (was && (t === JSON.stringify(was) || rough === told.json && now() - told.at < 30000)) return false; told.json = rough; told.at = now(); D.put('gen-' + D.me.you, d); return true;
+    const { card:c, ...rest } = rounds, was = D.me.items['gen-' + D.me.you]?.d, d = { v:S.V, card:c || was?.card || null, times:read0(path.join(dir, '.times')) || {}, rounds:rest }, t = JSON.stringify(d), rough = JSON.stringify(Object.values(rest).map(e => [e.state, e.text, e.holes, e.made, e.hole, e.first])); if (was && (t === JSON.stringify(was) || rough === told.json && now() - told.at < 30000)) return false; told.json = rough; told.at = now(); D.put('gen-' + D.me.you, d); return true;
   };
   const loop = async () => { while (going) { let on = false; try { on = await step(); } catch (e) { if (e.message !== said) console.error('The rounds on the server: ' + (said = e.message)); } await new Promise(ok => setTimeout(ok, on ? pace : 3000)); } }; if (pace) loop(); return { step, stop:() => going = false };
 };
