@@ -1,0 +1,7 @@
+// Cloudflare Workers（静的アセットのみ）で日本語版ゲームを配信する設定。ダッシュボードのビルドコマンドは空、デプロイコマンドは npx wrangler deploy のままでよい。
+{
+  "name": "a-hana-golf",
+  "compatibility_date": "2026-12-01",
+  "build": { "command": "rm -rf out && node tools/pages.js out" },
+  "assets": { "directory": "./out" }
+}
