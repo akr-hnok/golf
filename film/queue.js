@@ -3,9 +3,9 @@
 const fs = require('fs'), path = require('path'), KEEP = 20, read = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } }, write = (f, o, mode = 0o644) => { fs.writeFileSync(f + '.new', JSON.stringify(o), { mode }); fs.renameSync(f + '.new', f); }, gone = f => fs.rmSync(f, { force:true }); let last = 0;
 const queue = dir => {
   const at = (id, e) => path.join(dir, `${id}.${e}`), over = j => !['waiting', 'filming'].includes(j.state); fs.mkdirSync(dir, { recursive:true });
-  const list = () => fs.readdirSync(dir).filter(f => f.endsWith('.job')).sort().map(f => { const id = f.slice(0, -4), j = read(at(id, 'job')); return j && { part:0, text:'', state:'waiting', ...j, ...read(at(id, 'state')), id, stopping:fs.existsSync(at(id, 'stop')) }; }).filter(Boolean);   // in the order they were asked for
+  const list = () => fs.readdirSync(dir).filter(f => f.endsWith('.job')).sort().map(f => { const id = f.slice(0, -4), j = read(at(id, 'job')); const s = read(at(id, 'state')), stopping = fs.existsSync(at(id, 'stop')); return j && { part:0, text:'', state:stopping ? 'stopped' : 'waiting', ...j, ...s, id, stopping }; }).filter(Boolean);   // in the order they were asked for
   return {
-    list, over, add:(file, opts) => { const same = list().find(j => j.state === 'waiting' && !j.stopping && j.file === file && JSON.stringify(j.opts) === JSON.stringify(opts)); if (same) return same.id; last = Math.max(last + 1, Date.now()); const id = `${last}-${process.pid}`; write(at(id, 'job'), { file, name:path.basename(file), opts }); return id; },
+    list, over, add:(file, opts) => { const same = list().find(j => j.state === 'waiting' && j.file === file && JSON.stringify(j.opts) === JSON.stringify(opts)); if (same) return same.id; last = Math.max(last + 1, Date.now()); const id = `${last}-${process.pid}`; write(at(id, 'job'), { file, name:path.basename(file), opts }); return id; },
     stop:id => { if (list().some(j => j.id === id && !over(j))) fs.writeFileSync(at(id, 'stop'), ''); }, stopped:id => fs.existsSync(at(id, 'stop')),
     say:(id, o) => write(at(id, 'state'), o),
     next:() => list().find(j => !over(j)),   // also one that was being filmed when the computer was turned off: the holes that are ready are not filmed again
