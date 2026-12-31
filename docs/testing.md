@@ -69,6 +69,12 @@ node test/queue.js
 This checks the queue of the films: their order, that one that fails or is stopped does not hold up the next, and that they go on after a restart. Then it starts the film program without ffmpeg and talks to it as its page does. No film is made.
 
 ```bash
+node test/online.js
+```
+
+This plays a whole round on a phone, with a real server and a computer that fetches it and pretends to film. It checks that each hole is filmed once and at the right time, that a change films it again, and that nothing is lost when the server is away.
+
+```bash
 node test/tour.js
 ```
 

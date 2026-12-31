@@ -51,7 +51,7 @@ Anyone with the link can see the page. For a new link, remove `visits-key.txt` i
 
 ## Backup
 
-Every night at 03:20 the Pi copies everything the server has saved, online games, monthly tours, linked devices and the Clubhouse, to one file on the network disk (`server/backup.sh`, set up in `helm/golf`). The latest 30 are kept. To see how it went, or to make a copy right away:
+Every night at 03:20 the Pi copies everything the server has saved, online games, monthly tours, linked devices, rounds for films and the Clubhouse, to one file on the network disk (`server/backup.sh`, set up in `helm/golf`). The latest 30 are kept. To see how it went, or to make a copy right away:
 
 ```bash
 kubectl -n production get cronjob,job

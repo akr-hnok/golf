@@ -36,6 +36,31 @@ The **Scorecard** fills itself in as you go, to compare with your own. You can a
 
 The program names the file of a round itself after the date, the course and the player, such as `rounds/2026-07-04-ronneby-anna.json`. If you change one of them, the file gets a new name and its films follow, but not while the round is being filmed or waits for it. You can also name a file yourself, with `node film/film.js my-round.json`. Such a name is never changed.
 
+## Mark the balls while you play
+
+The page is also at https://osbe.github.io/golf/film/, so you can use it on a phone without installing anything. If the rounds are saved on a server, the computer at home fetches them and films each hole while you play the next ones. The film can be ready when you get home.
+
+1. You need [a server](../README.md#run-a-server-for-your-friends) of the same kind as for playing the game online, from version 1.121. Whoever runs it can read your rounds: the name, the scores and where the balls lay.
+2. Open the page on the phone, press **Devices**, write the address of the server and press **Save my rounds there**.
+3. Press **Show a code**. The page then shows a command with a code in it. Write it on the computer that makes the films, in the folder of the program:
+
+   ```bash
+   node film/film.js link https://golf.example.org DABC-DEFGH
+   ```
+
+   If the server has a password, the command asks for it. With `--name` you can call the computer something else than Generator.
+4. Leave the program running there with `node film/film.js`.
+
+A hole is filmed when all of its balls are placed and nothing has been changed on it for about a minute. Holes are filmed in order from the first one you played, as each shows the score so far. If you begin on the 10th and then play the 1st, the last nine are therefore filmed again. When all holes are ready the film is made by itself. If you play fewer holes, press **Make the film** when you are done.
+
+- **Without a connection** the page keeps what you do in the browser, and sends it later. It must have been opened before you lose the connection.
+- **The films** stay on the computer that made them. They are never sent to the server.
+- **The rounds** are also saved in the folder `rounds` on that computer, and can be changed on the page there. The latest change counts.
+- **The computer only calls out.** Nothing on it has to be opened to the internet, and only devices that you have linked can ask it for films.
+- **More than one** computer can make films. Then you choose for each round which one does it.
+
+To stop, run `node film/film.js unlink`, or remove the computer under Devices.
+
 ## Without the page
 
 ```bash
@@ -132,17 +157,20 @@ The page and what makes the films are two programs, which only have the folder o
 | `film/generator.js` | Makes the films in the queue, one after the other, with a hidden browser and ffmpeg. It can also be started alone |
 | `film/queue.js` | The queue between them, as small files in `rounds/.queue` |
 | `film/rounds.js` | The files of the rounds and their films |
+| `film/share.js` | Keeps rounds the same on the phone, the server and the generator. Used by the page and by the generator |
+| `film/online.js` | Fetches rounds from the server, and decides what can be filmed already. Also the commands `link` and `unlink` |
 | `film/options.js` | The options in the table above |
 | `film/web.js` | A small web server for this computer only |
 | `film/engine.js` | Loads what the film shares with the game, from the folder `js` |
 | `film/round.js` | What is in the file of a round, and the balls and clubs that are suggested |
 | `film/shots.js` | Finds the shots |
 | `film/page/page.html`, `film/page/page.js`, `film/page/page.css` | The page with the holes, the scorecard and the films |
+| `film/page/online.js` | The page on GitHub Pages: saves in the browser and on the server, and shows the devices. `tools/pages.js` puts it there |
 | `film/page/card.js` | How the score, the penalties and the balls follow each other on the page, and how long a film may take |
 | `film/render/screen.js` | Runs inside the game in a hidden browser, on a clock of its own. It draws one picture at a time and sends it, unpacked, to ffmpeg, so the film runs evenly however slow the computer is. Afterwards it makes the sound |
 | `film/render/cameras.js` | Finds places for the cameras, where the ball can be seen and trees are not in the way |
 | `film/render/look.js` | How the film is drawn, on top of the game's own `js/scene.js`. It changes some of the shaders there, and stops with an error if they no longer fit |
 
-A hole is filmed again when something that decides how it looks has changed: `film/round.js`, `film/shots.js`, the folder `film/render`, or the folder `js` of the game. The other files can be changed without that. `node test/film.js`, `node test/balls.js` and `node test/queue.js` test the film, see [the tests](../docs/testing.md).
+A hole is filmed again when something that decides how it looks has changed: `film/round.js`, `film/shots.js`, the folder `film/render`, or the folder `js` of the game. The other files can be changed without that. `node test/film.js`, `node test/balls.js`, `node test/queue.js` and `node test/online.js` test the film, see [the tests](../docs/testing.md).
 
 Places are saved in the course's own metres, so a round still fits if the map of the course gets better.

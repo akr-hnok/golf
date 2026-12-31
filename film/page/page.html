@@ -9,8 +9,8 @@
 <link rel="stylesheet" href="/film/page.css">
 </head>
 <body>
-<header><h1>Film your round</h1><button type="button" id="tRounds">All rounds</button><nav hidden><button type="button" id="tMap">Holes</button><button type="button" id="tFilm">Film</button><button type="button" id="tCard">Scorecard</button></nav><p id="which1"></p><span id="saved" role="status"></span></header>
-<main id="rounds" hidden><div class="top"><h2>Your rounds</h2><button type="button" id="new" class="main">New round</button></div><ul id="rL"></ul></main>
+<header><h1>Film your round</h1><button type="button" id="tRounds">All rounds</button><nav hidden><button type="button" id="tMap">Holes</button><button type="button" id="tFilm">Film</button><button type="button" id="tCard">Scorecard</button></nav><p id="which1"></p><span id="saved" role="status"></span><button type="button" id="tLink" class="online" hidden>Devices</button></header>
+<main id="rounds" hidden><div class="top"><h2>Your rounds</h2><div class="row"><label class="online" id="load" hidden>Open a file<input type="file" id="lFile" accept=".json,application/json"></label><button type="button" id="new" class="main">New round</button></div></div><ul id="rL"></ul></main>
 <main id="card" hidden>
   <h2 id="cT">Scorecard</h2>
   <form id="about">
@@ -18,6 +18,7 @@
   </form>
   <p class="row"><button type="button" class="main" id="toMap">Go to the holes</button><button type="button" id="toSheet">Write the whole scorecard first</button></p>
   <section id="full"><p>It fills itself in as you go through the holes. You can also write here, with penalties counted in the score. They are marked on the holes. Holes without a score are not in the film.</p><div id="sheet"></div><p><strong id="total"></strong></p></section>
+  <p class="online" hidden><button type="button" id="away">Delete the round</button></p>
 </main>
 <main id="map" hidden>
   <div id="holes" class="strip" role="group" aria-label="Holes"></div>
@@ -37,8 +38,21 @@
     <form id="how"><label>Size<select id="size"><option value="1280x720">1280 x 720, HD</option><option value="1920x1080">1920 x 1080, Full HD</option><option value="2560x1440">2560 x 1440</option><option value="3840x2160">3840 x 2160, 4K</option></select></label><label>Pictures a second<select id="fps"><option>24</option><option>25</option><option>30</option><option>50</option><option>60</option></select></label><label>Detail<select id="fine"><option value="1">Low, quickest</option><option value="2">High</option><option value="3">Very high, slow</option><option value="4">Highest, very slow</option></select></label><label>Line after the ball<select id="tracer"><option value="none">None</option><option value="tee">Tee shots</option></select></label></form>
     <button type="button" id="go" class="main">Make the film</button><p id="fT" class="note"></p>
     <ul id="jobs" aria-label="Films that are being made"></ul><p id="fS" role="status"></p>
-    <h3>Quick preview</h3><p class="note">Small and with little detail, to check the balls and the cameras first.</p><div class="row"><select id="part" aria-label="What to preview"></select><button type="button" id="try">Preview</button></div><p id="pT" class="note"></p>
+    <div class="online" hidden><label class="tick"><input type="checkbox" id="auto"> Film each hole as soon as it is ready</label><label id="gL" hidden>Made by<select id="gen"></select></label></div>
+    <div id="quick"><h3>Quick preview</h3><p class="note">Small and with little detail, to check the balls and the cameras first.</p><div class="row"><select id="part" aria-label="What to preview"></select><button type="button" id="try">Preview</button></div><p id="pT" class="note"></p></div>
   </aside>
+</main>
+<main id="link" hidden>
+  <h2>Devices</h2><p id="lS" role="status"></p>
+  <section id="lNew">
+    <p>Save your rounds on a server, and you can mark the balls on your phone while a computer at home makes the film. Without one they stay in this browser. It is the same kind of server as the golf game uses. Whoever runs it can read your rounds.</p>
+    <form id="lUse"><label>Address of the server<input id="lAt" list="lKnown" placeholder="https://" autocomplete="off" autocapitalize="none" spellcheck="false"><datalist id="lKnown"></datalist></label><label>Its password, if it has one<input id="lPass" type="password" autocomplete="off"></label>
+      <p><button type="button" id="lBegin" class="main">Save my rounds there</button></p><h3>Do you have rounds there already?</h3><label>Code from your other device<input id="lCode" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false" required></label><p><button>Link this device</button></p></form>
+  </section>
+  <section id="lOn" hidden>
+    <p id="lWhere"></p><ul id="lList"></ul><h3>Link one more</h3><p>For another phone or computer, open this page there and write the code under Devices. The computer that makes the films is linked with a command.</p><p><button type="button" id="lShow" class="main">Show a code</button></p>
+    <div id="lNow" hidden><p>The code works once, within ten minutes: <strong id="lIs"></strong></p><p>To let a computer make the films, install the program there first, as <a href="https://github.com/osbe/golf/blob/main/film/README.md">the guide</a> says. Then write this in its folder:</p><pre id="lCmd"></pre></div>
+  </section>
 </main>
 <script src="/js/util.js"></script><script src="/js/lang.js"></script><script src="/js/course.js"></script><script src="/js/rivals.js"></script><script src="/js/physics.js"></script><script src="/js/courses.js"></script><script src="/js/site.js"></script>
 <script src="/film/round.js"></script><script src="/film/shots.js"></script><script src="/film/card.js"></script><script src="/film/page.js"></script>
