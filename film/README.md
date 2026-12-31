@@ -102,7 +102,15 @@ A game has to draw 60 pictures a second. A film doesn't, so it draws the same co
 - **Colours** are set at the end, as for a real film. The greens are calmer than in the game.
 - **The ball** shines a little when it is high up, so that it can be followed against the clouds. It is as large as it really is, also far away, and the cameras zoom in to show it.
 
-The game itself looks as before. With two graphics cards on Linux, the one from Nvidia is used.
+The game itself looks as before.
+
+## Which graphics card is used
+
+The page shows it under the progress of the film, and warns you if it is none.
+
+- **Linux with a card from Nvidia:** that card, if its drivers are installed.
+- **Linux with two cards, none of them from Nvidia:** the one that Linux picks, which may be the slower one. Setting `DRI_PRIME=1` when you start the program usually gives the other one.
+- **Windows and Mac:** the program asks for the fastest one, but the system decides.
 
 ## What is real and what is not
 
