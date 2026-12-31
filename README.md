@@ -42,7 +42,7 @@ Film your round is a program of its own in this repository. You show on a map wh
 It runs on your own computer, and your round stays there. It needs Node 22 or newer, Google Chrome, [ffmpeg](https://ffmpeg.org) and a graphics card. The program is one file, which you can put anywhere:
 
 ```bash
-curl -O https://osbe.github.io/golf/film/golf-film.mjs
+curl -fO https://osbe.github.io/golf/film/golf-film.mjs
 node golf-film.mjs
 ```
 

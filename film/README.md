@@ -14,7 +14,7 @@ It is a program that you run on your own computer. There is no service to sign u
 The program is one file. Download [golf-film.mjs](https://osbe.github.io/golf/film/golf-film.mjs), or fetch it with a command, put it anywhere and start it:
 
 ```bash
-curl -O https://osbe.github.io/golf/film/golf-film.mjs
+curl -fO https://osbe.github.io/golf/film/golf-film.mjs
 node golf-film.mjs
 ```
 
