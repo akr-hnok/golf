@@ -4,6 +4,8 @@ A 3D golf game for the browser, on models of real courses in the south of Sweden
 
 **[Play it now](https://osbe.github.io/golf/)**, on a computer or a phone. There is nothing to install and no account to make.
 
+Have you played one of the courses for real? Then you can also [make a film of your round](#film-your-own-round).
+
 ![The tee of the 16th at Carlskrona, with the sea along the right side](docs/carlskrona-16.jpg)
 
 ## What is in it
@@ -30,6 +32,23 @@ A 3D golf game for the browser, on models of real courses in the south of Sweden
 Playing alone, against the computer or on one device needs no server. Online games, friends, monthly tours and linked devices do, and anyone can run one. The game has no server of its own: open an invitation from a friend, or add the address of a server under Multiplayer.
 
 Each browser works out its own shots and tells its own scores, so play with people you trust. Whoever runs a server can see your name and your IP address.
+
+## Film your own round
+
+![A picture from a film: the golfer on the tee of the 4th at Ronneby](docs/film.jpg)
+
+Film your round is a program of its own in this repository. You show on a map where each ball lay when you played one of the courses, and it makes a film of your round, up to 4K, with cameras as on television. You need not play the game to use it.
+
+It runs on your own computer, and your round stays there. It needs Node 22 or newer, Google Chrome, [ffmpeg](https://ffmpeg.org) and a graphics card:
+
+```bash
+git clone https://github.com/osbe/golf.git
+cd golf
+npm ci --prefix film
+node film/film.js
+```
+
+A page opens where you place the balls and ask for the film. A whole round in the best quality takes hours, so make a quick preview first. You can close the page while the film is made. [The guide](film/README.md) has the rest.
 
 ## Run the game yourself
 
@@ -66,6 +85,7 @@ Plain JavaScript and [three.js](https://threejs.org), without a framework. The s
 | --- | --- |
 | `js`, `css`, `index.html` | The game |
 | `server` | The server for online play |
+| `film` | Film your round, which shares the folder `js` with the game |
 | `test` | The tests, also in a real browser. GitHub runs them on every push |
 | `tools` | Building courses from map data, and making a release |
 | `helm` | The chart for running the server in Kubernetes |
@@ -79,7 +99,7 @@ Plain JavaScript and [three.js](https://threejs.org), without a framework. The s
 - [Hosting](docs/hosting.md): releases, servers and backup
 - [Research a new course](docs/new-course.md): from the name of a club to a course that can be played
 - [Building a course](tools/README.md) from open data
-- [Film your round](film/README.md): a program of its own in this repository, which makes a film of a round you have played on one of the courses
+- [Film your round](film/README.md): how to make a film of a round you have played, and how the program works
 
 The courses are unofficial models, not made by or with the clubs.
 
