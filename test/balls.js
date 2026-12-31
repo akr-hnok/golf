@@ -1,5 +1,5 @@
-// node test/balls.js [part of 2]: the balls that the film's page suggests, see W.suggest in tools/film/round.js. On every hole, for good and bad scores: all are there, none in water or outside, the right number of them on the green, and those that the player has placed stay.
-const fs = require('fs'), path = require('path'), assert = require('assert'), G = require('./parts/game.js')('replay'); new Function('G', fs.readFileSync(path.join(__dirname, '../tools/film/round.js'), 'utf8'))(G); const W = G.round, part = +process.argv[2] || 0; let n = 0, took = 0, slow = 0, turn = 0;
+// node test/balls.js [part of 2]: the balls that the film's page suggests, see W.suggest in film/round.js. On every hole, for good and bad scores: all are there, none in water or outside, the right number of them on the green, and those that the player has placed stay.
+const fs = require('fs'), path = require('path'), assert = require('assert'), G = require('../film/engine.js'); const W = G.round, part = +process.argv[2] || 0; let n = 0, took = 0, slow = 0, turn = 0;
 for (let c = 1; c < G.COURSES.length; c++) for (const [i, { par }] of G.LIST[c - 1].holes.entries()) {
   if (part && i % 2 !== part - 1) continue; const h = G.COURSES[c].make(i, 3, 1), pin = h.world(h.pin.x, h.pin.z), at = p => { const [x, z] = h.loc(...p); return { x, z }; }, again = turn++ % 7;
   for (const [j, [score, putts]] of [[par - 1, null], [par, 2], [par + 1, null], [par + 1, 3], [par + 2, 2], [par + 4, 1], [par, 0]].entries()) {

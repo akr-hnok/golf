@@ -54,13 +54,19 @@ This checks that putts go as far as the meter says, and that long shots don't ru
 node test/film.js
 ```
 
-This puts balls on a few holes of every course, as in [a film of a real round](film.md), and checks that the shots go from each to the next and that the last one drops. It does not make a film, as that needs ffmpeg and takes long.
+This puts balls on a few holes of every course, as in [a film of a real round](../film/README.md), and checks that the shots go from each to the next and that the last one drops. It does not make a film, as that needs ffmpeg and takes long.
 
 ```bash
 node test/balls.js
 ```
 
 This checks the balls that the film's page suggests, on every hole of every course. `node test/balls.js 1` and `node test/balls.js 2` take half of the holes each, so they can run side by side.
+
+```bash
+node test/queue.js
+```
+
+This checks the queue of the films: their order, that one that fails or is stopped does not hold up the next, and that they go on after a restart. Then it starts the film program without ffmpeg and talks to it as its page does. No film is made.
 
 ```bash
 node test/tour.js

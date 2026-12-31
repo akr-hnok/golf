@@ -1,0 +1,8 @@
+{
+  "name": "film-your-round",
+  "private": true,
+  "description": "Makes a film of a round of golf you have played. It draws the film in the Chrome that is already installed",
+  "scripts": { "start": "node film.js" },
+  "engines": { "node": ">=22" },
+  "dependencies": { "playwright-core": "1.66.1" }
+}
