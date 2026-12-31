@@ -16,6 +16,7 @@
   <form id="about">
     <label>Course <select id="course"></select></label><label>Tee <select id="tee"></select></label><label>Player <input id="name" maxlength="30"></label><label>Date <input id="date" type="date"></label><label>Weather <select id="sky"><option value="0">From morning to evening</option><option value="1">Mist</option><option value="2">Clear</option><option value="3">Evening</option><option value="4">Grey</option></select></label>
   </form>
+  <section id="first" hidden><h3>The film</h3><p class="note" id="firstT"></p></section>
   <p class="row"><button type="button" class="main" id="toMap">Go to the holes</button><button type="button" id="toSheet">Write the whole scorecard first</button></p>
   <section id="full"><p>It fills itself in as you go through the holes. You can also write here, with penalties counted in the score. They are marked on the holes. Holes without a score are not in the film.</p><div id="sheet"></div><p><strong id="total"></strong></p></section>
   <p class="online" hidden><button type="button" id="away">Delete the round</button></p>
@@ -39,7 +40,7 @@
     <form id="how"><label>Size<select id="size"><option value="1280x720">1280 x 720, HD</option><option value="1920x1080">1920 x 1080, Full HD</option><option value="2560x1440">2560 x 1440</option><option value="3840x2160">3840 x 2160, 4K</option></select></label><label>Pictures a second<select id="fps"><option>24</option><option>25</option><option>30</option><option>50</option><option>60</option></select></label><label>Detail<select id="fine"><option value="1">Low, quickest</option><option value="2">High</option><option value="3">Very high, slow</option><option value="4">Highest, very slow</option></select></label><label>Line after the ball<select id="tracer"><option value="none">None</option><option value="tee">Tee shots</option></select></label></form>
     <button type="button" id="go" class="main">Make the film</button><p id="fT" class="note"></p>
     <ul id="jobs" aria-label="Films that are being made"></ul><p id="fS" role="status"></p>
-    <div class="online" hidden><label class="tick"><input type="checkbox" id="auto"> Film each hole as soon as it is ready</label><label id="gL" hidden>Made by<select id="gen"></select></label></div>
+    <div class="online" hidden><label class="tick" id="autoL"><input type="checkbox" id="auto"> Film each hole as soon as it is ready</label><label id="gL" hidden>Made by<select id="gen"></select></label></div>
     <div id="quick"><h3>Quick preview</h3><p class="note">Small and with little detail, to check the balls and the cameras first.</p><div class="row"><select id="part" aria-label="What to preview"></select><button type="button" id="try">Preview</button></div><p id="pT" class="note"></p></div>
   </aside>
 </main>
