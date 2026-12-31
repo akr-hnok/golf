@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="/film/page.css">
 </head>
 <body>
-<header><h1>Film your round</h1><button type="button" id="tRounds">All rounds</button><nav hidden><button type="button" id="tMap">Holes</button><button type="button" id="tFilm">Film</button><button type="button" id="tCard">Scorecard</button></nav><p id="which1"></p><span id="saved" role="status"></span><button type="button" id="tLink" class="online" hidden>Devices</button></header>
+<header><h1>Film your round</h1><button type="button" id="tRounds" data-i="rounds">All rounds</button><nav hidden><button type="button" id="tMap" data-i="map">Holes</button><button type="button" id="tFilm" data-i="film">Film</button><button type="button" id="tCard" data-i="card">Scorecard</button></nav><p id="which1"></p><span id="saved" role="status"></span><button type="button" id="tLink" data-i="link" class="online" hidden>Devices</button></header>
 <main id="rounds" hidden><div class="top"><h2>Your rounds</h2><div class="row"><label class="online" id="load" hidden>Open a file<input type="file" id="lFile" accept=".json,application/json"></label><button type="button" id="new" class="main">New round</button></div></div><ul id="rL"></ul></main>
 <main id="card" hidden>
   <h2 id="cT">Scorecard</h2>
@@ -22,7 +22,7 @@
 </main>
 <main id="map" hidden>
   <div id="holes" class="strip" role="group" aria-label="Holes"></div>
-  <section><canvas id="view" tabindex="0" aria-label="Map of the hole"></canvas><div id="zoom"><button type="button" id="zIn" aria-label="Closer">+</button><button type="button" id="zOut" aria-label="Further away">−</button><button type="button" id="zAll">Whole hole</button><button type="button" id="zGreen">Green</button></div></section>
+  <section><canvas id="view" tabindex="0" aria-label="Map of the hole"></canvas><div id="zoom"><button type="button" id="zIn" aria-label="Closer">+</button><button type="button" id="zOut" aria-label="Further away">−</button><button type="button" id="zAll" data-i="all" aria-label="Whole hole" title="Whole hole"></button><button type="button" id="zGreen" data-i="green" aria-label="Green" title="Green"></button></div></section>
   <aside>
     <div class="head"><button type="button" id="hB" aria-label="The hole before">‹</button><h2 id="hT"></h2><span id="hN"></span><button type="button" id="hF" aria-label="The next hole">›</button></div>
     <div id="play" hidden><p id="pQ" role="status"></p><p id="pE" class="note"></p><div id="pB"></div></div>

@@ -53,18 +53,20 @@ The page is also at https://osbe.github.io/golf/film/, so you can use it on a ph
 
 ### On the course
 
-On a phone each hole is marked shot by shot. The map fills the screen, and the buttons below it ask for one thing at a time:
+On a phone each hole is marked shot by shot. The map fills the screen, and the row of buttons below it is about one thing at a time:
 
-1. Hit, and press **Add shot**. The first one is always from the tee you chose.
-2. From the second shot on it asks where you hit from: **I hit from here** takes it from the GPS, or tap on the map. This is also where the last shot ended, so that one is then done too.
-3. Choose the club, and how the ball flew if it was not the usual way.
-4. Tap on the map where the ball ended. Or press **Mark the end later** and put the phone away. When you are at the ball, press **I am at the ball**, or just hit and add the next shot.
+1. Hit, and press **Shot 1**, the button with a plus. The first one is always from the tee you chose.
+2. From the second shot on it asks where you hit from: **From here** takes it from the GPS, or tap on the map. This is also where the last shot ended, so that one is then done too.
+3. Choose the club, and how the ball flew if it was not the usual way. The likely club is chosen already. Swipe for the others.
+4. Tap on the map where the ball ended. Or press **Mark later** and put the phone away. When you are at the ball, press **At the ball**, or just hit and add the next shot.
 
-A ball in water or out of bounds gets its penalty by itself, and the page asks where you dropped. For another penalty, press the shot in the list and tick **It cost a penalty**. When the ball lies on the green, only say how many putts you needed. Where they lay is then worked out, but you can also mark each one. Drag the flag to where it stood first. If a shot goes straight in, press **It went in**.
+A ball in water or out of bounds gets its penalty by itself, and the page asks where you dropped. For another penalty, press **Shots**, then the shot, and tick **It cost a penalty**. When the ball lies on the green, only say how many putts you needed. Where they lay is then worked out, but you can also mark each one. Drag the flag to where it stood first. If a shot goes straight in, press **Went in**.
+
+Did you count wrong? A hole that is ready can still be changed. **Putt** adds a putt. Drag its ball to where it lay. **Not in yet** opens the hole again from the last shot. For any other shot, press **Shots** and then the shot, and choose **Shot before this** if you forgot one before it, or **Remove**.
 
 The blue dot is where the phone is, with a ring as large as the GPS is unsure. That is a few metres at best, so drag a ball that came out wrong. The page only asks the phone for its place while such a hole is on the screen, and no other places than those of the balls and the flag are saved or sent.
 
-**Fill in the rest afterwards** goes back to the suggested balls, for a hole you did not have time to mark. A computer shows them from the start, and there the button is called **Mark shot by shot as I play**.
+**Fill in the rest afterwards**, under **Shots**, goes back to the suggested balls, for a hole you did not have time to mark. A computer shows them from the start, and there the button is called **Mark shot by shot as I play**.
 
 Put the page on the home screen, from the menu of the browser, and it opens as an app. On an iPhone, do that before you link the phone under Devices, as the app there does not share its rounds with the browser.
 
