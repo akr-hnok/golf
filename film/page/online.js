@@ -38,4 +38,6 @@ $('lBegin').onclick = doing(async () => { await D.begin(...server()); return D.n
 $('lShow').onclick = doing(async () => { const c = await D.code(), t = c.replace(/^(.)(.{4})(.*)$/, '$1-$2-$3'); $('lNow').hidden = false; $('lIs').textContent = t; $('lCmd').textContent = `node film/film.js link ${D.me.at} ${t}`; });
 $('lList').onclick = e => { const b = e.target.closest('button'), id = +b?.dataset.id; if (b && confirm(id === D.me.you ? 'Unlink this device? The rounds stay in this browser.' : 'Remove this device?')) doing(() => D.remove(id))(); };
 links(); setInterval(() => { if (document.visibilityState === 'visible') D.sync(); }, 15000); document.addEventListener('visibilitychange', () => D.sync()); addEventListener('online', () => D.sync()); D.sync();
+// Opens without a connection the next time, see sw.js. And the browser is asked not to clear the rounds away when it needs room
+{ const v = document.querySelector('meta[name=mark]')?.content; if (v && navigator.serviceWorker) navigator.serviceWorker.register('sw.js?v=' + v).catch(() => {}); navigator.storage?.persist?.().catch(() => {}); }
 }

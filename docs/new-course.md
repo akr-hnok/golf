@@ -135,6 +135,7 @@ env/bin/python tools/course.py more build
 The name of its file, `OUT` in `config.py`, may only have the letters a to z, as the game doesn't hand out others. A new course is named in all these places:
 
 - `tools/courses.js`, **last in the list**, as saved rounds know a course by its place. Then run `node tools/courses.js`
+- `film/page/live.js`: the middle of the course in `L.MIDDLE`, the same as `LA,LO`, for the GPS
 - `index.html`: a line with `rel="later"`, the credits at the bottom, and the number of courses in the description
 - `js/menu.js`: the short line about it in `PLACES`, and its Swedish in `js/sv.js`. A course outside Blekinge also goes in `AWAY`, on the same line
 - `js/words.js`, only if it belongs to the Blekinge Tour. Think twice, as tours that are going on have the old list

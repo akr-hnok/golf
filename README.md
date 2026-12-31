@@ -50,7 +50,7 @@ node film/film.js
 
 A page opens where you place the balls and ask for the film. A whole round in the best quality takes hours, so make a quick preview first. You can close the page while the film is made.
 
-The page is also at **https://osbe.github.io/golf/film/**. There you can mark the balls on your phone while you play, and the computer at home films each hole as it is ready. [The guide](film/README.md) has the rest.
+The page is also at **https://osbe.github.io/golf/film/**. There you can mark each shot on your phone while you play, with the GPS if you like, and the computer at home films each hole as it is ready. [The guide](film/README.md) has the rest.
 
 ## Run the game yourself
 

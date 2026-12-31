@@ -1,0 +1,15 @@
+// Lets the page of Film your round open without a connection, as sw.js does for the game. The browser runs it beside the page and asks it for every file. Only on GitHub Pages.
+// The page registers it as sw.js?v= and the mark in the page. Each version saves all files that the page names, also the courses, or nothing at all, and then removes the version before.
+const V = new URL(location).searchParams.get('v') || '0', KIND = 'golf-film-', NAME = KIND + V, HOME = new URL('./', location).href, saved = u => caches.match(u, { cacheName:NAME, ignoreVary:true });
+const get = async u => { const r = await fetch(u, { cache:'no-cache' }); if (!r.ok) throw new Error(u + ' ' + r.status); return r; };
+const fill = async () => {
+  const page = await get(HOME), html = await page.clone().text(); if (!html.includes(`<meta name="mark" content="${V}">`)) throw new Error('The page is another version'); const c = await caches.open(NAME), before = (await caches.keys()).filter(k => k.startsWith(KIND) && k !== NAME), all = new Set();
+  const take = async u => { if (/\?v=/.test(u)) for (const k of before) { const r = await (await caches.open(k)).match(u, { ignoreVary:true }); if (r) return c.put(u, r); } await c.add(u); }, add = (u, from) => { const x = new URL(u, from); if (x.origin === location.origin && !x.hash) all.add(x.href); };   // a file with the same mark is the same file
+  for (const m of html.matchAll(/<(?:script|link)\b[^>]*?\b(?:src|href)="([^"]+)"/g)) add(m[1], HOME); const css = [...all].filter(u => /\.css\b/.test(u)); await Promise.all(css.map(take)); for (const u of css) for (const m of (await (await saved(u)).text()).matchAll(/url\(([^)#]+)\)/g)) if (!m[1].startsWith('data:')) add(m[1].replace(/["']/g, ''), u);
+  await Promise.all([...all].filter(u => !css.includes(u)).map(take)); await c.put(HOME, page);   // the page last: it is only used once all the rest is there
+};
+addEventListener('install', e => e.waitUntil(fill().then(() => skipWaiting(), async x => { await caches.delete(NAME); throw x; })));
+addEventListener('activate', e => e.waitUntil((async () => { for (const k of await caches.keys()) if (k.startsWith(KIND) && k !== NAME) await caches.delete(k); await clients.claim(); })()));
+// The page comes from the server, so that a new version always gets through. The saved one if there is no good answer, or none in four seconds, as on a course with a weak signal
+const start = async req => { const net = fetch(req), good = net.then(async r => r.ok ? r : await saved(HOME) || r, async x => { const r = await saved(HOME); if (r) return r; throw x; }); return Promise.race([good, new Promise(f => setTimeout(f, 4000)).then(async () => await saved(HOME) || good)]); };
+addEventListener('fetch', e => { const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin) return; if (e.request.mode === 'navigate') { if (u.href.split(/[?#]/)[0] === HOME) e.respondWith(start(e.request)); return; } e.respondWith(saved(e.request).then(r => r || fetch(e.request))); });
