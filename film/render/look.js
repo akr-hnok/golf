@@ -2,7 +2,7 @@
 // A picture is the mean of many, taken while the shutter is open and each a fraction of a pixel to the side. That gives motion blur and smooth edges, and evens out the grain in soft shadows and light in the air.
 {
 const T = THREE, S = G.scene, Go = G.golfer, U = S.u, V = (x, y, z) => new T.Vector3(x, y, z), L = h => new T.Color(h).convertSRGBToLinear(), K = window.Look = {}, half = { type:T.HalfFloatType, minFilter:T.LinearFilter, magFilter:T.LinearFilter };
-let raw, W, H, hdr, sum, haze, glow, n = 0, seed = 0, on = false;
+let raw, W, H, hdr, sum, haze, glow, n = 0, seed = 0, on = false, mirrored = false;
 
 // ---- Shade ---- one large shadow map for all of the hole, drawn once, as the sun stands still. The edge of a shadow is sharp by the foot of a tree and softer the farther it falls, as the sun is a disc
 const Q = { uSh:{ value:null }, uShM:{ value:new T.Matrix4() }, uShK:{ value:new T.Vector3() }, uToSun:U.uSun, uSeed:{ value:0 } };   // uShK: how much of the map is one metre, across and up, and how many metres deep it is
@@ -180,7 +180,7 @@ const view = (sc, c) => {            // one sample: the scene, the light in the 
 // ---- One picture ----
 const halton = (i, b) => { let f = 1, r = 0; for (; i; i = Math.floor(i / b)) { f /= b; r += f * (i % b); } return r; }, was = { m:new T.Matrix4(), l:[] }, now = new T.Matrix4(), a = V(), b = V(); let fast = 0;
 K.count = (fine, hot) => Math.min(24, Math.max(2, fine * fine, hot ? 16 : 0, Math.ceil(fast * 1.3 / 5)));   // samples for the next picture: more when something moves fast, so that a club is a smear and not a row of clubs
-K.begin = () => { n = 0; S.r.setRenderTarget(sum); S.r.setClearColor(0, 0); S.r.clear(); S.r.setRenderTarget(null); };
+K.begin = () => { n = 0; mirrored = false; S.r.setRenderTarget(sum); S.r.setClearColor(0, 0); S.r.clear(); S.r.setRenderTarget(null); };
 K.sample = (dt, wind) => { seed++; Q.uSeed.value = seed % 256; { const b = S.ball.position; S.ball.material.emissive.setScalar(.023 + 1.6 * G.smooth(.5, 4, b.y - G.play.hole.hAt(b.x, b.z))); } S.cam.setViewOffset(W, H, halton(1 + seed % 64, 2) - .5, halton(1 + seed % 64, 3) - .5, W, H); S.render(dt, wind); };   // high up the ball shines, or its shaded side would be lost against the clouds
 K.finish = () => {
   const r = S.r, d = F.down.uniforms, u = F.up.uniforms, e = F.last.uniforms; let from = sum; glow.forEach((t, i) => { d.uPic.value = from.texture; d.uPx.value.set(1 / from.width, 1 / from.height); d.uGain.value = i ? 1 : 1 / n; d.uCut.value = i ? 0 : .9; draw(F.down, t); from = t; });
@@ -190,7 +190,14 @@ K.finish = () => {
   l.forEach((p, i) => { const o = was.l[i]; if (!o || !p) return; a.copy(i > 1 ? o : p).applyMatrix4(now); b.copy(o).applyMatrix4(was.m); if (Math.abs(b.x) < 1.2 && Math.abs(b.y) < 1.2) fast = Math.max(fast, Math.hypot((a.x - b.x) * W / H, a.y - b.y) * 270); }); was.l = l; was.m.copy(now);
 };
 // The finished picture, read from the graphics card itself. The canvas of the page now and then gives the picture before, or one that is half done. The card has the lowest row first
-let done, bytes; K.read = to => { S.r.readRenderTargetPixels(done, 0, 0, W, H, bytes); const row = W * 4; for (let y = 0; y < H; y++) to.set(bytes.subarray(y * row, (y + 1) * row), (H - 1 - y) * row); };
+// It takes its time, so ask() only orders the picture, and the card goes on with the next one meanwhile. What it answers is called with where to put the picture, and waits until it is there. In the order they were asked for, one at a time
+let done, bytes; const spare = []; K.ask = () => {
+  const r = S.r, g = r.getContext(), pack = g.PIXEL_PACK_BUFFER; let b = spare.pop(); if (b) g.bindBuffer(pack, b); else { g.bindBuffer(pack, b = g.createBuffer()); g.bufferData(pack, W * H * 4, g.STREAM_READ); } r.setRenderTarget(done); g.readPixels(0, 0, W, H, g.RGBA, g.UNSIGNED_BYTE, 0); g.bindBuffer(pack, null); r.setRenderTarget(null); const s = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0); g.flush();
+  return async to => {
+    for (let k; (k = g.clientWaitSync(s, 0, 0)) !== g.ALREADY_SIGNALED && k !== g.CONDITION_SATISFIED;) { if (k === g.WAIT_FAILED || g.isContextLost()) throw new Error('The graphics card gave up. Try a lower --fine or --size'); await new Promise(f => setTimeout(f, 1)); } g.deleteSync(s);
+    g.bindBuffer(pack, b); g.getBufferSubData(pack, 0, bytes); g.bindBuffer(pack, null); spare.push(b); const row = W * 4; for (let y = 0; y < H; y++) to.set(bytes.subarray(y * row, (y + 1) * row), (H - 1 - y) * row);
+  };
+};
 K.dress = (h, wide, high) => {       // once, when the hole is there
   const r = S.r; W = wide; H = high; raw = r.render.bind(r); const target = (w, d, o) => new T.WebGLRenderTarget(Math.max(2, w | 0), Math.max(2, d | 0), { ...half, depthBuffer:false, ...o });
   hdr = target(W, H, { depthBuffer:true, stencilBuffer:true, samples:4 }); hdr.depthTexture = new T.DepthTexture(W, H, T.UnsignedInt248Type, undefined, undefined, undefined, undefined, undefined, undefined, T.DepthStencilFormat); sum = target(W, H, { type:T.FloatType }); done = target(W, H, { type:T.UnsignedByteType }); done.texture.encoding = T.sRGBEncoding; bytes = new Uint8Array(W * H * 4); haze = target(W / 2, H / 2); glow = [2, 4, 8, 16, 32, 64].map(k => target(W / k, H / k));
@@ -198,6 +205,8 @@ K.dress = (h, wide, high) => {       // once, when the hole is there
   makeLawn(h); S.carpet.visible = false; const mats = S.carpet.material; mats.fragmentShader = 'varying float vT; void main(){ gl_FragColor=vec4(vec3(.5*pow(2.*clamp(vT,.36,.65),2.2)),1.); }'; mats.needsUpdate = true;   // it darkens what is behind it, and here that is light and not yet a picture
   S.ball.geometry = new T.SphereGeometry(G.BALL_R, 64, 40); S.ball.scale.setScalar = () => S.ball.scale.set(1, 1, 1);   // as large as it really is, also far away. The cameras come closer instead
   S.rt.setSize(W, H); S.rt.samples = 4; S.burst = K.burst; air.material.uniforms.uHigh.value = H / 2; const m = S.mood; F.haze.uniforms.uThick.value = (.0007 + .004 * m.mist + .0011 * G.smooth(.55, .2, U.uSun.value.y)) * (1 - m.dull); F.haze.uniforms.uLow.value = S.air[1];
-  r.render = (sc, c) => c === S.cam ? view(sc, c) : raw(sc, c);
+  // What the water mirrors is drawn once for each picture and not for each sample, as it is a whole landscape more and is only seen through ripples. The next samples look at it from where it was drawn
+  const clear = r.clear.bind(r), from = new T.Matrix4(); r.clear = (...a) => { if (!mirrored || r.getRenderTarget() !== S.rt) clear(...a); };
+  r.render = (sc, c) => { if (c === S.cam) return view(sc, c); if (c === S.vcam) { if (mirrored) return S.texM.copy(from); mirrored = true; from.copy(S.texM); } raw(sc, c); };
 };
 }

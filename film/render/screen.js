@@ -4,7 +4,7 @@
 const play = G.play, S = G.scene, Go = G.golfer, { clamp, smooth } = G, V = G.view, K = G.cameras, E = window.Look, plain = G.reel.cuts, SEEN = .45, OPEN = 6.4, F = window.Film = {};   // SEEN: seconds to fade in and out. OPEN: seconds from high above down to the player
 const MARKS = d => ['Albatross', 'Eagle', 'Birdie', 'Par', 'Bogey', 'Double bogey', 'Triple bogey'][d + 3] || (d < 0 ? 'Better than an albatross' : `${d} over par`), rel = n => n ? (n > 0 ? '+' : '−') + Math.abs(n) : 'E', near = m => m < 20 ? m.toFixed(1) + ' m' : Math.round(m) + ' m';
 const until = async f => { while (!f()) await new Promise(r => setTimeout(r, 20)); };
-let C, X, shot, o, frames, sounds, words, fade, sent;   // o: what Film.hole was asked. words: what is drawn over the picture now
+let C, X, shot, o, frames, sounds, words, fade, sent, due;   // due: pictures on their way. o: what Film.hole was asked. words: what is drawn over the picture now
 
 // ---- Words over the picture ---- in points, as if it were 1080 high. The signs are to the right, as the player stands to the left
 const GREEN = '#0d3a29', TILE = '#fbfaf4', INK = '#14201a', SOFT = '#cfe0d2', YELLOW = '#ffd23e', RED = '#c4122f', font = (w, s, f = 'Barlow Condensed') => X.font = `${w} ${s}px '${f}',sans-serif`;
@@ -17,8 +17,8 @@ const DRAW = {
     parts.forEach((p, k) => { const y = top + k * 330; box(x, y, wide, 306, TILE); box(x, y, wide, 74, GREEN); font(600, 34); for (const [t, d, c] of [['Hole', 50, '#fff'], ['Par', 124, INK], ['Score', 214, INK], ['Putts', 284, INK]]) text(t, x + 22, y + d, c); p.forEach((q, i) => { const m = x + 190 + cell * (i + .5), d = q.score - q.par; font(600, 38); text(q.n, m, y + 50, '#fff', 'center'); text(q.par, m, y + 124, INK, 'center'); text(q.putts ?? '', m, y + 284, INK, 'center'); font(700, 50); text(q.score, m, y + 217, d < 0 ? RED : INK, 'center'); X.strokeStyle = d < 0 ? RED : INK; X.lineWidth = 3; for (let e = 0; e < Math.min(2, Math.abs(d)); e++) { const r = 33 - e * 7; X.beginPath(); if (d < 0) X.arc(m, y + 200, r, 0, 7); else X.rect(m - r, y + 200 - r, r * 2, r * 2); X.stroke(); } });
       const m = x + 190 + cell * (p.length + .5), s = f => p.reduce((a, q) => a + (q[f] || 0), 0); font(700, 38); text(two ? k ? 'In' : 'Out' : 'Total', m, y + 50, YELLOW, 'center'); text(s('par'), m, y + 124, INK, 'center'); text(s('score'), m, y + 214, INK, 'center'); if (p.some(q => q.putts != null)) text(s('putts'), m, y + 284, INK, 'center'); }); font(700, 64); text(w.total, x, top + parts.length * 330 + 54, YELLOW); },
 };
-const over = () => {
-  const k = o.high / 1080, W = o.wide / k; X.save(); X.scale(k, k); if (o.sofar) { const t = o.sofar; font(600, 34); const w = X.measureText(t).width + 36; X.shadowColor = '#0006'; X.shadowBlur = 14; box(W - 64 - w, 48, w, 54, GREEN); X.shadowBlur = 0; text(t, W - 64 - w / 2, 87, '#fff', 'center'); }
+const now = () => ({ words, fade, frames, sofar:o.sofar }), over = ({ words, fade, frames, sofar }) => {   // now: what is to be drawn over this picture, as the film has gone on when it comes from the card
+  const k = o.high / 1080, W = o.wide / k; X.save(); X.scale(k, k); if (sofar) { const t = sofar; font(600, 34); const w = X.measureText(t).width + 36; X.shadowColor = '#0006'; X.shadowBlur = 14; box(W - 64 - w, 48, w, 54, GREEN); X.shadowBlur = 0; text(t, W - 64 - w / 2, 87, '#fff', 'center'); }
   if (words) { X.globalAlpha = clamp((frames / o.fps - words.at) / SEEN) * clamp(((words.end ?? 1e9) - frames / o.fps) / SEEN); DRAW[words.kind](words, W); X.globalAlpha = 1; } X.restore(); if (fade > 0) { X.fillStyle = `rgba(0,0,0,${fade})`; X.fillRect(0, 0, o.wide, o.high); }
 };
 const say = (kind, w, sec) => { const at = frames / o.fps; words = w && { kind, ...w, at, end:sec && at + sec }; };
@@ -26,11 +26,13 @@ const say = (kind, w, sec) => { const at = frames / o.fps; words = w && { kind, 
 // ---- One picture ---- drawn larger than the film, made smaller for smooth edges, and sent to the tool
 const PARTS = 4, post = d => Promise.all(Array.from({ length:PARTS }, async (_, i) => { const n = d.length / PARTS, a = await fetch('/film/frame', { method:'POST', headers:{ 'x-film':o.key, 'x-part':i }, body:new Blob([d.subarray(i * n, (i + 1) * n)]) }), r = await a.json(); if (!a.ok) throw new Error(r.error); }));   // a Blob goes to the tool many times quicker than the bytes themselves
 let kept = 0; const tidy = n => { if ((kept += n) > 3e8) { kept = 0; self.gc?.(); } };   // but the browser keeps them until it clears its memory, and stops at 2 GB. It can only let go of one whose answer has been read
+// While the card draws, the pictures before are on their way: words over them, and off to the tool, in order. No more than two wait, so that memory lasts
+const hand = () => { const get = E.ask(), w = now(), before = due.at(-1); const l = (async () => { await before; await get(shot.data); let D = shot.data; if (w.words || w.fade > 0 || w.sofar) { X.putImageData(shot, 0, 0); over(w); D = X.getImageData(0, 0, o.wide, o.high).data; } await sent; tidy(D.length); sent = post(D); sent.catch(() => {}); })(); l.catch(() => {}); due.push(l); };
 let late = 0;                        // seconds since the scene was drawn
 // go(seconds) moves everything on, and answers false when there is nothing more to film. The shutter is open for half of the time of a picture, and the samples are spread over that. A picture never has two cameras in it
 const frame = async go => {
   const q = play.reel?.q, n = E.count(o.fine, q > -.06 && q < .12 && !play.club.putter), d = .5 / o.fps, on = t => { late += t; return go(t) !== false; }; let cam; E.begin();
-  for (let i = 0; i < n; i++) { if (!on(d / n)) return false; const k = play.reel?.k; if (i && k !== cam) continue; cam = k; E.sample(late, play.breeze); late = 0; } on(d); E.finish(); E.read(shot.data); X.putImageData(shot, 0, 0); over(); const D = X.getImageData(0, 0, o.wide, o.high).data; await sent; tidy(D.length); sent = post(D); sent.catch(() => {}); frames++; return true;
+  for (let i = 0; i < n; i++) { if (!on(d / n)) return false; const k = play.reel?.k; if (i && k !== cam) continue; cam = k; E.sample(late, play.breeze); late = 0; } on(d); E.finish(); hand(); frames++; if (due.length > 2) await due.shift(); return true;
 };
 const point = (p, l) => { const c = Math.cos(l.pitch); S.cam.position.set(p.x, p.y, p.z); S.cam.lookAt(p.x + Math.sin(l.yaw) * c, p.y + Math.sin(l.pitch), p.z - Math.cos(l.yaw) * c); };
 const lens = (v = 46 * Math.PI / 180) => { const f = v * 180 / Math.PI; if (Math.abs(S.cam.fov - f) > 1e-4) { S.cam.fov = f; S.cam.updateProjectionMatrix(); } };   // how close the camera sees
@@ -39,7 +41,7 @@ const run = async (sec, f) => { const n = Math.round(sec * o.fps); let t = 0; fo
 F.info = () => { const g = S.r.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); return e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : ''; };
 // q: { key, wide, high, fps, fine, tracer, course, tee, i, hole: as in round.js, title, sub, sofar, cards: the rows of the card, or null if this is not the last hole }
 F.hole = async q => {
-  o = q; frames = 0; sounds = []; words = null; fade = 1; sent = null; const dt = 1 / o.fps, seed = G.rng(o.i * 131 + 17); Math.random = seed;   // no chance: the same round gives the same film
+  o = q; frames = 0; sounds = []; words = null; fade = 1; sent = null; due = []; const dt = 1 / o.fps, seed = G.rng(o.i * 131 + 17); Math.random = seed;   // no chance: the same round gives the same film
   C = document.createElement('canvas'); C.width = o.wide; C.height = o.high; X = C.getContext('2d', { alpha:false, willReadFrequently:true }); shot = X.createImageData(o.wide, o.high); await Promise.all(["600 40px 'Barlow Condensed'", "700 40px 'Barlow Condensed'", "500 40px Barlow"].map(f => document.fonts.load(f, 'Aå−1')));
   const c = G.COURSES[o.course], make = c.make; c.make = (...a) => { const h = make(...a), work = h.work; h.work = (function* () { yield* work; G.shots.pin(h, o.hole.pin); })(); return h; };   // the flag where it was
   G.debug.manual = true; G.audio.play = (n, v = 1) => { sounds.push([frames / o.fps, n, v]); if (n === 'leaves') E.burst(S.ball.position, 'leaf', 1); }; let there = false, over1 = false; G.old.ready = () => { there = true; }; G.old.next = () => { over1 = true; };
@@ -60,7 +62,7 @@ F.hole = async q => {
   lens();
   // a last look at the green, and the card if this was the last hole
   play.phase = 'menu'; play.page = 'home'; play.t = 0; S.ball.visible = false; S.path = []; S.focus = null; const look = async (sec, out) => { const m = play.t; await run(sec, (_, d) => { play.t += d; V.film(d); fade = out ? smooth(sec - .7, sec - .05, play.t - m) : 0; }); };
-  if (o.cards) { o.sofar = ''; say('card', { rows:o.cards.rows, head:o.cards.head, sub:o.cards.sub, total:o.cards.total }); await look(9, true); } else await look(2.6, true); await sent; return { frames, sounds, off:shots.map(s => s.off) };
+  if (o.cards) { o.sofar = ''; say('card', { rows:o.cards.rows, head:o.cards.head, sub:o.cards.sub, total:o.cards.total }); await look(9, true); } else await look(2.6, true); await due.at(-1); await sent; return { frames, sounds, off:shots.map(s => s.off) };
 };
 
 // ---- The sound ---- made afterwards. The game's own sounds are played to a context that writes them down instead, on a clock that is moved from one sound to the next
