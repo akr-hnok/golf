@@ -8,7 +8,7 @@ const device = (dir, name) => { const f = path.join(dir, FILE), was = read0(f)?.
 // Holes are filmed ahead in order from the first one that was played, as each shows the score so far. now, still and x are given, so that the test can go through a whole round in no time
 const next = (r, x, still, now) => {
   const f = r.film || {}, on = r.holes.map((q, i) => ({ q, i })).filter(e => e.q.score), ok = on.length && on.every(e => W.done(e.q)), calm = ms => on.every(e => now - (still[e.i]?.at ?? now) >= ms); if (f.ask && on.some(e => W.done(e.q)) && x.ask !== f.ask) return { film:true, ahead:[] };
-  if (!f.auto || x.ask != null) return { film:false, ahead:[] }; if (ok && on.length === r.holes.length && calm(LAST)) return { film:true, ahead:[] }; const ahead = []; for (const [k, e] of on.entries()) { if (k && on[k - 1].i !== e.i - 1 || !W.done(e.q) || now - (still[e.i]?.at ?? now) < STILL) break; ahead.push(e.i); } return { film:false, ahead };
+  if (!f.auto || x.ask != null) return { film:false, ahead:[] }; if (ok && on.length === r.holes.length && calm(LAST)) return { film:true, ahead:[] }; const ahead = []; for (const [k, e] of on.entries()) { if (k && on[k - 1].i !== e.i - 1 || !W.done(e.q) || now - (still[e.i]?.at ?? now) < STILL) break; if (!f.skip?.includes(e.i)) ahead.push(e.i); } return { film:false, ahead };
 };
 
 const online = (dir, q, { plan = require('./generator.js').plan, code = require('./generator.js').code, now = Date.now, pace = PACE } = {}) => {
@@ -29,7 +29,7 @@ const online = (dir, q, { plan = require('./generator.js').plan, code = require(
       const e = there[id], x = D.me.items[id].x; if (!e || !x) continue; const file = path.join(dir, e.f), mine = q.list().filter(j => j.opts.online === id), active = mine.filter(j => !q.over(j)); if (D.gen(r) && D.gen(r).id !== D.me.you || !r.film || !r.film.auto && !r.film.ask) { stop(active); continue; }
       const s = still[id] ||= {}; r.holes.forEach((h, i) => { const t = JSON.stringify(h); if (s[i]?.t !== t) s[i] = { t, at:now() }; }); const { film, ahead } = next(r, x, s, now()), o = { ...opts(r), online:id, file };
       if (!film && !ahead.length && !active.length) continue; mark ||= code(); const all = plan(o, r, mark).holes, part = i => plan({ ...o, early:i }, r, mark).holes[0]?.part;
-      for (const j of active) if (j.opts.early != null && j.opts.part !== part(j.opts.early)) stop([j]);   // the hole was changed while it was filmed or waited
+      for (const j of active) if (j.opts.early != null && (r.film.skip?.includes(j.opts.early) || j.opts.part !== part(j.opts.early))) stop([j]);   // the hole was changed or stopped while it was filmed or waited
       const { file:_, ...p } = o; if (film) { stop(active.filter(j => j.opts.early == null)); x.ask = r.film.ask || 0; x.job = q.add(file, p); continue; }
       for (const i of ahead) { const f = part(i); if (fs.existsSync(f) || active.some(j => j.opts.part === f)) continue; if ((tried[f] = (tried[f] || 0) + 1) <= TRIES) q.add(file, { ...p, early:i, part:f }); break; }   // one at a time, so that a change of another hole does not have to wait. One that goes wrong is tried again, and then left for the film
     }

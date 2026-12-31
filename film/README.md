@@ -74,6 +74,8 @@ Put the page on the home screen, from the menu of the browser, and it opens as a
 
 How the film is made is chosen when the round is new, as the first hole may be filmed before you play the second: the size, the pictures a second and the detail. The page remembers what you chose the last time, and says how long it takes. It can be changed under **Film** during the round, but then the holes that are ready are filmed again. Untick **Film each hole as soon as it is ready** if you only want a film when you ask for it.
 
+If you press **Stop** while a hole is filmed, the page asks what you mean. **Stop hole 5** leaves that hole until the whole film is made, and goes on with the others. **Stop all holes** films no more of the round by itself, until you tick the box again or press **Make the film**.
+
 A hole is filmed when all of its balls are placed and nothing has been changed on it for about a minute. Holes are filmed in order from the first one you played, as each shows the score so far. If you begin on the 10th and then play the 1st, the last nine are therefore filmed again. When all holes are ready the film is made by itself. If you play fewer holes, press **Make the film** when you are done.
 
 - **Without a connection** the page keeps what you do in the browser, and sends it later. It also opens without one, if it has been open for a moment with a connection before. That saves all the courses.
