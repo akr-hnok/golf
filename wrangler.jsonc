@@ -4,7 +4,7 @@
 {
   "name": "a-hana-golf",
   "main": "worker/index.js",
-  "compatibility_date": "2027-01-02",
+  "compatibility_date": "2026-12-01",
   "observability": {
     "enabled": true,
     "logs": { "enabled": true, "head_sampling_rate": 1 },
@@ -19,7 +19,8 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "a-hana-golf"
+      "database_name": "a-hana-golf",
+      "database_id": "7fbab815-9556-49f6-8caf-44d65f462d8b"
     }
   ]
 }
