@@ -9,19 +9,22 @@ let made = '', hole = null;
 // job: { id: round, i: place in the round, course, n: hole, seed, tee, wind, skill, rival, luck }
 const play = function* (j) {
   const key = [j.course, j.n, j.seed, j.tee].join(); if (key !== made) { hole = G.COURSES[j.course].make(j.n, j.seed, j.tee); made = key; yield; }
-  const h = hole, me = G.RIVALS[j.rival], r = G.rng(j.luck); let b = { x:0, z:0 }, k = 0;
+  const h = hole, me = G.RIVALS[j.rival], r = G.rng(j.luck); let b = { x:0, z:0 }, k = 0, dc = null, np = null;
   while (k < h.par + 7) {
     const surf = h.surf(b.x, b.z), g = G.ponder(h, b, j.wind, r, j.skill, me); let p; while (!(p = g.next()).done) yield;
     const s = G.sim(G.launch({ ...b, ...p.value, len:me.len, surf, hole:h, rnd:r }), h, j.wind, r); k++;
-    if (s.mode === 'cup') return k; if (s.mode === 'water') { k++; b = G.drop(h, s.dry, b); } else if (h.oob(s.x, s.z)) k++; else b = { x:s.x, z:s.z };
+    if (k === 1) { const dry = s.mode !== 'water' && !h.oob(s.x, s.z), at = s.mode === 'cup' ? 'green' : dry ? h.surf(s.x, s.z) : null;
+      if (h.par > 3 && (at === 'fairway' || at === 'green' || at === 'fringe')) dc = +G.dist(b, s).toFixed(1);
+      if (h.par === 3 && at === 'green') np = s.mode === 'cup' ? 0 : +G.dist(s, h.pin).toFixed(2); }
+    if (s.mode === 'cup') return { score:k, dc, np }; if (s.mode === 'water') { k++; b = G.drop(h, s.dry, b); } else if (h.oob(s.x, s.z)) k++; else b = { x:s.x, z:s.z };
     yield;
   }
-  return k;
+  return { score:k, dc, np };
 };
-if (inWorker) onmessage = e => { const c = G.COURSES[e.data.course]; if (!G.has(e.data.course)) importScripts(files[c.file]); const g = play(e.data); let r; while (!(r = g.next()).done); postMessage({ ...e.data, score:r.value }); };
+if (inWorker) onmessage = e => { const c = G.COURSES[e.data.course]; if (!G.has(e.data.course)) importScripts(files[c.file]); const g = play(e.data); let r; while (!(r = g.next()).done); postMessage({ ...e.data, ...r.value }); };
 else {
   let w = null, own = false, cur = null; const jobs = [], F = G.field = { busy:() => false, done() {} };
-  const slice = () => { if (!F.busy()) { const t = performance.now(); while ((cur || jobs.length) && performance.now() - t < 5) { cur ||= { j:jobs[0], g:play(jobs[0]) }; const r = cur.g.next(); if (r.done) { const j = cur.j; cur = null; jobs.shift(); F.done({ ...j, score:r.value }); } } } if (jobs.length) setTimeout(slice, 12); else own = false; };
+  const slice = () => { if (!F.busy()) { const t = performance.now(); while ((cur || jobs.length) && performance.now() - t < 5) { cur ||= { j:jobs[0], g:play(jobs[0]) }; const r = cur.g.next(); if (r.done) { const j = cur.j; cur = null; jobs.shift(); F.done({ ...j, ...r.value }); } } } if (jobs.length) setTimeout(slice, 12); else own = false; };
   const alone = () => { if (w) w.terminate(); w = 0; if (jobs.length && !own) { own = true; slice(); } };
   F.alone = alone;                  // the worker does not answer: do it here
   F.ask = j => {

@@ -30,7 +30,7 @@ const put = (r, soon) => { all[r.id] = r; write(KEY, all); B.touched(); dirty.ad
 B.id = () => now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
 B.save = (R, hit) => { if (R.net) return; R.id ||= B.id(); const was = all[R.id]; if (was?.done || was?.gone && !R.league || was?.open && far(was.open) > far(R) || !R.players.some(p => p.strokes || p.scores.length) && !hit) return; put({ id:R.id, at:now(), open:clean(R) }); };
 B.finish = R => { if (R.net && R.players[0].scores.length < R.n) return; R.id ||= B.id(); B.ended(R); put({ id:R.id, at:now(), done:1, course:R.course || 0, tee:R.tee, level:R.level, mode:R.mode || 0, won:[...(R.won || [])], holes:R.holes.slice(0, R.n), players:R.players.filter(p => !p.extra).map(p => ({ id:p.id, name:p.name, cpu:!!p.cpu, ...(p.left ? { left:true } : {}), scores:p.scores.slice(0, R.n), log:clean((p.log || []).slice(0, R.n)) })),
-  ...(R.mode === 3 ? { ...(R.tour ? { tour:clean(R.tour) } : {}), ...(R.league ? { league:clean(R.league) } : {}), ...(R.team ? { team:clean(R.team) } : {}), n:R.n, i:R.n, champ:R.champ, po:clean(R.po || []), ...(R.net ? { net:R.net.fill ? 2 : 1, ...(R.net.ended ? {} : { going:1 }) } : {}), field:R.field.map(f => ({ name:f.name, rival:f.rival, ...(f.net ? { net:1 } : {}), ...(f.foe ? { foe:1 } : {}), scores:[...f.scores] })) } : {}) }, 1); };
+  ...(R.mode === 3 ? { ...(R.tour ? { tour:clean(R.tour) } : {}), ...(R.league ? { league:clean(R.league) } : {}), ...(R.team ? { team:clean(R.team) } : {}), ...(R.comp ? { comp:clean(R.comp) } : {}), n:R.n, i:R.n, champ:R.champ, po:clean(R.po || []), ...(R.net ? { net:R.net.fill ? 2 : 1, ...(R.net.ended ? {} : { going:1 }) } : {}), field:R.field.map(f => ({ name:f.name, rival:f.rival, ...(f.net ? { net:1 } : {}), ...(f.foe ? { foe:1 } : {}), scores:[...f.scores], ...(f.dc ? { dc:[...f.dc] } : {}), ...(f.np ? { np:[...f.np] } : {}) })) } : {}) }, 1); };
 B.all = () => Object.values(all); B.get = id => all[id];
 B.take = list => { const took = list.filter(r => newer(r, all[r.id])); for (const r of took) { all[r.id] = r; dirty.add(r.id); } if (took.length) { write(KEY, all); if (col && !wait) wait = setTimeout(flush, 500); } return took.map(r => r.id); };   // rounds from another device. Gives the ids of those that were news
 B.remove = id => put({ id, at:now(), gone:1 }, 1);
@@ -79,6 +79,43 @@ B.team = r => {
 };
 B.teamOf = t => { const all = [...B.done(), ...B.open()].filter(r => (r.open || r).team?.tour === t.id); return all.find(r => r.done) || all[0] || null; };   // the away match that followed a tour
 B.invite = () => { const t = B.tours()[0]; return t?.over && t.done.at(-1) && !B.teamOf(t) ? t : null; };   // a finished tour, the latest, with no away match yet
+
+// Competition (New Peoria): 18, 9 or 3 holes with hidden holes (12, 6 or 2), double-par cap, longest drive (DC) and nearest to pin (NP) contests.
+B.compHoles = (c, k) => {           // k: 0 18 holes, 1 front 9, 2 back 9, 3 three-hole match (picks 3 in a row with both a par 3 and a par 4/5)
+  if (!k) return Array.from({ length:18 }, (_, i) => i); if (k < 3) return Array.from({ length:9 }, (_, i) => (k - 1) * 9 + i);
+  const h = c.holes; for (let i = 0; i <= h.length - 3; i++) { const p = h.slice(i, i + 3).map(q => q.par); if (p.includes(3) && p.some(v => v > 3)) return [i, i + 1, i + 2]; }
+  return [0, 1, 2];
+};
+B.compSetup = (c, holes, seed) => {
+  const n = holes.length, pars = holes.map(i => c.holes[i].par), r = G.rng(seed * 73 + n * 19), seq = (a, b) => Array.from({ length:b - a }, (_, i) => a + i);
+  const pick = (list, want) => { const goal = list.reduce((a, i) => a + pars[i], 0) * want / list.length; let best = list.slice(0, want), off = 1e9;
+    for (let t = 0; t < 24; t++) { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = r() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; }
+      const q = a.slice(0, want), d = Math.abs(q.reduce((s, i) => s + pars[i], 0) - goal); if (d < off) { off = d; best = q; } } return best; };
+  const segs = n === 18 ? [seq(0, 9), seq(9, 18)] : [seq(0, n)], hid = segs.flatMap(s => pick(s, s.length === 9 ? 6 : 2)).sort((a, b) => a - b);
+  const one = a => a.length ? [a[r() * a.length | 0]] : [];
+  const dc = segs.flatMap(s => { const p5 = s.filter(i => pars[i] === 5); return one(p5.length ? p5 : s.filter(i => pars[i] === 4)); }).sort((a, b) => a - b);
+  const np = segs.flatMap(s => one(s.filter(i => pars[i] === 3))).sort((a, b) => a - b);
+  return { hid, dc, np };
+};
+B.compPrizes = (r, live) => {       // DC and NP leaders across the holes finished so far
+  const at = Math.min(r.i, r.n), who = (i, f) => [...r.players.filter(p => !p.extra && i < (r.i >= r.n ? r.n : p.scores.length)).map(p => ({ name:p.name, p, v:f(p, null, i) })), ...r.field.filter(q => r.i >= r.n || i < at || live?.has(q.rival)).map(q => ({ name:q.name, p:null, v:f(null, q, i) }))].filter(e => e.v != null);
+  const dcs = r.comp.dc.map(i => { const a = who(i, (p, q) => p ? p.log?.[i]?.f === 1 && p.log[i].d > 0 ? p.log[i].d : null : q.dc?.[i] > 0 ? q.dc[i] : null).sort((x, y) => y.v - x.v); return { i, h:r.holes[i], win:a[0] || null }; });
+  const nps = r.comp.np.map(i => { const a = who(i, (p, q) => p ? p.log?.[i]?.np ?? null : q.np?.[i] ?? null).sort((x, y) => x.v - y.v); return { i, h:r.holes[i], win:a[0] || null }; });
+  return { dcs, nps };
+};
+B.comp = (r, par) => {              // final New Peoria standings and prizes
+  const n = r.n, hid = new Set(r.comp.hid), totalPar = Array.from({ length:n }, (_, i) => par(r, i)).reduce((a, b) => a + b, 0), maxH = n * 2;
+  const row = (key, name, scores, p) => {
+    let gross = 0, hidSum = 0; for (let i = 0; i < n; i++) { const g = par(r, i), s = scores[i] ?? g * 2; gross += s; if (hid.has(i)) hidSum += Math.min(s, g * 2); }
+    const hdcp = Math.max(0, Math.min(maxH, Math.round((hidSum * 1.5 - totalPar) * 8) / 10)), net = Math.round((gross - hdcp) * 10) / 10;
+    return { key, name, p, scores, gross, over:gross - totalPar, hdcp, net, netOver:Math.round((net - totalPar) * 10) / 10, pos:0, award:'' };
+  };
+  const back = (a, b) => { for (let i = n - 1; i >= 0; i--) { const d = (a.scores[i] ?? 99) - (b.scores[i] ?? 99); if (d) return d; } return 0; };
+  const rows = [...r.players.filter(p => !p.extra).map(p => row('p' + p.id, p.name, p.scores, p)), ...r.field.map(f => row('f' + f.rival, f.name, f.scores, null))].sort((a, b) => a.net - b.net || a.hdcp - b.hdcp || back(a, b) || !!b.p - !!a.p);
+  rows.forEach((e, i) => { e.pos = i + 1; e.award = !i ? 'win' : i === 1 ? 'second' : i === 2 ? 'third' : rows.length >= 4 && i === rows.length - 2 ? 'bb' : rows.length >= 4 && i === rows.length - 1 ? 'bm' : ''; });
+  const low = Math.min(...rows.map(e => e.gross)), bestGross = { gross:low, over:low - totalPar, who:rows.filter(e => e.gross === low) };
+  return { rows, bestGross, totalPar, ...B.compPrizes(r) };
+};
 
 // ---- Numbers ----
 // Each hole's log: p strokes from the green, f 1 or 0 for the fairway from the tee (par 4 and 5), g 1 on the green in par less two, x penalties, d length of the drive in metres.

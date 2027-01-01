@@ -80,7 +80,8 @@ const drawMap = () => {
 // ---- Panels ----
 const reach = () => play.club.touch ? Math.min(play.club.range * G.liePower(play.club, play.surf), dist(play.P.ball, play.hole.pin)) : play.club.putter ? Math.min(play.club.range, dist(play.P.ball, play.hole.pin)) : G.shape(play.club, play.bend, play.high).carry * G.liePower(play.club, play.surf) * (play.P.cpu ? Math.pow(G.RIVALS[play.P.rival || 0].len, 1.4) : 1);
 const hud = () => {
-  $('holeNo').textContent = play.hole.n + 1; $('holeName').textContent = tr`Hole ${play.hole.n + 1}`; $('holeAt').textContent = play.hole.name; $('holeInfo').textContent = tr`Par ${play.hole.par}, ${D(play.hole.length)}`;
+  const cp = play.R?.comp, tag = cp?.dc.includes(play.R.i) ? ' · ' + tr('Longest drive') : cp?.np.includes(play.R.i) ? ' · ' + tr('Nearest to pin') : '';
+  $('holeNo').textContent = play.hole.n + 1; $('holeName').textContent = tr`Hole ${play.hole.n + 1}`; $('holeAt').textContent = play.hole.name + tag; $('holeInfo').textContent = tr`Par ${play.hole.par}, ${D(play.hole.length)}`;
   const sp = Math.hypot(play.wind.x, play.wind.z); $('windV').textContent = sp < .3 ? tr('Calm') : set.units === 'yd' ? Math.round(sp * 2.237) + ' mph' : G.num(sp.toFixed(1)) + ' m/s'; $('arrow').style.opacity = sp < .3 ? .25 : 1;
   if (!play.P) return;
   body.toggleAttribute('data-solo', play.R.players.length === 1); body.toggleAttribute('data-tour', play.R.mode === 3); G.tour.leaders(); body.toggleAttribute('data-calm', sp < .3); body.toggleAttribute('data-small', !!(play.club.putter || play.club.touch));
