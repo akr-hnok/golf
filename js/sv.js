@@ -982,5 +982,7 @@ G.SV = {
   "Title (optional)": "Namn (valfritt)",
   "Scoring": "Räkning",
   "C-ABCDE": "C-ABCDE",
-  "Weekend Cup": "Helgcup"
+  "Weekend Cup": "Helgcup",
+  "Settings are saved separately for each player.": "Inställningar sparas separat för varje spelare.",
+  "Restored saved settings for {}.": "Återställde sparade inställningar för {}."
 };

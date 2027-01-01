@@ -91,7 +91,7 @@ const monthlyCourse = (y, m) => {
 };
 
 const SCHEMA = [
-  `CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, secret_hash TEXT NOT NULL, line_sub TEXT UNIQUE, name TEXT NOT NULL, left_handed INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, secret_hash TEXT NOT NULL, line_sub TEXT UNIQUE, name TEXT NOT NULL, left_handed INTEGER NOT NULL DEFAULT 0, prefs_json TEXT NOT NULL DEFAULT '{}', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS competitions (id TEXT PRIMARY KEY, code TEXT NOT NULL UNIQUE, kind TEXT NOT NULL, month_key TEXT UNIQUE, title TEXT NOT NULL, course INTEGER NOT NULL, holes_json TEXT NOT NULL, seed INTEGER NOT NULL, hid_json TEXT NOT NULL, dc_json TEXT NOT NULL, np_json TEXT NOT NULL, tee INTEGER NOT NULL DEFAULT 1, level_mode INTEGER NOT NULL DEFAULT 0, best INTEGER NOT NULL DEFAULT 1, fill INTEGER NOT NULL DEFAULT 0, pub INTEGER NOT NULL DEFAULT 1, host_id TEXT, starts_at INTEGER NOT NULL, ends_at INTEGER NOT NULL, created_at INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS idx_comp_ends ON competitions(ends_at DESC)`,
   `CREATE INDEX IF NOT EXISTS idx_comp_pub ON competitions(pub, ends_at DESC)`,
@@ -102,7 +102,21 @@ const readyDbs = new WeakSet();
 const ensureSchema = async db => {
   if (readyDbs.has(db)) return;
   for (const sql of SCHEMA) await db.prepare(sql).run();
+  try { await db.prepare(`ALTER TABLE users ADD COLUMN prefs_json TEXT NOT NULL DEFAULT '{}'`).run(); } catch {}
   readyDbs.add(db);
+};
+const cleanPrefs = p => {
+  if (!p || typeof p !== 'object') return {};
+  const o = {};
+  if (p.level === 0 || p.level === 1) o.level = p.level;
+  if ([0, 1, 2, 3, 4].includes(p.tee)) o.tee = p.tee;
+  if (p.units === 'm' || p.units === 'yd') o.units = p.units;
+  if (p.sound === 0 || p.sound === 1) o.sound = p.sound;
+  if (p.again === 0 || p.again === 1) o.again = p.again;
+  if ([0, 1, 2, 3, 4].includes(p.sky)) o.sky = p.sky;
+  if ([0, 1, 2].includes(p.qual)) o.qual = p.qual;
+  if (['ja', 'en', 'sv'].includes(p.lang)) o.lang = p.lang;
+  return o;
 };
 
 const ensureMonthly = async (db, now) => {
@@ -185,6 +199,26 @@ export const handleApi = async (request, env, now = Date.now()) => {
   if (!env.DB) return json({ online:false, error:'Database not configured' }, 503);
   await ensureSchema(env.DB);
   const pid = url.searchParams.get('pid') || '';
+
+  if (method === 'POST' && path === '/api/compe/profile') {
+    const b = await readJson(request), user = await authUser(env.DB, b.pid, b.secret, b.name, b.left, now);
+    if (!user) return json({ error:'Invalid player credentials' }, 401);
+    const prefs = cleanPrefs(b.prefs);
+    await env.DB.prepare('UPDATE users SET prefs_json = ?, updated_at = ? WHERE id = ?').bind(JSON.stringify(prefs), now, user.id).run();
+    return json({ ok:true, profile:{ name:user.name, left:user.left, prefs, updatedAt:now } });
+  }
+
+  if (method === 'POST' && path === '/api/compe/profile/load') {
+    const b = await readJson(request);
+    if (typeof b.pid !== 'string' || !/^[A-Za-z0-9_-]{8,64}$/.test(b.pid) || typeof b.secret !== 'string' || b.secret.length < 16 || b.secret.length > 128) {
+      return json({ error:'Invalid player credentials' }, 401);
+    }
+    const cur = await env.DB.prepare('SELECT id, secret_hash, name, left_handed, prefs_json, updated_at FROM users WHERE id = ?').bind(b.pid).first();
+    if (!cur) return json({ ok:true, profile:null });
+    if (!equalStr(cur.secret_hash, await sha256Hex(b.secret))) return json({ error:'Invalid player credentials' }, 401);
+    let prefs = {}; try { prefs = cleanPrefs(JSON.parse(cur.prefs_json || '{}')); } catch {}
+    return json({ ok:true, profile:{ name:cur.name, left:!!cur.left_handed, prefs, updatedAt:cur.updated_at } });
+  }
 
   if (method === 'GET' && path === '/api/compe/list') {
     const monthly = await ensureMonthly(env.DB, now);

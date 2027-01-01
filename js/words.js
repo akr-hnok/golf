@@ -48,8 +48,37 @@ const games = (id, k, cur, put) => {  // only the games that fit who is playing.
   const open = MODES.map((_, i) => i).filter(i => fits(i, k)); G.menu.seg(id, open.map(i => MODES[i][0]), open.indexOf(cur), i => put(open[i])); $(id + 'Note').textContent = why + MODES[cur][1];
 };
 
+const PROFILES = 'golf-profiles';
+const profileKey = n => String(n || '').trim().toLowerCase().replace(/^(spelare|プレーヤー)\s*(?=\d$)/, 'player ');
+const profilesAll = () => { const p = store.get(PROFILES); return p && typeof p === 'object' ? p : {}; };
+const packPrefs = () => ({ left:+!!set.hands[0], level:set.level ? 1 : 0, tee:set.tee ?? 1, units:set.units === 'yd' ? 'yd' : 'm', sound:+!!set.sound, again:+!!set.again, sky:set.sky || 0, qual:set.qual ?? 1 });
+const saveProfile = (name = nameOf(set, 0), extra) => {
+  const k = profileKey(name); if (!k) return null;
+  const all = profilesAll(), cur = { ...(all[k] || {}), name:String(name).trim() || nameOf(set, 0), ...(extra || packPrefs()), updatedAt:Date.now() };
+  all[k] = cur; store.set(PROFILES, all); return cur;
+};
+const loadProfile = name => { const k = profileKey(name); return k ? profilesAll()[k] || null : null; };
+const profileNames = () => Object.values(profilesAll()).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).map(p => p.name);
+const applyProfile = p => {
+  if (!p) return false;
+  const oldSky = set.sky, oldQual = set.qual;
+  if (p.left != null) set.hands[0] = p.left ? 1 : 0;
+  if (p.level != null) set.level = p.level ? 1 : 0;
+  if (p.tee != null && G.TEES[p.tee]) set.tee = p.tee;
+  if (p.units === 'm' || p.units === 'yd') set.units = p.units;
+  if (p.sound != null) { set.sound = p.sound ? 1 : 0; if (G.audio && +G.audio.on !== set.sound) G.audio.toggle(); }
+  if (p.again != null) set.again = p.again ? 1 : 0;
+  if (p.sky != null && p.sky >= 0 && p.sky < 5) set.sky = p.sky;
+  if (p.qual != null && [0, 1, 2].includes(p.qual)) set.qual = p.qual;
+  store.set('islands-settings', set);
+  if (set.qual !== oldQual && G.start?.pace) { G.start.pace.reset(set.qual); G.start.sharp(); }
+  if (set.sky !== oldSky && G.menu?.moveTo) { play.lastHole = -1; G.menu.moveTo(); }
+  return true;
+};
+if (!loadProfile(nameOf(set, 0))) saveProfile(nameOf(set, 0));
+
 G.words = {
-  $, COMP_LENS, COURSES, D, EVENTS, FOES, LENGTHS, LEVELS, MATES, MODES, SIDES, TEAM, THERE, TOUR, V, clubs, course, days, done, esc, farOf, games, holesOf,
-  kindsOf, levelOf, many, modeOf, myName, nameOf, near, parOf, rel, rivalOf, roundOf, save, set, store, toPar, toast, whoOf
+  $, COMP_LENS, COURSES, D, EVENTS, FOES, LENGTHS, LEVELS, MATES, MODES, SIDES, TEAM, THERE, TOUR, V, applyProfile, clubs, course, days, done, esc, farOf, games, holesOf,
+  kindsOf, levelOf, loadProfile, many, modeOf, myName, nameOf, near, packPrefs, parOf, profileNames, rel, rivalOf, roundOf, save, saveProfile, set, store, toPar, toast, whoOf
 };
 }

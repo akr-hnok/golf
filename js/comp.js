@@ -2,8 +2,8 @@
 // Talks to /api/compe/* on Cloudflare Workers + D1 when available, and falls back to localStorage when offline or on a static host.
 {
 const tr = G.tr, play = G.play;
-const B = G.book, { $, COMP_LENS, D, LEVELS, esc, many, nameOf, near, rel, set, store, toast } = G.words;
-const { keep, rivals, seg, swap, turnTo, twice } = G.menu;
+const B = G.book, { $, COMP_LENS, D, LEVELS, applyProfile, esc, loadProfile, many, nameOf, near, packPrefs, rel, saveProfile, set, store, toast } = G.words;
+const { fillPlayers, keep, rivals, seg, segs, swap, turnTo, twice } = G.menu;
 const { begin } = G.game;
 
 const ME = 'golf-compe-me', LOCAL = 'golf-compes', JST = 9 * 3600e3, DAY = 24 * 3600e3, ACTIVE = G.COURSES.map((c, i) => c.gone ? 0 : i).filter(Boolean);
@@ -282,5 +282,27 @@ const tryHash = hash => {
   return true;
 };
 
-G.comp = { createGo, finish, loadHub, openView, renderCreate, renderHub, renderView, resultCard, tryHash };
+let syncT = 0;
+const syncProfile = () => {
+  clearTimeout(syncT);
+  syncT = setTimeout(() => {
+    const p = { ...packPrefs(), lang:G.lang };
+    call('/api/compe/profile', { ...auth(), prefs:p }).catch(() => {});
+  }, 600);
+};
+const loadRemoteProfile = async () => {
+  try {
+    const r = await call('/api/compe/profile/load', auth());
+    const p = r?.profile;
+    if (!p) return syncProfile();
+    const loc = loadProfile(p.name || nameOf(set, 0));
+    if (!loc || (p.updatedAt || 0) > (loc.updatedAt || 0)) {
+      if (p.name) set.names[0] = p.name;
+      const merged = { ...(p.prefs || {}), left:p.left ? 1 : 0, name:p.name || nameOf(set, 0) };
+      applyProfile(merged); saveProfile(merged.name, merged); fillPlayers(); segs();
+    } else syncProfile();
+  } catch {}
+};
+
+G.comp = { createGo, finish, loadHub, loadRemoteProfile, openView, renderCreate, renderHub, renderView, resultCard, syncProfile, tryHash };
 }

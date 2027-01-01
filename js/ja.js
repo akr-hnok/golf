@@ -258,7 +258,7 @@ G.JA = {
   "Neighbours": "近隣の地方",
   "Par {}. {}": "パー{}。{}",
   "Create the game": "ゲームを作成",
-  "Tee off": "ティーオフ",
+  "Tee off": "スタート",
   "Join": "参加",
   "Create the tour": "ツアーを作成",
   "Next": "次へ",
@@ -982,5 +982,7 @@ G.JA = {
   "Title (optional)": "コンペ名（任意）",
   "Scoring": "採用方式",
   "C-ABCDE": "C-ABCDE",
-  "Weekend Cup": "週末コンペ"
+  "Weekend Cup": "週末コンペ",
+  "Settings are saved separately for each player.": "設定はプレイヤーごとに保存され、名前を切り替えると自動で復元されます。",
+  "Restored saved settings for {}.": "{}の設定を復元しました。"
 };
