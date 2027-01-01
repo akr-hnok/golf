@@ -113,10 +113,13 @@ G.SiteHole = class extends G.Hole {
     return k > 2 ? 'woods' : f < 16 || g < 14 || this.teeD(x, z) < 9 ? 'rough' : 'deep';
   }
 };
+// In Japanese the courses go by names of their own, as courses of one club. key keeps the name the code knows a course by.
+const JA_COURSE = { Nicklastorp:'ニコラストルプ', 'Trummenäs':'トルメ岬', Carlskrona:'カールスクルーナ', 'Sölvesborg':'セルヴェス城', Ronneby:'ロンネ村', 'Karlshamn, Gamla':'カールス港旧コース', 'Karlshamn, Nya':'カールス港新コース', 'Olofström':'オールフストレーム', 'Möre':'メーレ高原', 'Araslöv, Norra':'アラスレーヴ北コース', 'Araslöv, Södra':'アラスレーヴ南コース' };
+const shown = n => G.lang === 'ja' && JA_COURSE[n] || n;
 G.COURSES = [
   // Saved rounds know their course by its place in this list, so a course that is taken out leaves its name and pars here.
-  { name:'Eighteen Islands', gone:true, holes:[4, 4, 3, 5, 4, 4, 3, 5, 4, 4, 4, 3, 5, 4, 4, 3, 4, 5].map(par => ({ par })) },
-  ...G.LIST.map(c => ({ ...c, make:(n, s, tee, wait) => new G.SiteHole(n, s, { tee, site:G[c.site], name:c.name, wait }) })),
+  { name:'Eighteen Islands', key:'Eighteen Islands', gone:true, holes:[4, 4, 3, 5, 4, 4, 3, 5, 4, 4, 4, 3, 5, 4, 4, 3, 4, 5].map(par => ({ par })) },
+  ...G.LIST.map(c => ({ ...c, key:c.name, name:shown(c.name), make:(n, s, tee, wait) => new G.SiteHole(n, s, { tee, site:G[c.site], name:c.name, wait }) })),
 ];
 // A course is fetched when it is needed: to be played, or to stand behind the menu. Afterwards sw.js saves them all.
 G.has = i => !G.COURSES[i].file || !!G[G.COURSES[i].site];
