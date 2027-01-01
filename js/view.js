@@ -9,7 +9,7 @@ const { $, D, V, clubs, near, set } = G.words;
 const cam = { p:V(0, 2, 6), l:V(0, 1, -10), tp:V(0, 2, 6), tl:V(0, 1, -10) };
 const ahead = (o, f, s = 0) => [o.x + Math.sin(play.dir) * f + Math.cos(play.dir) * s, o.z - Math.cos(play.dir) * f + Math.sin(play.dir) * s];
 const behind = () => {
-  const b = play.P.ball, h = play.hole.hAt(b.x, b.z), tall = S.cam.aspect < 1, back = (play.club.putter ? 3.9 : 5.1) * (tall ? 1.18 : 1), [x, z] = ahead(b, -back, play.club.putter ? .1 : .15), [u, v] = ahead(b, 14);
+  const b = play.P.ball, h = play.hole.hAt(b.x, b.z), tall = S.cam.aspect < 1, back = (play.club.putter ? 3.9 : 5.1) * (tall ? 1.18 : 1), [x, z] = ahead(b, -back, (play.P?.left ? -1 : 1) * (play.club.putter ? .1 : .15)), [u, v] = ahead(b, 14);
   cam.tp.set(x, Math.max(h, play.hole.hAt(x, z)) + (play.club.putter ? 1.45 : 1.72), z); const g = play.club.putter ? play.hole.hAt(...ahead(b, 6)) : h; cam.tl.set(u, h + (tall ? -1.4 : -.35) - (cam.tp.y - h - (play.club.putter ? 1.45 : 1.72)) * 2.2 + clamp((g - h) * 1.5, -1, 1), v);
 };
 const stayOn = b => {                // turn only as much as it takes to keep the ball in the picture, so the player stays in it too
@@ -109,15 +109,17 @@ const aimHud = () => {
 const useClub = i => { play.club = clubs[i]; Go.setClub(play.club); setPeg(); hud(); aimHud(); shapeHud(); };
 
 // ---- Shape: draw or fade, low or high ----
-play.bend = 0; play.high = 0;             // -1 draw .. 1 fade, -1 low .. 1 high. Straight again for every shot
-const shapeName = (b, h) => [[tr('Low'), '', tr('High')][h + 1], [tr('draw'), h ? '' : tr('Straight|shape'), tr('fade')][b + 1]].filter(Boolean).join(' ').replace(/^./, c => c.toUpperCase());
+play.bend = 0; play.high = 0;             // -1 left .. 1 right, -1 low .. 1 high. Straight again for every shot
+const shapeName = (b, h, left = !!play.P?.left) => [[tr('Low'), '', tr('High')][h + 1], [left ? tr('fade') : tr('draw'), h ? '' : tr('Straight|shape'), left ? tr('draw') : tr('fade')][b + 1]].filter(Boolean).join(' ').replace(/^./, c => c.toUpperCase());
 const arc = (b, h) => { const y = 9 - h * 5; return `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 29Q${16 - b * 13} ${(29 + y) / 2} 16 ${y}"/><path d="M${16 - 4 - b * 2.5} ${y + 5 - b * 2}L16 ${y}L${16 + 4 - b * 2.5} ${y + 5 + b * 2}"/></svg>`; };
 const phone = matchMedia('(max-width:820px),(max-height:560px)');   // as in the style sheet: there, tools sit behind a button and the aim arrows come out when you start to aim
 const more = on => { $('bMore').setAttribute('aria-expanded', !!on); $('tools').classList.toggle('open', !!on); }, nudge = on => $('aimBox').classList.toggle('open', !!on);
 const shapes = on => { $('shapes').hidden = !on; $('bShape').setAttribute('aria-expanded', !!on); };
-const shapeHud = () => { const no = !!(play.club.touch || play.club.putter); $('bShape').disabled = no; if (no || play.P.cpu) shapes(false); $('shapeN').textContent = no ? 'None' : shapeName(play.bend, play.high); $('shapeI').innerHTML = arc(no ? 0 : play.bend, no ? 0 : play.high); $('bShape').classList.toggle('on', !no && !!(play.bend || play.high)); for (const b of $('shapes').querySelectorAll('button')) b.setAttribute('aria-pressed', +b.dataset.b === play.bend && +b.dataset.h === play.high); };
+let shapeLeft = null;
+const drawShapes = left => { if (shapeLeft === left) return; shapeLeft = left; $('shapes').innerHTML = `<i></i><span>${left ? tr('Fade') : tr('Draw')}</span><span>${tr`Straight|shape`}</span><span>${left ? tr('Draw') : tr('Fade')}</span>` + [1, 0, -1].map(h => `<span>${[tr('Low'), tr('Normal'), tr('High')][h + 1]}</span>` + [-1, 0, 1].map(b => `<button data-b="${b}" data-h="${h}" aria-label="${shapeName(b, h, left)}">${arc(b, h)}</button>`).join('')).join(''); };
+drawShapes(false);
+const shapeHud = () => { const no = !!(play.club.touch || play.club.putter), left = !!play.P?.left; drawShapes(left); $('bShape').disabled = no; if (no || play.P.cpu) shapes(false); $('shapeN').textContent = no ? 'None' : shapeName(play.bend, play.high, left); $('shapeI').innerHTML = arc(no ? 0 : play.bend, no ? 0 : play.high); $('bShape').classList.toggle('on', !no && !!(play.bend || play.high)); for (const b of $('shapes').querySelectorAll('button')) b.setAttribute('aria-pressed', +b.dataset.b === play.bend && +b.dataset.h === play.high); };
 const setShape = (b, h) => { if (play.phase !== 'aim' || play.P.cpu || play.club.touch || play.club.putter) return; b = clamp(b, -1, 1); h = clamp(h, -1, 1); if (b === play.bend && h === play.high) return; play.bend = b; play.high = h; G.audio.play('tick'); hud(); aimHud(); shapeHud(); };
-$('shapes').innerHTML = `<i></i><span>${tr`Draw`}</span><span>${tr`Straight|shape`}</span><span>${tr`Fade`}</span>` + [1, 0, -1].map(h => `<span>${[tr('Low'), tr('Normal'), tr('High')][h + 1]}</span>` + [-1, 0, 1].map(b => `<button data-b="${b}" data-h="${h}" aria-label="${shapeName(b, h)}">${arc(b, h)}</button>`).join('')).join('');
 const setPeg = () => { const b = play.P.ball, tee = play.surf === 'tee' && !play.P.strokes, y = play.hole.hAt(b.x, b.z), lift = tee ? (play.club.wood ? .035 : .012) : play.surf === 'deep' ? -.006 : 0; S.peg.visible = tee; S.peg.position.set(b.x, y + lift, b.z); S.setBall(b.x, y + lift + G.BALL_R, b.z); };
 const clubStep = d => {               // through the clubs that make sense from here
   if (play.phase !== 'aim' || play.P.cpu) return; const bag = clubs.filter(c => play.surf === 'bunker' ? !c.chip && !c.putter : !c.splash && (play.surf === 'green' || play.surf === 'fringe' || !c.putter && !(c.chip && play.surf === 'tee')));
