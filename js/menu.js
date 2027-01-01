@@ -3,7 +3,7 @@
 const tr = G.tr, play = G.play;
 const S = G.scene, Go = G.golfer, body = document.body, B = G.book, N = G.net, L = G.league;
 const {
-  $, COURSES, EVENTS, LENGTHS, LEVELS, TEAM, THERE, TOUR, days, done, esc, games, holesOf, kindsOf, many, modeOf, nameOf, parOf, rel, rivalOf, roundOf,
+  $, COMP_LENS, COURSES, EVENTS, LENGTHS, LEVELS, TEAM, THERE, TOUR, days, done, esc, games, holesOf, kindsOf, many, modeOf, nameOf, parOf, rel, rivalOf, roundOf,
   set, store, toPar, whoOf
 } = G.words;
 const { fresh } = G.view;
@@ -36,9 +36,9 @@ const show = p => {
 };
 
 // ---- The pages ----
-const stepsNow = () => [play.path, ...(play.path === 'solo' && set.solo === 1 && play.page !== 'solo' ? ['foes'] : []), play.page === 'solo' ? 'course' : { 4:'tour', 5:'away' }[modeOf(set, play.path)] || 'course', 'round'], draw = () => {
+const stepsNow = () => [play.path, ...(play.path === 'solo' && set.solo === 1 && play.page !== 'solo' ? ['foes'] : []), play.page === 'solo' ? 'course' : { 4:'tour', 6:'away' }[modeOf(set, play.path)] || 'course', 'round'], draw = () => {
   for (const e of document.querySelectorAll('[data-page]')) e.hidden = !e.dataset.page.split(' ').includes(play.page);
-  $('setup').dataset.at = play.page; const all = stepsNow(), n = all.indexOf(play.page) + 1; $('pageT').textContent = play.page === 'month' ? L.title(L.find(play.monthOn)?.month || L.now()) : play.page === 'round' ? modeOf(set, play.path) === 4 ? TOUR : modeOf(set, play.path) === 5 ? STEPS.away : G.COURSES[set.course].name : play.page === 'player' ? G.players.title() : STEPS[play.page]; $('back').hidden = play.page === 'home'; $('stepN').textContent = play.page === 'tour' && B.tour() ? '' : n > 1 ? tr`Step ${n} of ${all.length}` : n ? tr('Step 1') : '';
+  $('setup').dataset.at = play.page; const all = stepsNow(), n = all.indexOf(play.page) + 1; $('pageT').textContent = play.page === 'month' ? L.title(L.find(play.monthOn)?.month || L.now()) : play.page === 'round' ? modeOf(set, play.path) === 4 ? TOUR : modeOf(set, play.path) === 6 ? STEPS.away : G.COURSES[set.course].name : play.page === 'player' ? G.players.title() : STEPS[play.page]; $('back').hidden = play.page === 'home'; $('stepN').textContent = play.page === 'tour' && B.tour() ? '' : n > 1 ? tr`Step ${n} of ${all.length}` : n ? tr('Step 1') : '';
   $('me').hidden = !['solo', 'net', 'join', 'mnew', 'lobby', ...(G.stats.seenAs() ? ['club'] : [])].includes(play.page); if (document.activeElement !== $('meN')) $('meN').value = G.words.myName(); $('meN').placeholder = play.page === 'solo' ? tr('Player ') + 1 : tr('Write your name');
   if (play.page === 'home' || play.page === 'multi') G.pals.calls(); if (play.page === 'player') { G.old.page(); G.players.page(); } if (play.page === 'lobby') { G.pals.page(); G.lobby.page(); } if (play.page === 'oldgame') G.old.gamePage(); if (play.page === 'room') G.pals.room();
   if (play.page === 'learn') G.teach.page(); if (play.page === 'devices') G.devices.devPage(); if (play.page === 'club') G.stats.clubPage(); if (play.page === 'servers') G.servers.page(); $('bClub').hidden = !N.on;
@@ -100,11 +100,11 @@ const PLACES = { Nicklastorp:tr('Deep woods, and a lake along the 4th'), 'Trumme
 const EYE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12c3-4.6 6.2-6.5 9.5-6.5s6.5 1.9 9.5 6.5c-3 4.6-6.2 6.5-9.5 6.5s-6.5-1.9-9.5-6.5Z"/><circle cx="12" cy="12" r="3"/></svg>';
 let openOpt = null;                 // the round's choices are tiles that show what is chosen. Tap one to change it below, one at a time
 const opts = () => {
-  const m = modeOf(set, play.path), tour = m > 2, k = roundOf(set, play.path), list = [['level', tr('Level'), LEVELS[set.level][0]], ['round', tr('Length'), tour ? many(EVENTS[set.days], 'round') : k === 3 ? tr('Hole ') + (set.one + 1) : LENGTHS[k]], ['tee', tr('Tees'), tr(G.TEES[set.tee][1])], ['sky', tr('Light'), S.SKIES[set.sky][0]]].filter(q => m < 4 || q[0] !== 'round'); $('p-round').hidden = true;
+  const m = modeOf(set, play.path), tour = m === 3, comp = m === 5, k = roundOf(set, play.path), list = [['level', tr('Level'), LEVELS[set.level][0]], ['round', tr('Length'), comp ? COMP_LENS[set.compLen || 0] : tour ? many(EVENTS[set.days], 'round') : k === 3 ? tr('Hole ') + (set.one + 1) : LENGTHS[k]], ['tee', tr('Tees'), tr(G.TEES[set.tee][1])], ['sky', tr('Light'), S.SKIES[set.sky][0]]].filter(q => m !== 4 && m !== 6 || q[0] !== 'round'); $('p-round').hidden = true;
   $('opts').innerHTML = list.map(([id, a, b]) => `<button type="button" id="o-${id}" aria-expanded="${openOpt === id}" aria-controls="p-${id}"><span>${a}</span><strong>${b}</strong></button>`).join('');
   for (const [id] of list) { $('p-' + id).hidden = openOpt !== id; $('o-' + id).onclick = () => { openOpt = openOpt === id ? null : id; opts(); $('o-' + id).focus(); if (openOpt) $('p-' + openOpt).scrollIntoView({ block:'nearest' }); }; }
   seg('level', LEVELS.map(l => l[0]), set.level, i => set.level = i); $('levelNote').textContent = LEVELS[set.level][1]; seg('tee', G.TEES.map(t => tr(t[1])), set.tee, i => set.tee = i);
-  if (tour) seg('round', EVENTS.map(n => many(n, 'round')), set.days, i => set.days = i); else seg('round', play.path === 'net' ? LENGTHS : LENGTHS.slice(0, 4), k, i => set.round = i); $('pick').hidden = tour || k !== 3;
+  if (comp) seg('round', COMP_LENS, set.compLen || 0, i => set.compLen = i); else if (tour) seg('round', EVENTS.map(n => many(n, 'round')), set.days, i => set.days = i); else seg('round', play.path === 'net' ? LENGTHS : LENGTHS.slice(0, 4), k, i => set.round = i); $('pick').hidden = tour || comp || k !== 3;
   $('skyNote').textContent = S.SKIES[set.sky][1]; seg('sky', S.SKIES.map(s => s[0]), set.sky, i => { if (set.sky === i) return; set.sky = i; play.lastHole = -1; moveTo(); });
 };
 const segs = () => {
@@ -134,14 +134,15 @@ const moveTo = async (n = G.COURSES[set.course].menu, seen = false) => {   // se
 const oneHole = () => modeOf(set, play.path) <= 2, pickHole = i => { if (i != null) { set.round = 3; set.one = i; } else if (roundOf(set, play.path) === 3) set.round = 0; keep(); if (trail.at(-2) === 'round') goBack(); else swap('round'); };
 $('back').onclick = goBack; $('bSolo').onclick = () => start0('solo'); $('bMulti').onclick = () => { allMine = false; return N.can ? turnTo('multi') : start0('here'); }; $('bHere').onclick = () => start0('here'); $('bNet').onclick = () => { set.pub = 0; start0('net'); }; $('bJoin').onclick = () => { $('netCode').value = ''; turnTo('join'); };
 $('meN').oninput = e => { set.names[0] = e.target.value; keep(); if (play.page === 'club') $('houseWN').textContent = tr`You are ${nameOf(set, 0)} here.`; }; $('meN').onchange = () => { if (play.page === 'club') G.stats.tellNow(); };
-$('soloP').onclick = e => { const b = e.target.closest('button'); if (!b) return; set.solo = [...$('soloP').children].indexOf(b); keep(); turnTo(['course', 'foes', 'course', 'tour', 'away'][set.solo]); };
+$('soloP').onclick = e => { const b = e.target.closest('button'); if (!b) return; set.solo = [...$('soloP').children].indexOf(b); keep(); turnTo(['course', 'foes', 'course', 'tour', 'away', 'course'][set.solo]); };
 $('foe').onclick = e => { const b = e.target.closest('button'); if (!b) return; const i = +b.dataset.i, on = set.foes.includes(i); if (on && set.foes.length === 1) return; set.foes = on ? set.foes.filter(f => f !== i) : [...set.foes, i].slice(-3); keep(); draw(); $('foe').querySelector(`[data-i="${i}"]`).focus(); };   // one to three opponents: a fourth takes the place of the first
 $('course').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.look) return G.explore.start(+b.dataset.look, 0); set.course = +b.dataset.i; keep(); moveTo(); turnTo('round'); };
 const teeOff = () => {
-  G.audio.start(); const mode = modeOf(set, play.path), tour = mode > 2, holes = holesOf(set, play.path); if (mode !== 4) set.last = Object.fromEntries(['names', 'kinds', 'hands', 'solo', 'foes', 'foeMode', 'mode', 'course', 'level', 'tee', 'round', 'days', 'one', 'sky'].map(k => [k, JSON.parse(JSON.stringify(set[k]))])), set.last.path = play.path; if (mode === 5) set.last.course = THERE; keep(); if (mode === 5) return teeOffTeam([{ id:0, name:nameOf(set, 0), left:!!set.hands[0] }], set.level, set.tee, '');
+  G.audio.start(); const mode = modeOf(set, play.path), tour = mode > 2, comp = mode === 5, holes = holesOf(set, play.path); if (mode !== 4) set.last = Object.fromEntries(['names', 'kinds', 'hands', 'solo', 'foes', 'foeMode', 'mode', 'course', 'level', 'tee', 'round', 'days', 'compLen', 'one', 'sky'].map(k => [k, JSON.parse(JSON.stringify(set[k]))])), set.last.path = play.path; if (mode === 6) set.last.course = THERE; keep(); if (mode === 6) return teeOffTeam([{ id:0, name:nameOf(set, 0), left:!!set.hands[0] }], set.level, set.tee, '');
   const players = kindsOf(set, play.path).map((k, i) => ({ k, i })).filter(q => q.k !== 'off').map(({ k, i }) => { const c = rivalOf(k); return { id:i, kit:c ? 4 + c.i : i, name:c ? c.name : nameOf(set, i), cpu:!!c, ...(c ? { rival:c.i } : set.hands[i] ? { left:true } : {}), scores:[] }; });
   players.forEach((p, i) => { const n = players.slice(0, i).filter(q => q.cpu && q.rival === p.rival).length; if (p.cpu && n) p.name += ' ' + (n + 1); });
-  play.R = { mode:Math.min(mode, 3), won:[], level:set.level, course:mode === 4 ? COURSES[0] : set.course, tee:set.tee, holes, i:0, players, seed:1 + Math.random() * 9999 | 0, ...(tour ? { id:B.id(), n:holes.length, field:rivals() } : {}), ...(mode === 4 ? { tour:{ id:B.id(), k:0, list:COURSES } } : {}) }; begin();
+  const seed = 1 + Math.random() * 9999 | 0, c = mode === 4 ? COURSES[0] : set.course;
+  play.R = { mode:Math.min(mode, 3), won:[], level:set.level, course:c, tee:set.tee, holes, i:0, players, seed, ...(tour ? { id:B.id(), n:holes.length, field:rivals() } : {}), ...(mode === 4 ? { tour:{ id:B.id(), k:0, list:COURSES } } : {}), ...(comp ? { comp:B.compSetup(G.COURSES[c], holes, seed) } : {}) }; begin();
 };
 const rivals = () => G.RIVALS.map(c => ({ rival:c.i, name:c.name, kit:4 + c.i, scores:[] }));
 const teeOffTour = t => {            // the next tournament, with the players, level and tees of the one before
@@ -163,7 +164,7 @@ const goOnWith = r => {               // a round in a monthly tour goes by way o
   const q = r?.open.league; if (!q || !L.has(q.code) || q.month !== L.now() || !playable(r)) return resume(r); $('book').close(); play.monthOn = q.code; playMonth(q.k, r);
 };
 $('resume').onclick = () => goOnWith(B.open().find(playable));
-const state = r => { const o = r.open, h = o.players.filter(p => !p.cpu), p = h[0] || o.players[0]; if (o.team) return tr`${TEAM}, hole ${o.holes[o.i] + 1}${o.i ? ', ' + standing(o, p)[0].replace('A/S', 'all square').replace('dn', 'down') : ''}`; if (o.mode === 3) { const e = B.board(o, parOf).find(q => q.p === p); return (o.league ? L.title(o.league.month) + ', ' : o.tour ? TOUR + ', ' : '') + (o.n > 18 ? tr`round ${Math.min(o.n / 18, Math.floor(o.i / 18) + 1)}, ` : '') + (o.i >= o.n ? tr('playoff') : tr`hole ${o.holes[o.i] + 1}`) + (o.i ? `, ${placed(e)}, ${e.over ? rel(e.over) : tr('level par')}` : ''); } return tr`hole ${o.holes[Math.min(o.i, o.holes.length - 1)] + 1}${o.mode ? ', ' + standing(o, p)[0].replace('A/S', 'all square').replace('dn', 'down') : done(p) ? ', ' + (toPar(p, o) ? rel(toPar(p, o)) : tr('level par')) : ''}`; };
+const state = r => { const o = r.open, h = o.players.filter(p => !p.cpu), p = h[0] || o.players[0]; if (o.team) return tr`${TEAM}, hole ${o.holes[o.i] + 1}${o.i ? ', ' + standing(o, p)[0].replace('A/S', 'all square').replace('dn', 'down') : ''}`; if (o.mode === 3) { const e = B.board(o, parOf).find(q => q.p === p); return (o.comp ? tr('Competition') + ', ' : o.league ? L.title(o.league.month) + ', ' : o.tour ? TOUR + ', ' : '') + (o.n > 18 ? tr`round ${Math.min(o.n / 18, Math.floor(o.i / 18) + 1)}, ` : '') + (o.i >= o.n ? tr('playoff') : tr`hole ${o.holes[o.i] + 1}`) + (o.i ? `, ${placed(e)}, ${e.over ? rel(e.over) : tr('level par')}` : ''); } return tr`hole ${o.holes[Math.min(o.i, o.holes.length - 1)] + 1}${o.mode ? ', ' + standing(o, p)[0].replace('A/S', 'all square').replace('dn', 'down') : done(p) ? ', ' + (toPar(p, o) ? rel(toPar(p, o)) : tr('level par')) : ''}`; };
 
 // ---- The first page ----
 // The first page: what to play stands still at the top. Below it are at most three ways to go on, the most useful first, each with a small button of its own, so that a stray press starts nothing.

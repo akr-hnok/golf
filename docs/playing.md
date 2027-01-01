@@ -72,6 +72,8 @@ The map button shows the hole from above. Measuring tells how far a spot is from
 
 **Away match.** Blekinge against Småland, one round of 18 holes at Möre. You, Alva and Milo play for Blekinge, against Bruno, Iris and Otto. Everyone plays their own ball, the best score on each side counts on every hole, and the lower one wins it. The match ends when the lead is larger than the holes left, and it can be halved. When a Blekinge Tour is finished, an invitation is on the start menu, for everyone who played the tour: the computer players fill Blekinge's side up to three, and four people meet four. It changes nothing in the tour, but the result is shown with it. You can also start one at any time under Single player.
 
+**Competition.** A Japanese-style golf competition against all six computer players (alone, or with up to four people on one device) over 18 holes, 9 holes (front or back), or a quick 3-hole match. Uses New Peoria (Double Peoria) handicap scoring with hidden holes (12 for 18 holes, 6 for 9 holes, 2 for 3 holes) capped at double par, plus designated Longest Drive (fairway kept in one) and Nearest to Pin (on the green in one on a par 3) holes. Hidden holes, Net standings and prizes (Winner, 2nd, 3rd, Booby, Booby Maker, Best Gross, Longest Drive and Nearest to Pin) are revealed after the final hole.
+
 A gallery follows the tournament from behind ropes by the tee, along the fairway and round the green, and it grows towards the last hole. They clap for good shots, cheer when a birdie drops and groan when a short putt stays out. If your ball ends up among them, they step aside.
 
 ![The gallery opens a lane for a shot to the green](gallery.jpg)
