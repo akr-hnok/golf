@@ -315,7 +315,7 @@ G.JA = {
   "Not playing": "不参加",
   "Person": "人",
   "Computer": "コンピューター",
-  "{}. Par {}": "{}。パー{}",
+  "{}. Par {}": "{}H パー{}",
   "You are {} here.": "ここでの名前は{}です。",
   "End this tour": "ツアーを終了",
   "That is not a whole code. It has eight or nine letters and digits.": "コードが足りません。英数字8〜9文字です。",
