@@ -19,9 +19,9 @@ const there = m => play.st.mode === 'cup' || play.hole.surf(play.st.x, play.st.z
 const timing = () => play.sw.missed ? tr`You also need a second press: ${phone.matches ? tr('tap Swing') : tr('press again')} as the bar comes down to the yellow line.` : '';
 const word = n => n < 0 ? tr('to the left') : tr('to the right');
 // The same stroke once more without anyone seeing it, but with something changed: how much did the wind do, or the press? No chance in it
-const again = o => { const s = play.shot, h = play.hole, q = { power:s.power, err:s.err, wind:play.wind, ...o }, e = G.sim(G.launch({ x:s.x, z:s.z, dir:s.dir, club:G.CLUBS[s.club], power:q.power, err:q.err, curve:play.bend, height:play.high, surf:s.surf, hole:h }), h, q.wind, () => .5, false, 1 / 240), x = e.x - s.x, z = e.z - s.z; return { side:Math.cos(s.dir) * x + Math.sin(s.dir) * z, long:Math.sin(s.dir) * x - Math.cos(s.dir) * z }; };
+const again = o => { const s = play.shot, h = play.hole, q = { power:s.power, err:s.err, wind:play.wind, ...o }, e = G.sim(G.launch({ x:s.x, z:s.z, dir:s.dir, club:G.CLUBS[s.club], power:q.power, err:q.err, curve:play.bend, height:play.high, left:!!play.P?.left, surf:s.surf, hole:h }), h, q.wind, () => .5, false, 1 / 240), x = e.x - s.x, z = e.z - s.z; return { side:Math.cos(s.dir) * x + Math.sin(s.dir) * z, long:Math.sin(s.dir) * x - Math.cos(s.dir) * z }; };
 const CALM = { x:0, z:0 }, blown = () => { const a = again({}), b = again({ wind:CALM }); return { side:a.side - b.side, long:b.long - a.long }; };   // metres that the wind moved the ball to the right, and took off its length
-const bent = () => Math.abs(play.sw.err) > .25 ? ' ' + (play.sw.err < 0 ? tr('The second press was also early, which bends the ball left.') : tr('The second press was also late, which bends the ball right.')) : '';
+const bent = () => Math.abs(play.sw.err) > .25 ? ' ' + (play.sw.err < 0 ? play.P.left ? tr('The second press was also early, which bends the ball right.') : tr('The second press was also early, which bends the ball left.') : play.P.left ? tr('The second press was also late, which bends the ball left.') : tr('The second press was also late, which bends the ball right.')) : '';
 const press2 = () => tr`${tap()} at the yellow line!`;
 
 // at: the hole. mark: the blue mark shows the power. wind: [to the right, along], in metres a second as seen from the ball towards the flag. aim, back and down: what to do now. judge: what went wrong, or ''. well: when it went right
@@ -39,7 +39,7 @@ const NOVICE = [
 const AMATEUR = [
   { name:tr('The second press'), strokes:0, ball:tee, aim:() => tr`Now you press twice. ${hold()} and let go at the top, then ${phone.matches ? tr('tap Swing') : tr('press again')} as the bar comes down to the yellow line.`, back:() => tr('Let go at the top!'), down:press2,
     judge:() => timing() || (play.sw.power < .6 ? tr('That was a small swing. Hold a little longer.') : ''),
-    well:() => !play.sw.err ? tr('Right on the line. That is as straight as it gets.') : tr`You were a little ${play.sw.err < 0 ? tr('early, which bends the ball left') : tr('late, which bends the ball right')}. It ended ${D(Math.abs(again({}).side))} ${word(play.sw.err)}. The closer to the line, the straighter.` },
+    well:() => !play.sw.err ? tr('Right on the line. That is as straight as it gets.') : (() => { const side = again({}).side; return tr`You were a little ${play.sw.err < 0 ? play.P.left ? tr('early, which bends the ball right') : tr('early, which bends the ball left') : play.P.left ? tr('late, which bends the ball left') : tr('late, which bends the ball right')}. It ended ${D(Math.abs(side))} ${word(side)}. The closer to the line, the straighter.`; })() },
   { name:tr('No blue mark'), strokes:1, ball:h => around(h, 52, 66, (b, s) => s === 'fairway' && !G.suggest(h, b).club.touch), aim:() => tr`Nobody shows you the power any more. It is ${D(dist(play.P.ball, play.hole.pin))} to the flag. Read the distances beside the bar, and let go there.`, back:() => tr`Let go at ${D(dist(play.P.ball, play.hole.pin))}!`, down:press2,
     judge:() => timing() || (there(8) ? '' : Math.abs(play.st.plan - far()) < 7 ? tr('The power was right, but the second press was off the line.') : tr`It was ${D(far())} to the flag, and you let go at ${D(play.st.plan)}.`),
     well:() => tr`Well judged, ${near(left())} from the hole. Uphill and long grass take more than the bar says.` },
@@ -49,8 +49,8 @@ const AMATEUR = [
 ];
 const PRO = [
   { name:tr('A tighter line'), strokes:0, ball:tee, aim:() => tr('The same swing as on Amateur, but the second press has a third less room. Hit it as close to the line as you can.'), back:() => tr`Let go at ${D(dist(play.P.ball, play.hole.pin))}!`, down:press2,
-    judge:() => { const e = play.sw.err; if (timing()) return timing(); if (Math.abs(e) < .25) return ''; const pro = Math.abs(again({}).side), am = Math.abs(again({ err:missAt(play.sw.late, 1) }).side); return tr`${e < 0 ? tr('Early') : tr('Late')}: ${D(pro)} ${word(e)}.` + (pro > am + 1 ? ' ' + tr`The same press on Amateur would have been ${D(am)}.` : ''); },
-    well:() => !play.sw.err ? tr('Right on the line. Do that every time, and Professional is yours.') : tr`Good, only ${D(Math.abs(again({}).side))} ${word(play.sw.err)}.` },
+    judge:() => { const e = play.sw.err; if (timing()) return timing(); if (Math.abs(e) < .25) return ''; const a = again({}), pro = Math.abs(a.side), am = Math.abs(again({ err:missAt(play.sw.late, 1) }).side); return tr`${e < 0 ? tr('Early') : tr('Late')}: ${D(pro)} ${word(a.side)}.` + (pro > am + 1 ? ' ' + tr`The same press on Amateur would have been ${D(am)}.` : ''); },
+    well:() => !play.sw.err ? tr('Right on the line. Do that every time, and Professional is yours.') : (() => { const side = again({}).side; return tr`Good, only ${D(Math.abs(side))} ${word(side)}.`; })() },
   { name:tr('Wind from the side'), strokes:0, wind:[7, 0], ball:tee, aim:() => tr`The wind blows to the right, as the arrow at the top shows. ${phone.matches ? tr('Drag the view') : tr('Use the arrow keys')} to aim left of the flag, and let the wind bring the ball back.`, back:() => tr`Let go at ${D(dist(play.P.ball, play.hole.pin))}!`, down:press2,
     judge:() => { if (timing()) return timing(); if (there(8)) return ''; const w = blown().side, a = G.heading(play.shot, play.hole.pin), off = Math.sin(a - play.shot.dir) * far(); return (off < w * .5 ? tr`The wind took the ball ${D(w)} to the right. Aim that far left of the flag.` : off > w * 1.6 ? tr`The wind took the ball ${D(w)} to the right, but you aimed ${D(off)} to the left.` : tr`The aim was good: the wind took the ball ${D(w)} to the right.`) + (bent() || (off >= w * .5 && off <= w * 1.6 ? ' ' + (short() ? tr('It was only short.') : tr('It was only long.')) : '')); },
     well:() => tr`The wind moved the ball ${D(Math.abs(blown().side))}, and you were ready for it.` },
@@ -72,7 +72,7 @@ const doneList = () => { const d = store.get(DONE); return Array.isArray(d) ? d 
 const T = G.teach = { on:() => !!play.R?.lesson, taught:() => doneList().length > 0, mark:() => play.R.lesson ? !!now().mark : play.R.level === 0 };
 T.start = level => {
   const at = SETS[level].at; G.audio.start(); shown = ''; $('teachGo').hidden = $('teachOn').hidden = true; delete document.body.dataset.lesson;
-  play.R = { mode:0, won:[], level, course:at.course, tee:at.tee, holes:[at.hole], i:0, seed:7, players:[{ id:0, kit:0, name:set.names[0], cpu:false, scores:[] }], lesson:{ k:0, tries:0, ok:null } }; begin();
+  play.R = { mode:0, won:[], level, course:at.course, tee:at.tee, holes:[at.hole], i:0, seed:7, players:[{ id:0, kit:0, name:set.names[0], cpu:false, ...(set.hands[0] ? { left:true } : {}), scores:[] }], lesson:{ k:0, tries:0, ok:null } }; begin();
 };
 // Before every stroke: the ball goes back to where the lesson starts, with the wind that belongs to it.
 T.place = () => {

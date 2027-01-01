@@ -20,13 +20,13 @@ const pick = (h, aim, list) => {    // the first place with a clear view. list: 
   let first; for (const [x, z, up] of list) { const p = { x, y:floor(h, x, z) + up, z }; first ||= p; if (clear(h, p, aim)) return p; } return { ...first, y:first.y + 2.5 };
 };
 R.cuts = (s, h, tall) => {
-  const go = (o, f, r) => [o.x + Math.sin(s.dir) * f + Math.cos(s.dir) * r, o.z - Math.cos(s.dir) * f + Math.sin(s.dir) * r], k = tall ? 1.35 : 1, me = R.at(s, 0), E = R.at(s, s.end), cuts = [], [bx, bz] = go(s, 0, -.6), body = { x:bx, y:h.hAt(s.x, s.z) + 1, z:bz };
+  const go = (o, f, r) => [o.x + Math.sin(s.dir) * f + Math.cos(s.dir) * r, o.z - Math.cos(s.dir) * f + Math.sin(s.dir) * r], k = tall ? 1.35 : 1, h0 = s.left ? -1 : 1, me = R.at(s, 0), E = R.at(s, s.end), cuts = [], [bx, bz] = go(s, 0, -.6 * h0), body = { x:bx, y:h.hAt(s.x, s.z) + 1, z:bz };
   // the swing, from in front of the player
-  const side = pick(h, body, [[.7, 4], [-.8, 4], [2.4, 3.2], [-2.6, 3], [3.6, 1.2], [-3.6, .6]].map(([f, r]) => [...go(s, f * k, r * k), 1.3])), q = R.hot(s), one = s.small ? Math.min(s.end * .4, .9, q == null ? 9 : Math.max(.25, q - .6)) : Math.min(1.4, s.end * .5);   // long enough to see what the player made of it
+  const side = pick(h, body, [[.7, 4], [-.8, 4], [2.4, 3.2], [-2.6, 3], [3.6, 1.2], [-3.6, .6]].map(([f, r]) => [...go(s, f * k, r * k * h0), 1.3])), q = R.hot(s), one = s.small ? Math.min(s.end * .4, .9, q == null ? 9 : Math.max(.25, q - .6)) : Math.min(1.4, s.end * .5);   // long enough to see what the player made of it
   cuts.push({ a:-Math.min(s.ts, 1.6), b:one, p:side, look:body, swing:1 });
   let from = one; const arrive = s.small ? one : Math.max(one, s.land - 1.7);
   // away it goes, from behind
-  if (arrive - from > .7) { const p = pick(h, { ...me, y:me.y + 1.6 }, [[-6.5, 1.6], [-6.5, -2.4], [-4, 1.4], [-9, 0]].map(([f, r]) => [...go(s, f, r), 2.6])); cuts.push({ a:from, b:Math.min(arrive, from + 2.8), p }); }
+  if (arrive - from > .7) { const p = pick(h, { ...me, y:me.y + 1.6 }, [[-6.5, 1.6], [-6.5, -2.4], [-4, 1.4], [-9, 0]].map(([f, r]) => [...go(s, f, r * h0), 2.6])); cuts.push({ a:from, b:Math.min(arrive, from + 2.8), p }); }
   // and down it comes, from beside where it ends up
   const d = s.small ? Math.min(3, 1.6 + G.dist(s, E) * .15) * k : 8.5, up = s.small ? .75 : 1.7, was = R.at(s, Math.max(0, arrive)), a0 = Math.atan2(E.x - was.x, -(E.z - was.z)), low = { ...E, y:floor(h, E.x, E.z) + .25 };
   const there = pick(h, low, [.7, -.7, 1.2, -1.2, .3, 1.8, -1.8, 2.6, -2.6].flatMap(o => [1, .7].map(q => [E.x + Math.sin(a0 + o) * d * q, E.z - Math.cos(a0 + o) * d * q, up]))), slow = q == null ? 0 : Math.max(arrive, q - .6);

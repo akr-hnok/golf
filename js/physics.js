@@ -86,17 +86,17 @@ const biteOf = (club, surf, err) => club.touch || club.wood ? 0 : BITE * (CLEAN[
 G.miss = (off, hair, cost) => Math.sign(off) * G.clamp(Math.max(0, (Math.abs(off) - hair) / (1.17 - hair)) ** 1.2 * cost);
 G.tempo = p => { const dur = .95 - .1 * G.smooth(.7, 1, p) - .3 * G.clamp((p - 1) / .1), v = (p - G.SNAP) / dur; return { dur, v, rate:v / ((1 - G.SNAP) / .85) }; };
 // err: -1 early (hook) .. 1 late (slice). dir: heading in radians, 0 is up the hole.
-G.launch = ({ x, z, dir, club, power, err = 0, curve = 0, height = 0, len = 1, surf = 'fairway', rnd = () => .5, hole }) => {
+G.launch = ({ x, z, dir, club, power, err = 0, curve = 0, height = 0, left = false, len = 1, surf = 'fairway', rnd = () => .5, hole }) => {
   const y = hole.hAt(x, z) + R, lie = G.SURF[surf], wob = () => (rnd() + rnd() + rnd() - 1.5) * 1.3;
   const s = { x, y, z, y0:y, t:0, mode:'air', wx:0, wy:0, wz:0, ev:[], dry:{ x, z }, x0:x, z0:z, putt:!!club.putter, bare:surf === 'green' };   // bare: from the green the flagstick is taken out
   if (club.putter) {
-    const d = club.range * power * (1 + wob() * .012), v = pace(d), a = dir + err * .02 + wob() * PUTT;
+    const d = club.range * power * (1 + wob() * .012), v = pace(d), a = dir + (left ? -err : err) * .02 + wob() * PUTT;
     return Object.assign(s, { mode:'roll', vx:Math.sin(a) * v, vz:-Math.cos(a) * v, vy:0 });
   }
   if (club.touch) curve = height = 0; s.bite = biteOf(club, surf, err);
   const over = club.touch ? 0 : Math.max(0, power - 1); let k = factor(G.shape(club, curve, height).tab, power * G.liePower(club, surf) * (1 + wob() * (lie.var + PURE))) * (club.splash ? 1 : 1 - .04 * err * err), low = 0;
   if (club.splash) { k *= Math.sqrt(err < 0 ? 1 + .6 * err : 1 + .4 * err); low = Math.max(0, err) * .4; err *= .25; }   // too early digs in behind the ball: heavy, short. Too late takes no sand: thin, low and long
-  err *= 1 + over * 7;
+  err *= 1 + over * 7; if (left) err = -err;   // for a left-handed golfer early hooks right and late slices left
   k *= PACE[height + 1]; if (!club.touch) k *= len; const v = club.v * k, up = club.a * (club.splash ? 1 - low : surf === 'bunker' ? 1.12 : 1) * LOFT[height + 1], spin = club.spin * SPIN[height + 1] * lie.spin;
   const a = dir + err * .075 + wob() * (lie.var * .5 + PURE) - (curve && shaped(club, curve, height, k, up, spin).turn);   // a draw or a fade starts beside the line and bends back to it
   s.vx = Math.sin(a) * Math.cos(up) * v; s.vz = -Math.cos(a) * Math.cos(up) * v; s.vy = Math.sin(up) * v;
