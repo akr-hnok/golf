@@ -3,7 +3,7 @@
 const tr = G.tr, play = G.play;
 const S = G.scene, Go = G.golfer, B = G.book, N = G.net, L = G.league, K = G.link;
 const { dist } = G;
-const { $, LEVELS, esc, holesOf, many, near, parOf, rel, save, set, store, toast } = G.words;
+const { $, LEVELS, esc, holesOf, levelOf, many, near, parOf, rel, save, set, store, toast } = G.words;
 const { behind, drawMap, phone, setPeg, snap } = G.view;
 const { endTour, finished, leaders, live, news, placed } = G.tour;
 const { bestYet, card } = G.cards;
@@ -71,7 +71,7 @@ const mark0 = code => history.replaceState(history.state, '', location.pathname 
 const say = m => { $('netE').textContent = G.trAny(m) || ''; $('netE').hidden = !m; };
 const DAYS = [1, 7, 30];               // how long a game can be open
 const cfgNow = () => ({ course:set.course, level:set.level, tee:set.tee, holes:holesOf(set, 'net'), fill:!!set.fill, open:!!set.pub, days:DAYS[set.open] });
-const describe = (c, short) => `${G.COURSES[c.course]?.name || tr('Another course')}, ${c.holes.length === 1 ? tr('hole ') + (c.holes[0] + 1) : c.holes.length === 3 ? tr('3 holes') : c.holes.length > 18 ? many(c.holes.length / 18, 'round') : c.holes.length === 18 ? tr('18 holes') : c.holes[0] ? tr('back 9') : tr('front 9')}, ${LEVELS[c.level][0].toLowerCase()}` + (short ? '' : tr`, ${tr(G.TEES[c.tee]?.[1] || '').toLowerCase()} tees`);
+const describe = (c, short) => `${G.COURSES[c.course]?.name || tr('Another course')}, ${c.holes.length === 1 ? tr('hole ') + (c.holes[0] + 1) : c.holes.length === 3 ? tr('3 holes') : c.holes.length > 18 ? many(c.holes.length / 18, 'round') : c.holes.length === 18 ? tr('18 holes') : c.holes[0] ? tr('back 9') : tr('front 9')}, ${levelOf(c.level)[0].toLowerCase()}` + (short ? '' : tr`, ${tr(G.TEES[c.tee]?.[1] || '').toLowerCase()} tees`);
 const whoIn = () => {                  // who is in the game. Those who show their results have a page to open
   const m = play.room, n = m.cfg.holes.length, id = p => G.friends.now.code === m.code && G.friends.now.who[p.id], e = $('roomWho'), html = m.players.map(p => `<li>${id(p) ? `<button type="button" class="who" data-pal="see" data-who="${esc(id(p))}">${esc(p.name)}</button>` : esc(p.name)}${p.id === m.you ? tr(' (you)') : ''}${p.thru >= n ? tr(', finished') : p.thru ? tr`, ${many(p.thru, 'hole')} played` : p.on && p.id !== m.you ? tr(', here now') : ''}</li>`).join(''); if (e.was !== html) e.innerHTML = e.was = html;
 };

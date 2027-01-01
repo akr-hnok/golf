@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="version" content="143">
+<meta name="version" content="145">
 <meta name="theme-color" content="#0d3a29">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -15,7 +15,7 @@
 <title>Blekinge Golf</title>
 <meta name="claude:search" content="A 3D golf game for one to four players on eleven 18-hole courses: detailed models of real courses in Blekinge, Sweden, from Sölvesborg to Karlskrona, Möre in Småland, and the two at Araslöv in Skåne. Hold to swing, release for power and tap for snap, then watch the ball fly with real spin, wind and roll. Leaderboard-green panels over a realistic landscape. A golf simulator in the spirit of Leader Board on the Commodore 64.">
 <link rel="stylesheet" href="css/fonts.css?v=d295868a">
-<link rel="stylesheet" href="css/style.css?v=5cbe1e50">
+<link rel="stylesheet" href="css/style.css?v=4fee2c27">
 <!-- Fetched when they are needed, see G.file in js/util.js. The marks after v= come from tools/version.js -->
 <link rel="later" href="js/clips.js?v=03bf1a49">
 <link rel="later" href="js/nicklastorp.js?v=76b99622">
@@ -120,9 +120,41 @@
     <section data-page="home multi"><div id="calls" class="pals" role="status"></div></section>
 
     <section data-page="home">
-      <div class="picks big"><button type="button" id="bSolo"><strong>Single player</strong><span>On your own or against the computer</span></button><button type="button" id="bMulti"><strong>Multiplayer</strong><span>With friends, here or online</span></button></div>
+      <div class="picks big"><button type="button" id="bTest"><strong>Test play</strong><span>Pick a course and practise at your own pace</span></button><button type="button" id="bComp"><strong>Join competition</strong><span>Monthly compe and online competitions</span></button></div>
       <div id="goOn" hidden><h3 id="goOnT">Continue</h3><ul><li id="rowN" hidden><div><strong>New here?</strong><span>Short lessons on a real hole, three for each level</span></div><button type="button" id="bTeach" class="main">Learn to play</button></li><li id="rowR" hidden><div><strong id="resumeT"></strong><span id="resumeN"></span></div><button type="button" id="resume" class="main">Resume</button></li><li id="rowO" hidden><div><strong id="onT"></strong><span id="onN"></span></div><button type="button" id="bOn"></button></li><li id="rowT" hidden><div><strong id="tourT"></strong><span id="tourN"></span></div><button type="button" id="bTour">Open</button></li><li id="rowA" hidden><div><strong id="awayT"></strong><span id="awayN"></span></div><button type="button" id="bAway">Play</button></li><li id="rowM" hidden><div><strong id="monthT0"></strong><span id="monthN"></span></div><button type="button" id="bMonth">Open</button></li><li id="rowL" hidden><div><strong id="lastT"></strong><span id="lastN"></span></div><button type="button" id="bLast">Play again</button></li></ul></div>
-      <nav class="more" aria-label="More"><button type="button" id="bBook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V4M19 20v-11"/></svg><span>Rounds and statistics</span></button><button type="button" id="bClub" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 21V3l11 4.5L7 12M4 21h8"/></svg><span>Clubhouse</span></button><button type="button" id="bHow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2a8.8 8.8 0 1 0 0 17.6a8.8 8.8 0 1 0 0-17.6M9.4 9.6a2.6 2.6 0 1 1 3.8 2.3c-.8.4-1.2 1-1.2 1.9M12 16.6v.4"/></svg><span>How to play</span></button><button type="button" id="bHelp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9M16 4.2a2.8 2.8 0 1 0 0 5.6a2.8 2.8 0 1 0 0-5.6M8 14.2a2.8 2.8 0 1 0 0 5.6a2.8 2.8 0 1 0 0-5.6"/></svg><span>Settings</span></button></nav>
+      <nav class="more" aria-label="More"><button type="button" id="bOther"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h7v5H4zM13 6h7v5h-7zM4 13h7v5H4zM13 13h7v5h-7z"/></svg><span>Other modes</span></button><button type="button" id="bBook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V4M19 20v-11"/></svg><span>Rounds and statistics</span></button><button type="button" id="bClub" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 21V3l11 4.5L7 12M4 21h8"/></svg><span>Clubhouse</span></button><button type="button" id="bHow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2a8.8 8.8 0 1 0 0 17.6a8.8 8.8 0 1 0 0-17.6M9.4 9.6a2.6 2.6 0 1 1 3.8 2.3c-.8.4-1.2 1-1.2 1.9M12 16.6v.4"/></svg><span>How to play</span></button><button type="button" id="bHelp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9M16 4.2a2.8 2.8 0 1 0 0 5.6a2.8 2.8 0 1 0 0-5.6M8 14.2a2.8 2.8 0 1 0 0 5.6a2.8 2.8 0 1 0 0-5.6"/></svg><span>Settings</span></button></nav>
+    </section>
+
+    <section data-page="other" hidden>
+      <div class="picks big"><button type="button" id="bSolo"><strong>Single player</strong><span>On your own or against the computer</span></button><button type="button" id="bMulti"><strong>Multiplayer</strong><span>With friends, here or online</span></button></div>
+    </section>
+
+    <section data-page="comp" hidden>
+      <p class="note" id="compN" role="status"></p>
+      <div id="compMonth"></div>
+      <div class="cJoinBox"><label>Join with a code<input id="cCode" maxlength="10" placeholder="C-ABCDE" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button type="button" id="cJoinGo">Join</button></div>
+      <button type="button" id="bCnew"><strong>Create a competition</strong><span>Set course, holes, period and rules</span></button>
+      <div id="compOpen"></div>
+      <div id="compOld"></div>
+    </section>
+
+    <section data-page="cnew" hidden>
+      <label>Title (optional)<input id="cnTitle" maxlength="40" placeholder="Weekend Cup" autocomplete="off"></label>
+      <label>Course<select id="cnCourse"></select></label>
+      <h3>Length</h3><div class="seg" id="cnLen" role="group" aria-label="Length"></div>
+      <h3>Open for</h3><div class="seg" id="cnDays" role="group" aria-label="Open for"></div>
+      <h3>Scoring</h3><div class="seg" id="cnBest" role="group" aria-label="Scoring"></div>
+      <h3>Level</h3><div class="seg" id="cnLv" role="group" aria-label="Level"></div>
+      <h3>Tees</h3><div class="seg" id="cnTee" role="group" aria-label="Tees"></div>
+      <h3>Who can join</h3><div class="seg" id="cnPub" role="group" aria-label="Who can join"></div>
+    </section>
+
+    <section data-page="cview" hidden>
+      <p class="note" id="cvMeta"></p>
+      <div id="cvCodeBox" hidden><strong id="cvCode"></strong><button type="button" id="cvCopy">Copy link</button></div>
+      <div id="cvPlay" hidden><div id="cvLvRow"><h3>Level</h3><div class="seg" id="cvLv" role="group" aria-label="Level"></div></div><button type="button" id="cvGo">Tee off</button></div>
+      <div id="cvBoard"></div>
+      <button type="button" id="cvClose" hidden>Close and reveal results</button>
     </section>
 
     <section data-page="solo" hidden>
@@ -239,8 +271,8 @@
 
 <script src="js/three.js?v=697d7d5d"></script>
 <script src="js/util.js?v=41492338"></script>
-<script src="js/sv.js?v=d27d7061"></script>
-<script src="js/ja.js?v=5c3bf689"></script>
+<script src="js/sv.js?v=5e23cee1"></script>
+<script src="js/ja.js?v=d59997a7"></script>
 <script src="js/lang.js?v=286509c7"></script>
 <script src="js/course.js?v=180a6298"></script>
 <script src="js/rivals.js?v=46cc7ff4"></script>
@@ -248,7 +280,7 @@
 <script src="js/courses.js?v=f8340de2"></script>
 <script src="js/site.js?v=3b3d0463"></script>
 <script src="js/replay.js?v=6d583d43"></script>
-<script src="js/scene.js?v=bd7bd665"></script>
+<script src="js/scene.js?v=84a700c5"></script>
 <script src="js/crowd.js?v=7f4a8445"></script>
 <script src="js/golfer.js?v=50a2bd81"></script>
 <script src="js/sound.js?v=14fff8d4"></script>
@@ -263,22 +295,23 @@
 <script src="js/qr.js?v=1d6ee6df"></script>
 <script src="js/link.js?v=6a068cb0"></script>
 <script src="js/club.js?v=16add73f"></script>
-<script src="js/words.js?v=d4b439f4"></script>
+<script src="js/words.js?v=4b77c835"></script>
 <script src="js/view.js?v=f1eef599"></script>
-<script src="js/tour.js?v=bafee89b"></script>
-<script src="js/cards.js?v=3d1bc04e"></script>
-<script src="js/game.js?v=d33e5d17"></script>
-<script src="js/online.js?v=f0533526"></script>
-<script src="js/menu.js?v=de205a46"></script>
-<script src="js/stats.js?v=d9e78139"></script>
+<script src="js/tour.js?v=9b2cd7de"></script>
+<script src="js/cards.js?v=aa5bd5f2"></script>
+<script src="js/game.js?v=9d8472dd"></script>
+<script src="js/online.js?v=a06a86aa"></script>
+<script src="js/menu.js?v=a23b2f8e"></script>
+<script src="js/stats.js?v=b4d5f3a5"></script>
 <script src="js/devices.js?v=797f1d2b"></script>
 <script src="js/players.js?v=1d1342eb"></script>
 <script src="js/pals.js?v=58f6da97"></script>
 <script src="js/lobby.js?v=836205ff"></script>
 <script src="js/old.js?v=a59ef638"></script>
 <script src="js/servers.js?v=2178ce94"></script>
-<script src="js/teach.js?v=4397726d"></script>
+<script src="js/comp.js?v=6ec75bdb"></script>
+<script src="js/teach.js?v=209b2d70"></script>
 <script src="js/explore.js?v=944eca79"></script>
-<script src="js/start.js?v=9143f777"></script>
+<script src="js/start.js?v=b13f092d"></script>
 </body>
 </html>

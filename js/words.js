@@ -7,13 +7,14 @@ const B = G.book;
 const $ = id => document.getElementById(id); 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const store = { get:k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set:(k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
-const LEVELS = [[tr('Novice'), tr('No wind, and every shot flies straight. The blue tick shows the power that reaches the pin.'), 0], [tr('Amateur'), tr('Snap timing matters: early hooks, late slices. Swing into the red for extra length, but it comes down fast. No wind.'), .2], [tr('Professional'), tr('Wind that changes from hole to hole, and a tight snap.'), .135]];
+const LEVELS = [[tr('Novice'), tr('Every shot flies straight, with the blue mark for distance. Wind and weather change from hole to hole.'), 0], [tr('Amateur'), tr('Snap timing matters: early hooks, late slices. Swing into the red for extra length, but it comes down fast. Wind and weather change from hole to hole.'), .2]];
+const levelOf = i => LEVELS[Math.min(i || 0, LEVELS.length - 1)];
 const MODES = [[tr('Strokes'), tr('Fewest strokes over the round wins.')], [tr('Match play'), tr('Two players. Each hole is won, lost or halved, and the most holes wins. It ends when the lead can no longer be caught.')], [tr('Skins'), tr('Two to four players. Win a hole outright to take its skin. A tied hole carries its skin over to the next.')], [tr('Tournament'), tr('One to four people against all six computer players, 18 holes a round. The lowest total wins, and a tie for first goes to a playoff on the 18th.')], [tr('Blekinge Tour'), tr('One to four people against all six computer players on every course in Blekinge, four rounds on each. The most points at the end wins.')], [tr('Competition'), tr('New Peoria handicap with hidden holes, nearest to pin and longest drive, against all six computer players. 18, 9 or 3 holes.')]];
 const EVENTS = [1, 2, 4], COMP_LENS = [tr('18 holes'), tr('Front 9'), tr('Back 9'), tr('3 holes')], many = (n, w) => `${n} ${tr(n === 1 ? w : w + 's')}`;
-const ROUNDS = [[tr('18 holes'), 0, 18], [tr('Front 9'), 0, 9], [tr('Back 9'), 9, 18], [tr('One hole'), 0, 1]];
+const ROUNDS = [[tr('18 holes'), 0, 18], [tr('Front 9'), 0, 9], [tr('Back 9'), 9, 18], [tr('One hole'), 0, 1], [tr('3 holes'), 0, 3]];
 const TOUR = tr('Blekinge Tour'), COURSES = ['Sölvesborg', 'Olofström', 'Karlshamn, Gamla', 'Karlshamn, Nya', 'Ronneby', 'Carlskrona', 'Nicklastorp', 'Trummenäs'].map(n => G.COURSES.findIndex(c => c.name === n));
 const TEAM = tr('Blekinge against Småland'), SIDES = ['Blekinge', 'Småland'], THERE = G.COURSES.findIndex(c => c.name === 'Möre'), MATES = [0, 3], FOES = [1, 4, 5, 2];
-const set = Object.assign({ names:[tr('Player 1'), tr('Player 2'), tr('Player 3'), tr('Player 4')], kinds:['human', 'human', 'off', 'off'], hands:[0, 0, 0, 0], solo:0, foes:[0], foeMode:0, last:null, level:0, mode:0, course:1, tee:1, round:0, days:0, compLen:0, open:1, pub:0, one:0, sky:0, units:'m', sound:1, again:1, qual:matchMedia('(pointer:coarse)').matches ? 1 : 2 }, store.get('islands-settings')); set.names = set.names.map(n => n.replace(/^(Player|Spelare) (\d)$/, (_, w, d) => tr('Player ') + d)); set.hands = [0, 1, 2, 3].map(i => +!!set.hands?.[i]);
+const set = Object.assign({ names:[tr('Player 1'), tr('Player 2'), tr('Player 3'), tr('Player 4')], kinds:['human', 'human', 'off', 'off'], hands:[0, 0, 0, 0], solo:0, foes:[0], foeMode:0, last:null, level:0, mode:0, course:1, tee:1, round:0, days:0, compLen:0, open:1, pub:0, one:0, sky:0, units:'m', sound:1, again:1, qual:matchMedia('(pointer:coarse)').matches ? 1 : 2 }, store.get('islands-settings')); set.names = set.names.map(n => n.replace(/^(Player|Spelare) (\d)$/, (_, w, d) => tr('Player ') + d)); set.hands = [0, 1, 2, 3].map(i => +!!set.hands?.[i]); set.level = set.level ? 1 : 0;
 if (!G.COURSES[set.course] || G.COURSES[set.course].gone) set.course = 1;
 G.need(set.course).catch(() => {});   // start fetching at once. start() waits for it, and says so if it fails
 const course = () => G.COURSES[(play.R ? play.R.course : set.course) || 0];
@@ -32,9 +33,9 @@ const save = hit => { if (!play.R.lesson && !play.R.film) B.save(play.R, hit); }
 
 // ---- What has been chosen ---- s: the settings, w: the path
 const modeOf = (s, w) => w === 'solo' ? [0, s.foeMode, 3, 4, 6, 5][s.solo] : w === 'here' ? s.mode : 0, kindsOf = (s, w) => w === 'solo' ? ['human', ...(s.solo === 1 ? s.foes.map(f => 'cpu' + f) : [])] : w === 'here' ? s.kinds : ['human'];
-const LENGTHS = [...ROUNDS.map(q => q[0]), tr('2 rounds'), tr('4 rounds')], roundOf = (s, w) => w === 'net' || s.round < 4 ? s.round : 0;   // several rounds: online, or in a tournament
+const LENGTHS = [...ROUNDS.map(q => q[0]), tr('2 rounds'), tr('4 rounds')], roundOf = (s, w) => w === 'net' ? (s.round < LENGTHS.length ? s.round : 0) : (s.round < 5 ? s.round : 0);   // several rounds: online, or in a tournament
 const rivalOf = k => /^cpu/.test(k) ? G.RIVALS[+k.slice(3) || 0] : null, days = n => Array.from({ length:18 * n }, (_, i) => i % 18);
-const holesOf = (s, w) => { const m = modeOf(s, w), k = roundOf(s, w), q = ROUNDS[k]; return m === 6 ? days(1) : m === 5 ? B.compHoles(G.COURSES[s.course || 0], s.compLen || 0) : m === 4 ? days(4) : m === 3 ? days(EVENTS[s.days]) : k > 3 ? days(k === 4 ? 2 : 4) : k === 3 ? [s.one] : Array.from({ length:q[2] - q[1] }, (_, i) => q[1] + i); };
+const holesOf = (s, w) => { const m = modeOf(s, w), k = roundOf(s, w), q = ROUNDS[k]; return m === 6 ? days(1) : m === 5 ? B.compHoles(G.COURSES[s.course || 0], s.compLen || 0) : m === 4 ? days(4) : m === 3 ? days(EVENTS[s.days]) : k > 4 ? days(k === 5 ? 2 : 4) : k === 3 ? [s.one] : Array.from({ length:q[2] - q[1] }, (_, i) => q[1] + i); };
 const myName = () => { const n = set.names[0].trim(); return /^(Player|Spelare) \d$/.test(n) ? '' : n; };   // empty until the player has written one, as others should not have to meet Player 1
 const nameOf = (s, i) => s.names[i].trim() || tr('Player ') + (i + 1);
 const whoOf = (s, w) => {
@@ -49,6 +50,6 @@ const games = (id, k, cur, put) => {  // only the games that fit who is playing.
 
 G.words = {
   $, COMP_LENS, COURSES, D, EVENTS, FOES, LENGTHS, LEVELS, MATES, MODES, SIDES, TEAM, THERE, TOUR, V, clubs, course, days, done, esc, farOf, games, holesOf,
-  kindsOf, many, modeOf, myName, nameOf, near, parOf, rel, rivalOf, roundOf, save, set, store, toPar, toast, whoOf
+  kindsOf, levelOf, many, modeOf, myName, nameOf, near, parOf, rel, rivalOf, roundOf, save, set, store, toPar, toast, whoOf
 };
 }

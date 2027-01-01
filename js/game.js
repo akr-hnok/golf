@@ -16,7 +16,7 @@ const scape = () => G.audio.scene({ shore:play.hole.sea != null && play.hole.pon
 const seed = () => play.R.seed + 977 * (play.R.mode === 3 ? Math.floor(play.R.i / 18) : 0);   // each round of a tournament has its own pins and wind
 const part = function* (work, a, b) { for (const v of work) yield v && a + (b - a) * v; };      // work reports how far it has come, 0 to 1
 const loading = function* (n) { const h = course().make(n, play.R ? seed() : 3, play.R ? play.R.tee : set.tee, true); h.crowd = play.R?.mode === 3 && (!play.R.net || play.R.net.fill) ? Math.min(1, .5 + .5 * play.R.i / Math.max(1, play.R.n - 1)) : 0; yield* part(h.work, 0, .1); h.course = course(); yield* part(S.loading(h, n / 17, set.sky, play.R ? seed() : 3), .1, .9); play.hole = h; scape(); yield* part(drawBase(), .9, 1); play.lastHole = play.R ? -1 : n + 100 * set.course; S.path = []; };
-const windFor = (n, sd = seed()) => { const r = G.rng(sd * 13 + n * 7), a = r() * 6.283, v = play.R.level === 2 ? 1 + r() * r() * 9 + r() * 2 : 0; return { x:Math.sin(a) * v, z:Math.cos(a) * v }; };
+const windFor = (n, sd = seed()) => { const r = G.rng(sd * 13 + n * 7), a = r() * 6.283, v = .8 + r() * r() * 7.5 + r() * 1.8; return { x:Math.sin(a) * v, z:Math.cos(a) * v }; };
 B.ended = R => N.played('end', R);
 const begin = resume => {
   if (!resume && !play.R.i && !play.R.lesson) { play.R.id ||= B.id(); N.played('start', play.R); }
@@ -44,7 +44,7 @@ const nextUp = left => { const off = left.filter(p => !p.strokes);
   return off.length ? off.sort((a, b) => (a.last ?? 0) - (b.last ?? 0) || a.id - b.id)[0] : left.find(p => tapFor(p)) || left.sort((a, b) => dist(b.ball, play.hole.pin) - dist(a.ball, play.hole.pin))[0]; };
 const tapFor = p => !play.R.lesson && p.strokes ? G.tapin(play.hole, p.ball, play.R.level === 0, play.R.level === 0 && !p.cpu) : null;   // whoever has only a tap-in left finishes at once
 const tapWord = () => { const s = play.P.strokes + 1, w = [tr('Albatross'), tr('Eagle'), tr('Birdie'), tr('Par'), tr('Bogey'), tr('Double bogey')][s - play.hole.par + 3]; return w ? w.toLowerCase() : tr`${s} strokes`; };
-const SKILL = [2.6, 1.8, 1.4];
+const SKILL = [2.4, 1.6];
 let mind = null;                    // a computer player's thinking, a few milliseconds per frame
 const turn = () => {
   const left = play.R.players.filter(p => !p.holed); if (!left.length) return G.online.endHole();
@@ -57,7 +57,7 @@ const turn = () => {
   if (play.club.chip && !play.P.cpu) $('hint').textContent = tr('Chip: it lands early and rolls the rest');
   if (play.club.splash && !play.P.cpu) $('hint').textContent = tr('Splash: swing big, the sand takes most of it') + (play.R.level ? tr('. Early is heavy and short, late is thin and long') : '');
   if (play.R.players.length > 1) toast(tr`${play.P.name} to play`, 0, 1500);
-  play.P.plan = null; mind = play.P.cpu ? G.ponder(play.hole, play.P.ball, play.wind, Math.random, SKILL[play.R.level], G.RIVALS[play.P.rival || 0]) : null;
+  play.P.plan = null; mind = play.P.cpu ? G.ponder(play.hole, play.P.ball, play.wind, Math.random, SKILL[Math.min(play.R.level || 0, SKILL.length - 1)], G.RIVALS[play.P.rival || 0]) : null;
   if (play.tap = tapFor(play.P)) { mind = null; play.phase = 'tap'; body.className = 'wait'; play.dir = play.tap.dir; Go.look.tap = true; useClub(play.tap.club.i); S.pline.visible = S.showGrid = false; $('hint').textContent = ''; behind(); snap(); toast(play.R.players.length > 1 ? tr`${play.P.name} taps in for ${tapWord()}` : tr`Tapping in for ${tapWord()}`, 0, 2200); }
 };
 const fans = (kind, v, else_) => { if (!G.crowd.on) { if (else_) G.audio.play('clap', else_); return; } play.shot.fans = [kind, v, play.st.x, play.st.z]; G.crowd.react(kind, v, play.st.x, play.st.z); };   // the gallery at a tournament, or a few hands clapping
@@ -118,7 +118,7 @@ const release = () => { if (play.phase === 'back' && play.held && !play.P.cpu) {
 const powerAt = q => { const k = q / (play.club.putter || play.club.touch ? 1.5 : 1.25); return k < 1 ? k ** 1.35 : k; };
 const strike0 = () => { const p = clamp(powerAt(play.t), .01, 1.1); play.sw = { power:p, ...tempo(p), err:play.P.cpu ? play.P.plan.err : play.club.putter || play.R.level === 0 ? 0 : null }; if (play.R.level === 0 && !play.P.cpu) play.sw.tap = false; meterSet(p); play.phase = 'down'; play.t = 0; };
 let grow = 0; const motion = t => ({ t, u:Math.min(1.08, play.sw.power), v:grow, dur:play.sw.dur, rate:play.sw.rate });
-const room = (level, rate) => LEVELS[level][2] * ease() / Math.max(.3, rate);   // seconds from the line to the worst miss
+const room = (level, rate) => LEVELS[Math.min(level || 0, LEVELS.length - 1)][2] * ease() / Math.max(.3, rate);   // seconds from the line to the worst miss
 const tempo = p => play.club.putter ? { dur:.3 + .25 * p, rate:1, win:1 } : (q => ({ dur:q.dur, rate:q.rate, win:room(play.R.level, q.rate) }))(G.tempo(play.club.touch ? Math.min(1, p) : p));   // win: seconds from pure to the worst miss
 const SEEN = .03;   // a frame is on the screen about this long after it is worked out
 const barAt = q => Math.max(-LOW + .02, lerp(play.sw.power, SN, q / play.sw.dur));

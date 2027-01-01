@@ -40,28 +40,16 @@ const AMATEUR = [
   { name:tr('The second press'), strokes:0, ball:tee, aim:() => tr`Now you press twice. ${hold()} and let go at the top, then ${phone.matches ? tr('tap Swing') : tr('press again')} as the bar comes down to the yellow line.`, back:() => tr('Let go at the top!'), down:press2,
     judge:() => timing() || (play.sw.power < .6 ? tr('That was a small swing. Hold a little longer.') : ''),
     well:() => !play.sw.err ? tr('Right on the line. That is as straight as it gets.') : (() => { const side = again({}).side; return tr`You were a little ${play.sw.err < 0 ? play.P.left ? tr('early, which bends the ball right') : tr('early, which bends the ball left') : play.P.left ? tr('late, which bends the ball left') : tr('late, which bends the ball right')}. It ended ${D(Math.abs(side))} ${word(side)}. The closer to the line, the straighter.`; })() },
-  { name:tr('No blue mark'), strokes:1, ball:h => around(h, 52, 66, (b, s) => s === 'fairway' && !G.suggest(h, b).club.touch), aim:() => tr`Nobody shows you the power any more. It is ${D(dist(play.P.ball, play.hole.pin))} to the flag. Read the distances beside the bar, and let go there.`, back:() => tr`Let go at ${D(dist(play.P.ball, play.hole.pin))}!`, down:press2,
-    judge:() => timing() || (there(8) ? '' : Math.abs(play.st.plan - far()) < 7 ? tr('The power was right, but the second press was off the line.') : tr`It was ${D(far())} to the flag, and you let go at ${D(play.st.plan)}.`),
-    well:() => tr`Well judged, ${near(left())} from the hole. Uphill and long grass take more than the bar says.` },
   { name:tr('Into the red'), strokes:0, ball:tee, aim:() => tr('Hold on past the top, into the red, and the ball goes further. But the bar comes down much faster, so be ready.'), back:() => tr('Hold on, into the red!'), down:press2,
     judge:() => play.sw.power < 1.03 ? tr('You let go before the red. Hold on a little longer.') : timing(),
     well:() => { const more = again({}).long - again({ power:1, err:0 }).long; return more > 3 ? tr`${D(more)} longer than a full swing pressed on the line. Use it when a small miss does not cost much.` : tr('The miss ate up the extra length. That is why the red is a risk: the bar is fast, and each miss costs more.'); } },
-];
-const PRO = [
-  { name:tr('A tighter line'), strokes:0, ball:tee, aim:() => tr('The same swing as on Amateur, but the second press has a third less room. Hit it as close to the line as you can.'), back:() => tr`Let go at ${D(dist(play.P.ball, play.hole.pin))}!`, down:press2,
-    judge:() => { const e = play.sw.err; if (timing()) return timing(); if (Math.abs(e) < .25) return ''; const a = again({}), pro = Math.abs(a.side), am = Math.abs(again({ err:missAt(play.sw.late, 1) }).side); return tr`${e < 0 ? tr('Early') : tr('Late')}: ${D(pro)} ${word(a.side)}.` + (pro > am + 1 ? ' ' + tr`The same press on Amateur would have been ${D(am)}.` : ''); },
-    well:() => !play.sw.err ? tr('Right on the line. Do that every time, and Professional is yours.') : (() => { const side = again({}).side; return tr`Good, only ${D(Math.abs(side))} ${word(side)}.`; })() },
   { name:tr('Wind from the side'), strokes:0, wind:[7, 0], ball:tee, aim:() => tr`The wind blows to the right, as the arrow at the top shows. ${phone.matches ? tr('Drag the view') : tr('Use the arrow keys')} to aim left of the flag, and let the wind bring the ball back.`, back:() => tr`Let go at ${D(dist(play.P.ball, play.hole.pin))}!`, down:press2,
     judge:() => { if (timing()) return timing(); if (there(8)) return ''; const w = blown().side, a = G.heading(play.shot, play.hole.pin), off = Math.sin(a - play.shot.dir) * far(); return (off < w * .5 ? tr`The wind took the ball ${D(w)} to the right. Aim that far left of the flag.` : off > w * 1.6 ? tr`The wind took the ball ${D(w)} to the right, but you aimed ${D(off)} to the left.` : tr`The aim was good: the wind took the ball ${D(w)} to the right.`) + (bent() || (off >= w * .5 && off <= w * 1.6 ? ' ' + (short() ? tr('It was only short.') : tr('It was only long.')) : '')); },
     well:() => tr`The wind moved the ball ${D(Math.abs(blown().side))}, and you were ready for it.` },
-  { name:tr('Wind against you'), strokes:0, wind:[0, -7], ball:tee, aim:() => tr`The wind is against you, so the ball stops sooner. ${phone.matches ? tr('Press ‹ beside the club') : tr('Press the up arrow')} for a longer club than the one you are given.`, back:() => tr('Let go when you have the power you want!'), down:press2,
-    judge:() => { if (timing()) return timing(); if (there(8)) return ''; const w = blown().long; return (short() ? tr`${D(left())} from the flag. The wind took ${D(w)} off the shot, so take a longer club or swing harder.` : dist(play.st, play.shot) > far() + 8 ? tr`Too long, though the wind took ${D(w)} off the shot. Swing a little softer.` : tr('The distance was right, but not the direction.')) + bent(); },
-    well:() => tr`The wind took ${D(blown().long)} off the shot, and you made up for it.` },
 ];
 const SETS = [
   { at:{ course:3, hole:0, tee:3 }, list:NOVICE, about:tr('One press. The swing, the chip and the putt'), end:tr('On Novice you choose the power, and the rest takes care of itself. On Amateur you also decide if the ball flies straight, and nobody shows you the power.') },
-  { at:{ course:3, hole:3, tee:1 }, list:AMATEUR, about:tr('Two presses, no blue mark, and the red'), end:tr('On Amateur both the distance and the direction are up to you. On Professional the second press has less room, and there is wind on every hole.') },
-  { at:{ course:3, hole:0, tee:3 }, list:PRO, about:tr('A tighter line, and wind from the side and against you'), end:tr('Professional is Amateur with less room for mistakes. Look at the arrow for the wind before every shot, and choose club and aim from that.') },
+  { at:{ course:3, hole:3, tee:1 }, list:AMATEUR, about:tr('Two presses, the red, and wind from the side'), end:tr('On Amateur both the distance and the direction are up to you. Look at the arrow for the wind before every shot, and choose club and aim from that.') },
 ];
 const setNow = () => SETS[play.R.level], now = () => setNow().list[play.R.lesson.k];
 let shown = '';
@@ -95,7 +83,7 @@ T.tick = () => {
 
 // The page where a level is chosen, with what sets them apart.
 T.page = () => {
-  const d = doneList(), yes = tr('Yes'), no = '–', rows = [[tr('Blue mark for the power'), yes, no, no], [tr('Second press'), no, yes, tr('Tighter')], [tr('Extra length in the red'), no, yes, yes], [tr('Bigger hole, even greens'), yes, no, no], [tr('Wind'), no, no, yes]];
+  const d = doneList(), yes = tr('Yes'), no = '–', rows = [[tr('Blue mark for the power'), yes, no], [tr('Second press'), no, yes], [tr('Extra length in the red'), no, yes], [tr('Bigger hole, even greens'), yes, no], [tr('Wind and weather'), yes, yes]];
   $('learnP').innerHTML = SETS.map((q, i) => `<button type="button" data-i="${i}"><strong>${LEVELS[i][0]}${d.includes(i) ? `<em>${tr('Done')}</em>` : ''}</strong><span>${q.about}</span></button>`).join('');
   $('learnT').innerHTML = `<thead><tr><th></th>${LEVELS.map(l => `<th>${l[0]}</th>`).join('')}</tr></thead><tbody>${rows.map(([h, ...a]) => `<tr><th>${h}</th>${a.map(v => `<td>${v}</td>`).join('')}</tr>`).join('')}</tbody>`;
 };

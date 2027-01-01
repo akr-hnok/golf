@@ -42,15 +42,14 @@ You can also tap three times instead of holding: start, power, snap.
 | C | Scorecard |
 | M | Sound |
 
-| Level | Snap | Wind |
+| Level | Snap | Wind and weather |
 | --- | --- | --- |
-| Novice | No | No |
-| Amateur | Yes | No |
-| Professional | Yes, tighter | Yes |
+| Novice | No | Yes |
+| Amateur | Yes | Yes |
 
-Any player can be a person or one of the computer's six players. Play 18 holes, either nine, or a single hole.
+Any player can be a person or one of the computer's six players. Play 18 holes, either nine, 3 holes, or a single hole.
 
-**Start menu.** Choose Single player or Multiplayer at the top, who plays, the course, and then the level, length, tees and light of the round. Each choice is remembered, and Back, or the browser's own Back button, takes you one page back. Under Continue are at most three ways to go on: an unfinished round, an online game you haven't finished, a tour or an away match, and Play again, which starts a new round with the same choices as the last one. Only the button at the end of each row does something. How to play explains the swing, the clubs and the games, and Settings has language, stance (right- or left-handed), yards or metres, sound, replays and graphics. When playing on one device, each player can also choose right- or left-handed beside their name.
+**Start menu.** The two main choices at the top are **Test play** (pick any course and practise 18, 9, 3 or 1 hole at your own pace) and **Competition** (the automatic Monthly compe — 1st to last day of each month, random course, 18 holes, best score adopted — plus custom multi-day online competitions). Single player (against the computer, Tournament, Blekinge Tour, Away match, offline Competition) and Multiplayer sit under **Other modes**. Each choice is remembered, and Back, or the browser's own Back button, takes you one page back. Under Continue are at most three ways to go on: an unfinished round, an online game you haven't finished, a tour or an away match, and Play again, which starts a new round with the same choices as the last one. Only the button at the end of each row does something. How to play explains the swing, the clubs and the games, and Settings has language, stance (right- or left-handed), yards or metres, sound, replays and graphics. When playing on one device, each player can also choose right- or left-handed beside their name.
 
 **Look around a course.** Press the eye beside a course, or Look around the course on the page of the round, to fly over it before you play. It begins with a flight from the tee to the green. Then look for yourself:
 
@@ -72,7 +71,7 @@ The map button shows the hole from above. Measuring tells how far a spot is from
 
 **Away match.** Blekinge against Småland, one round of 18 holes at Möre. You, Alva and Milo play for Blekinge, against Bruno, Iris and Otto. Everyone plays their own ball, the best score on each side counts on every hole, and the lower one wins it. The match ends when the lead is larger than the holes left, and it can be halved. When a Blekinge Tour is finished, an invitation is on the start menu, for everyone who played the tour: the computer players fill Blekinge's side up to three, and four people meet four. It changes nothing in the tour, but the result is shown with it. You can also start one at any time under Single player.
 
-**Competition.** A Japanese-style golf competition against all six computer players (alone, or with up to four people on one device) over 18 holes, 9 holes (front or back), or a quick 3-hole match. Uses New Peoria (Double Peoria) handicap scoring with hidden holes (12 for 18 holes, 6 for 9 holes, 2 for 3 holes) capped at double par, plus designated Longest Drive (fairway kept in one) and Nearest to Pin (on the green in one on a par 3) holes. Hidden holes, Net standings and prizes (Winner, 2nd, 3rd, Booby, Booby Maker, Best Gross, Longest Drive and Nearest to Pin) are revealed after the final hole.
+**Competition.** Join the automatic **Monthly compe** (held from the 1st to the last day of each month on a deterministic random course, 18 holes, best score adopted — everyone who plays during the month is included) or create and join custom online competitions (18, 9 or 3 holes, 1–30 days, best score or one try, public or invite code) from the home screen. Uses New Peoria (Double Peoria) handicap scoring with hidden holes (12 for 18 holes, 6 for 9 holes, 2 for 3 holes) capped at double par, plus designated Longest Drive (fairway kept in one) and Nearest to Pin (on the green in one on a par 3) holes. Hidden holes, Net standings and prizes (Winner, 2nd, 3rd, Booby, Booby Maker, Best Gross, Longest Drive and Nearest to Pin) stay secret while the period is open and are revealed when it ends. You can also play an offline competition against all six computer players under Other modes → Single player.
 
 A gallery follows the tournament from behind ropes by the tee, along the fairway and round the green, and it grows towards the last hole. They clap for good shots, cheer when a birdie drops and groan when a short putt stays out. If your ball ends up among them, they step aside.
 

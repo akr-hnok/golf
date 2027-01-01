@@ -2,7 +2,7 @@
 {
 const tr = G.tr, play = G.play;
 const B = G.book;
-const { $, D, LEVELS, done, esc, farOf, parOf, rel, set, toPar } = G.words;
+const { $, D, LEVELS, done, esc, farOf, levelOf, parOf, rel, set, toPar } = G.words;
 const { tourCard } = G.tour;
 
 // ---- Scorecard ----
@@ -26,7 +26,7 @@ const of = (a, b, w) => tr`${a} of ${b} ${w}`;
 const logged = p => (p.log || []).filter((h, i) => h && p.scores[i] != null);   // the holes that are finished: the one being played is not in the numbers yet
 const sums = p => { const l = logged(p), f = l.filter(h => h.f != null), n = (k, a = l) => a.reduce((q, h) => q + (h[k] || 0), 0), d = Math.max(0, ...l.map(h => h.d || 0)); return [f.length && of(n('f', f), f.length, tr('fairways')), of(n('g'), l.length, tr('greens in regulation')), n('p') + (n('p') === 1 ? tr(' putt') : tr(' putts')), d && tr('longest drive ') + D(d)].filter(Boolean).join(', '); };
 play.best = '';                      // the line under a finished round that beats the ones before it
-const bestYet = () => play.R.holes.length < 9 ? '' : play.R.players.filter(p => !p.cpu).map(p => { const was = B.done().flatMap(B.rounds).filter(r => (r.course || 0) === (play.R.course || 0) && r.level === play.R.level && r.holes.length === play.R.holes.length).flatMap(r => r.players.filter(q => !q.cpu && done(q) === r.holes.length && same(q.name, p.name)).map(q => toPar(q, r))); return done(p) === play.R.holes.length && was.length && toPar(p) < Math.min(...was) ? `<p class="best">${tr`${esc(p.name)}: best ${play.R.holes.length} holes here as ${LEVELS[play.R.level][0].toLowerCase()}, ${Math.min(...was) - toPar(p)} better than before`}</p>` : ''; }).join('');
+const bestYet = () => play.R.holes.length < 9 ? '' : play.R.players.filter(p => !p.cpu).map(p => { const was = B.done().flatMap(B.rounds).filter(r => (r.course || 0) === (play.R.course || 0) && r.level === play.R.level && r.holes.length === play.R.holes.length).flatMap(r => r.players.filter(q => !q.cpu && done(q) === r.holes.length && same(q.name, p.name)).map(q => toPar(q, r))); return done(p) === play.R.holes.length && was.length && toPar(p) < Math.min(...was) ? `<p class="best">${tr`${esc(p.name)}: best ${play.R.holes.length} holes here as ${levelOf(play.R.level)[0].toLowerCase()}, ${Math.min(...was) - toPar(p)} better than before`}</p>` : ''; }).join('');
 const who = n => n.trim().toLowerCase().replace(/^spelare (?=\d$)/, 'player '), same = (a, b) => who(a) === who(b);   // Player 1 is Spelare 1 in Swedish
 const card = mode => {
   play.cardMode = mode; $('cardTv').hidden = true; G.pals.card(); if (play.R.mode === 3) return tourCard(mode);
@@ -38,7 +38,7 @@ const card = mode => {
     : mode === 'over' ? order.length === 1 ? tr`Round complete, ${!toPar(w) ? tr('level par') : rel(toPar(w))}` : tie ? tr('All square at the top') : tr`${w.name} wins` : mode === 'next' ? tr`After ${play.R.i} ${play.R.i === 1 ? tr('hole') : tr('holes')}` : tr('Scorecard');
   $('cardGo').textContent = mode === 'over' ? tr('Back to the menu') : mode === 'next' ? tr`Play hole ${play.R.holes[play.R.i] + 1}` : tr('Back to the game'); if (!$('card').open) $('card').showModal();
 };
-$('card').addEventListener('close', () => { if ($('card').open) return; if (play.cardMode === 'next') G.start.onward(); else if (play.cardMode === 'over') G.menu.menu(); play.cardMode = null; });
+$('card').addEventListener('close', () => { if ($('card').open) return; if (play.cardMode === 'next') G.start.onward(); else if (play.cardMode === 'over') { const cid = play.R?.compId; G.menu.menu(cid ? () => { G.menu.turnTo('comp'); G.comp.openView(cid); } : null); } play.cardMode = null; });
 $('cardGo').onclick = () => $('card').close();
 
 G.cards = { MARKS, bestYet, card, logged, markOf, of, same, sheet, sums };

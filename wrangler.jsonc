@@ -1,7 +1,25 @@
-// Cloudflare Workers（静的アセットのみ）で日本語版ゲームを配信する設定。ダッシュボードのビルドコマンドは空、デプロイコマンドは npx wrangler deploy のままでよい。
+// Cloudflare Workers（静的アセット + D1 コンペAPI）で日本語版ゲームを配信する設定。
+// ダッシュボードのビルドコマンドは空、デプロイコマンドは npx wrangler deploy のままでよい。
+// D1 バインディング "DB"（データベース名 a-hana-golf）を Cloudflare ダッシュボードまたは wrangler で紐づけるとオンラインコンペ・月例会が有効になる。
 {
   "name": "a-hana-golf",
-  "compatibility_date": "2026-12-01",
+  "main": "worker/index.js",
+  "compatibility_date": "2027-01-02",
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "head_sampling_rate": 1 },
+    "traces": { "enabled": true, "head_sampling_rate": 0.01 }
+  },
   "build": { "command": "rm -rf out && node tools/pages.js out" },
-  "assets": { "directory": "./out" }
+  "assets": {
+    "directory": "./out",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/compe", "/api/compe/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "a-hana-golf"
+    }
+  ]
 }

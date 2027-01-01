@@ -191,10 +191,15 @@ const skyLight = (mix, el, dull, mist) => {
   const want = .8 + .55 * dull + .2 * mist + .2 * G.smooth(.5, .2, el), have = (top.r * .21 + top.g * .72 + top.b * .07) / 60; S.probe.intensity = 1; for (const k of sh) k.multiplyScalar(4 * Math.PI / DIRS.length * want / have);
 };
 const light = (h, t, sky, seed) => {
-  const r = G.rng(seed * 31 + 5)(); let el, mist = 0, dull = 0, cover = .2 + r * .5, warm;
+  const rng = G.rng(seed * 31 + 5), r = rng(), w = rng(), shift = G.rng(seed * 97 + h.n * 13 + 3)(); let el, mist = 0, dull = 0, cover = .2 + r * .5, warm;
   if (sky) t = [0, .02, .42, 1, .5][sky];
   el = G.lerp(.3, .85, Math.sin(Math.min(1, t * 1.02 + .02) * Math.PI)) - (t > .8 ? (t - .8) * .4 : 0);
-  if (sky === 1) { mist = 1; el = .3; cover = .1; } else if (sky === 2) cover = .28; else if (sky === 3) { el = .23; cover = .34; mist = .1; } else if (sky === 4) { dull = 1; cover = 1; mist = .16; } else { mist = .14 * G.smooth(.2, 0, t) + .12 * G.smooth(.85, 1, t); if (t < .3) { el += .08 * G.smooth(.3, 0, t); cover = Math.min(cover, .4); } }   // the first holes: low morning sun and a clear sky, with a little mist far away
+  if (sky === 1) { mist = 1; el = .3; cover = .1; } else if (sky === 2) cover = .28; else if (sky === 3) { el = .23; cover = .34; mist = .1; } else if (sky === 4) { dull = 1; cover = 1; mist = .16; } else {
+    if (w < .45) { cover = .15 + shift * .32; mist = .18 * G.smooth(.25, 0, t) + .12 * G.smooth(.85, 1, t); }
+    else if (w < .78) { cover = .42 + shift * .38; dull = .15 + shift * .25; mist = .22 * G.smooth(.3, 0, t) + .14 * G.smooth(.85, 1, t); }
+    else { cover = .72 + shift * .24; dull = .45 + shift * .35; mist = .22 + .35 * G.smooth(.45, 0, t); }
+    if (t < .3) el += .08 * G.smooth(.3, 0, t);
+  }
   warm = G.clamp(1.25 - (el - .2) * 2.4) * (sky ? t < .5 ? .5 : 1 : t < .5 ? .14 : 1) * (1 - dull);
   const az = 1.9 + t * 2.3 - h.north, mix = (a, b, c, m) => L(a).lerp(L(b), warm).lerp(L(c), dull).lerp(L(m), mist * .7);
   S.mood = { t, mist, dull, cover, warm, sky }; U.uMist.value = mist; U.uDull.value = dull; U.uCover.value = cover; U.uWarm.value = t > .5 ? warm : 0;
