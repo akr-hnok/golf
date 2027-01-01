@@ -217,7 +217,7 @@ Go.setClub = c => {
   Go.c = c; Go.len = c.len; Go.heads.forEach((h, i) => { h.visible = i === (c.putter ? 2 : c.wood ? 0 : 1); h.position.y = c.len; h.rotation.set(0, 0, 0); }); Go.shaft.scale.y = c.len;
   // stand so the club head rests behind the ball
   // and the arms hang: hip hinge, knees soft, hands under the shoulders. Longer clubs: taller, wider, ball further forward.
-  const k = G.clamp((c.len - .84) / .21), putt = c.putter, tap = Go.look.tap, at = Go.at = tap ? { tilt:.62, hy:.775, pel:.925, wide:.1, fwd:.02, lean:.02 } : putt ? { tilt:.74, hy:.755, pel:.905, wide:.15, fwd:.03, lean:.02 } : c.splash ? { tilt:.72, hy:.685, pel:.87, wide:.19, fwd:.045, lean:.03 } : c.chip ? { tilt:.72, hy:.70, pel:.885, wide:.085, fwd:-.035, lean:-.03 } : { tilt:G.lerp(.70, .60, k), hy:G.lerp(.69, .745, k), pel:G.lerp(.89, .9, k), wide:G.lerp(.14, .225, k), fwd:G.lerp(.0, .11, k), lean:G.lerp(.03, .11, k) };
+  const k = G.clamp((c.len - .84) / .21), putt = c.putter, tap = Go.look.tap, at = Go.at = tap ? { tilt:.62, hy:.75, pel:.925, wide:.1, fwd:.02, lean:.02 } : putt ? { tilt:.68, hy:.715, pel:.91, wide:.15, fwd:.03, lean:.02 } : c.splash ? { tilt:.72, hy:.685, pel:.87, wide:.19, fwd:.045, lean:.03 } : c.chip ? { tilt:.72, hy:.70, pel:.885, wide:.085, fwd:-.035, lean:-.03 } : { tilt:G.lerp(.70, .60, k), hy:G.lerp(.69, .745, k), pel:G.lerp(.89, .9, k), wide:G.lerp(.14, .225, k), fwd:G.lerp(.0, .11, k), lean:G.lerp(.03, .11, k) };
   at.wide *= Go.look.wide; at.pel -= Go.look.dip;
   const hy = at.hy, reach = Math.sqrt(Math.max(.02, c.len * c.len - (hy - .03) ** 2)); Go.tilt0 = at.tilt; Go.hand0 = V(-reach, hy, putt ? -.01 : G.lerp(-.03, .02, k));
   Go.k = putt ? 0 : k; Go.arm0 = 0;
@@ -330,8 +330,8 @@ const shape = (q, turn, free) => {  // bend the figure into a pose. turn: head t
   if (q.ext > 0) {                 // reach out until the longer arm is straight: the left going back, the right just after the ball
     let m = 9; const out = hand.clone().sub(live).normalize(); for (const k of [j.shL, j.shR]) { const d = hand.clone().sub(k), b = d.dot(out), f = b * b - d.lengthSq() + .617 * .617; m = Math.min(m, f > 0 ? -b + Math.sqrt(f) : 0); } hand.addScaledVector(out, q.ext * G.clamp(m, 0, .16)); }
   const cd = V(-.03, .03, .035).sub(Go.hand0).normalize(), dir = cd.clone().multiplyScalar(Math.cos(q.psi)).addScaledVector(Z, Math.sin(q.psi)).normalize();
-  // arms, reaching for the grip: left hand above right
-  j.poL = V(-.8, -.6, -.12); j.poR = V(-.8, -.9, .12);
+  // arms, reaching for the grip: left hand above right. On a putt the elbows point softly out to the sides so the forearms line up with the shaft
+  j.poL = Go.c.putter ? V(-.1, -.3, -.95) : V(-.8, -.6, -.12); j.poR = Go.c.putter ? V(-.1, -.3, .95) : V(-.8, -.9, .12);
   const cz = cd.clone().multiplyScalar(-Math.sin(q.psi)).addScaledVector(Z, Math.cos(q.psi)), n0 = cz.clone().cross(dir).normalize(), cx = n0.clone().multiplyScalar(Math.cos(q.rol)).addScaledVector(n0.clone().cross(dir), Math.sin(q.rol)), bk = cx.clone().cross(dir);
   // the wrist sits at the heel of the hand, on the thumb side and towards its back, and gives a little to the pull of the arm
   const wrist = (s, off) => { const h = hand.clone().addScaledVector(dir, off), v = h.clone().sub(j['sh' + s]).normalize(), z = s === 'L' ? -WR.z : WR.z, l = WR.length(); w = cx.clone().multiplyScalar(WR.x / l).addScaledVector(dir, WR.y / l).addScaledVector(bk, z / l); v.negate(); return h.addScaledVector(w.lerp(v, .16 + .2 * G.smooth(.8, -.1, w.dot(v))).normalize(), l); };
